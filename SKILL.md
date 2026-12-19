@@ -7,6 +7,14 @@ description: 为嘉立创 EDA 专业版设计、仿真、复核与绘制 PCB 天
 
 先确定用户要的是计算、既有板复核、独立样板还是整板集成。沿用项目实际板框、芯片、净空、层叠与工艺。缺少会改变拓扑、目标或验收的重要参数时先与用户沟通，能独立开展的检查继续做。把示例值、估计、仿真和实测明确分开。未获授权不改原工程、不发板、不上传。
 
+## V1.1 检查和决策
+
+1. 记录板框、可用净空、频段、参考阻抗、板材、地平面和锁定条件。用 JSON 的 s11_limit_db 指定负数门限，未给门限则只排名。示例的 −10 dB 是演示假设。星闪是应用场景，不能仅凭协议名确定芯片接口和天线拓扑。
+2. 在对应环境执行 scripts/doctor.py --profile rf 或 nfc，绘图另查 --profile eda。缺依赖时先依据运行环境说明排查。只检查几何可使用普通 Python 3.13。
+3. 先用 --plan-only 预检。查看 screening.md 中被排除的组合和边界，保留可行项。全被排除时说明冲突，询问可调整的尺寸或拓扑，禁止静默放大板框或沿用旧结果。
+4. 换新目录正式求解。遇到 solver_error 或 convergence_unconfirmed 时检查 execution.json 和 run.log，不把失败任务写成已完成。射频时域能量衰减满足终止条件后仍须检查网格敏感性。
+5. 先报告带内最差值与门限的差距。未达标的方案仅按需生成对比样板，明确标注未达标，禁止承诺可投产。将几何、仿真、EDA 回读与实测分别列出。
+
 ## 运行
 
 以下是本机 PowerShell 示例，使用新工作目录。若环境迁移、缺少依赖或版本变化，参见 [运行环境](references/runtime.md)。脚本相对路径基于本技能目录。先将相应配置复制到工作区，修改副本，不改内置例子。
@@ -14,7 +22,11 @@ description: 为嘉立创 EDA 专业版设计、仿真、复核与绘制 PCB 天
 ```powershell
 $sk = Join-Path $env:USERPROFILE '.codex/skills/lceda-antenna-design'
 $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
+& $py -B "$sk/scripts/doctor.py" --profile rf
+if ($LASTEXITCODE) { throw '请先修复射频环境' }
 Copy-Item "$sk/assets/nearlink_sle.json" ./design.json
+& $py -B "$sk/scripts/antenna.py" ./design.json ./plan --plan-only
+if ($LASTEXITCODE) { throw '检查参数和几何约束' }
 & $py -B "$sk/scripts/antenna.py" ./design.json ./sim
 ```
 
