@@ -208,8 +208,8 @@ def draw(src, dest):
     if status.get("connected") and not status.get("versionMatch"):
         raise RuntimeError(status)
     mode = cli("mode", "query")
-    if mode["mode"] == "ONLINE":
-        raise RuntimeError("Use a local project mode")
+    if mode["mode"] not in {"ONLINE", "OFFLINE", "HALF_OFFLINE"}:
+        raise RuntimeError("Unsupported EDA mode")
     pid, pr, pcb = blank(dest / "project")
     save(dest / "input.json", params)
     save(dest / "geometry.json", g)
@@ -218,8 +218,11 @@ def draw(src, dest):
         raise ValueError(pre)
     size = pcb.stat().st_size
     for write in [True, False]:
-        sid = cli("open", "--path", pr, "--headless", "true")["sessionId"]
+        opened = cli("open", "--path", pr, "--headless", "true")
+        sid = opened["sessionId"]
         try:
+            if not opened.get("path") or Path(opened["path"]).resolve() != pr.resolve():
+                raise RuntimeError("Unexpected project path. Refusing to edit.")
             args = json.dumps(
                 dict(id=pid, geometry=g, write=write), separators=(",", ":")
             )

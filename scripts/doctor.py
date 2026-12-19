@@ -1,0 +1,171 @@
+"""Read-only environment checks. Runs without third-party Python packages."""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+BASE = Path(os.getenv("LOCALAPPDATA", Path.home() / ".local/share")) / "CodexAntenna"
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def command(argv, timeout=25):
+    run = subprocess.run(
+        argv,
+        capture_output=True,
+        timeout=timeout,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    return (
+        run.returncode,
+        (run.stdout + run.stderr).decode("utf8", "replace").strip(),
+        run.stdout.decode("utf8", "replace").strip(),
+    )
+
+
+def locate_eda():
+    return (
+        os.environ.get("LCEDA_CLI")
+        or shutil.which("lceda-pro")
+        or shutil.which("easyeda-pro")
+    )
+
+
+def locate_fh():
+    return (
+        os.environ.get("FASTHENRY")
+        or shutil.which("fasthenry")
+        or str(BASE / "fasthenry.exe")
+    )
+
+
+def check(profile):
+    rows = []
+
+    def add(name, ok, detail, hint):
+        rows.append(dict(name=name, ok=bool(ok), detail=detail, fix="" if ok else hint))
+
+    add(
+        "Python",
+        sys.version_info >= (3, 10),
+        sys.version.split()[0] + " " + sys.executable,
+        "Use Python 3.13 x64 for the Windows bundle.",
+    )
+    if profile in ("rf", "nfc", "all"):
+        mods = ["matplotlib", "numpy"]
+        if profile != "nfc":
+            mods += ["h5py", "openEMS", "CSXCAD"]
+        probe = """import sys,os
+from pathlib import Path
+if os.name=='nt':
+    folder=os.getenv('OPENEMS_INSTALL_PATH') or str(Path(os.environ['LOCALAPPDATA'])/'CodexAntenna/ems/openEMS')
+    if Path(folder).is_dir():
+        os.environ['OPENEMS_INSTALL_PATH']=folder
+        dll=os.add_dll_directory(folder)
+import importlib
+for name in sys.argv[1:]:
+    m=importlib.import_module(name)
+    print(name,getattr(m,'__version__','loaded'))
+"""
+        try:
+            rc, msg, _ = command([sys.executable, "-B", "-c", probe, *mods], 60)
+            add(
+                "Python modules",
+                rc == 0,
+                msg.replace("\r", "")
+                if not rc
+                else msg.splitlines()[-1]
+                if msg
+                else str(rc),
+                "Run the setup command, then use its Python. Check OPENEMS_INSTALL_PATH and matching wheels.",
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            add(
+                "Python modules",
+                False,
+                str(exc),
+                "Check Python and shared library paths.",
+            )
+    if profile in ("nfc", "all"):
+        exe = locate_fh()
+        try:
+            _, msg, _ = command([exe, "-h"])
+            add(
+                "FastHenry",
+                "fasthenry" in msg.lower(),
+                exe
+                + " "
+                + next((t for t in msg.splitlines() if "version" in t.lower()), ""),
+                "Check the FastHenry binary and runtime libraries.",
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            add(
+                "FastHenry",
+                False,
+                f"{exe} {exc}",
+                "Set FASTHENRY to a working executable. See references/runtime.md.",
+            )
+    if profile in ("eda", "all"):
+        exe = locate_eda()
+        try:
+            if not exe:
+                raise FileNotFoundError("lceda-pro")
+            rc, msg, _ = command([exe, "--help"])
+            add(
+                "CLI",
+                not rc and "invoke" in msg and "format" in msg,
+                exe + " " + next((x for x in msg.splitlines() if "Pro 4." in x), ""),
+                "Set LCEDA_CLI to the supported desktop Pro executable.",
+            )
+            for args in (["doctor"], ["mode", "query"]):
+                rc, _, out = command([exe, *args])
+                data = json.loads(out)
+                if rc or not data.get("ok"):
+                    raise ValueError(data.get("error", {}).get("message", "CLI error"))
+                value = data["value"]
+                if args[0] == "doctor":
+                    live = value.get("connected")
+                    add(
+                        "Bridge",
+                        not live or value.get("versionMatch") is True,
+                        "connected" if live else "idle (headless open supported)",
+                        "Close conflicting versions before opening another session.",
+                    )
+                else:
+                    add(
+                        "Local projects",
+                        value.get("mode") in ("HALF_OFFLINE", "OFFLINE", "ONLINE"),
+                        str(value.get("mode")),
+                        "Check CLI run mode. Only local file paths will be opened.",
+                    )
+        except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as exc:
+            add(
+                "EDA",
+                False,
+                str(exc),
+                "Install JLCEDA Pro or set LCEDA_CLI. Simulation works independently.",
+            )
+    return {"profile": profile, "ready": all(row["ok"] for row in rows), "checks": rows}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", choices=["rf", "nfc", "eda", "all"], default="all")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    report = check(args.profile)
+    if args.json:
+        print(json.dumps(report, ensure_ascii=True, indent=2))
+    else:
+        for r in report["checks"]:
+            print("[OK]" if r["ok"] else "[FAIL]", r["name"], r["detail"])
+            if r["fix"]:
+                print("  ->", r["fix"])
+    return 0 if report["ready"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
