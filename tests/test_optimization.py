@@ -16,6 +16,14 @@ from matching import assess, select, transform, networks, db  # noqa: E402
 
 
 class Optimize(unittest.TestCase):
+    def test_corrupt_archive_input(self):
+        from archive_run import checked
+
+        for data in [b"", b"{}\x00", b"  "]:
+            self.root.write_bytes(data)
+            with self.assertRaises(ValueError):
+                checked(self.root)
+
     def setUp(self):
         self.p = read(ROOT / "assets/sle_23mm_opt.json")
         self.opt = self.p["optimization"]

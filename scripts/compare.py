@@ -69,7 +69,7 @@ def graph(rows, band):
     )
 
 
-def render(paths, dest):
+def render(paths, dest, overview=""):
     blocks = []
     for path in paths:
         path, p, g, r = verified_case(path)
@@ -112,7 +112,12 @@ def render(paths, dest):
     <small>理想导体与集总馈电模型，未计连接器、外壳或附近电池。各样板地平面和尺寸可能不同，匹配结果不能代替整机效率或通信距离测试。</small></header><main>"""
     if dest.exists():
         raise FileExistsError(dest)
-    dest.write_text(doc + "".join(blocks) + "</main></html>", encoding="utf8")
+    dest.write_text(
+        doc.replace("</header><main>", "</header>" + overview + "<main>")
+        + "".join(blocks)
+        + "</main></html>",
+        encoding="utf8",
+    )
 
 
 if __name__ == "__main__":

@@ -216,16 +216,38 @@ def review(root, tol=0.05):
             write_csv(root / (key + ".csv"), samples)
         groups[label] = dict(source_to_load=net, checks=tests)
     save(root / "matching.json", dict(tolerance=tol, **groups))
-    render([root / opt["baseline_fine"], root / opt["fine"]], root / "review.html")
+    from summary_plot import plot
+
+    svg = plot(root)
+    (root / "summary.svg").write_text(svg, encoding="utf8")
+    overview = (
+        '<div style="margin-bottom:24px">'
+        + svg.replace('width="1080" height="500"', 'style="width:100%;height:auto"')
+        + f"<p>三种仿真设置下，优化铜形直连时最差 S11 为 {opt['worst_db']:.2f} dB。"
+        + ("达到门限。" if opt["passed"] else "未达到门限。")
+        + "</p>"
+    )
+    for label, title in [("original", "原始铜形"), ("optimized", "优化铜形")]:
+        group = groups[label]
+        worst = max(x["corner_db"] for x in group["checks"].values())
+        overview += f"<p>{title}从信号源到天线采用{describe(group['source_to_load'])}。计入 ±{tol:.0%} 元件容差端点后，复算最差值为 {worst:.2f} dB。</p>"
+    overview += "<small>匹配网络按理想元件计算，未画入样板。下方依次为原始铜形和优化铜形的加密网格仿真。</small></div>"
+    render(
+        [root / opt["baseline_fine"], root / opt["fine"]],
+        root / "review.html",
+        overview,
+    )
     lines = [
         "# 天线优化记录",
         "",
         f"以带内最差采样点判断，门限为 {opt['limit_db']:g} dB。共搜索 {opt['trials']} 组铜形，含复核共求解 {opt['solves']} 次。选中方案在三种设置下的最差值为 {opt['worst_db']:.2f} dB，"
         + ("达到门限。" if opt["passed"] else "未达到门限。"),
         "",
+        "![加密网格下的铜形和带内反射系数](summary.svg)",
+        "",
         "## 全波仿真",
         "",
-        "下表记录每次求解的参数，尺寸单位为 mm。",
+        "下表记录每次求解的参数。folds 为折返组数，其余尺寸单位为 mm。search 表示初筛，baseline_fine 与 fine 分别指原始和选中铜形的加密复算，boundary 表示扩大空气域后的复算。",
         "",
         "| 算例 | 阶段 | 参考算例 | 参数 | 最差 S11（dB） |",
         "|---|---|---|---|---:|",
@@ -239,7 +261,7 @@ def review(root, tol=0.05):
         "",
         "## 理想匹配网络",
         "",
-        f"按信号源到天线的顺序列出元件。用初筛阻抗选值，复核时保持元件不变。每个元件按 ±{tol:.1%} 检查取值端点，同时保留标称结果。",
+        f"按信号源到天线的顺序列出元件。用初筛阻抗选值，复核时保持元件不变。每个元件按 ±{tol:.0%} 检查取值端点，同时保留标称结果。",
     ]
     for label, title in [("original", "原始铜形"), ("optimized", "优化铜形")]:
         group = groups[label]
