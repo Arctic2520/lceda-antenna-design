@@ -50,14 +50,22 @@ def verified_case(path):
     from planar import geometry
 
     if (path / "selection.json").is_file():
-        key = read(path / "selection.json")["case"]
+        selection = read(path / "selection.json")
+        key = selection["case"]
         if not key.startswith("case") or not key[4:].isdigit():
             raise ValueError("Invalid case")
+        if (path / "domain.json").exists():
+            opt = read(path / "optimization.json")
+            if selection.get("verification") != opt or opt["fine"] != key:
+                raise ValueError("选择记录与复核算例不符，请重新求解。")
         path = path / key
-    elif (path / "screening.json").is_file():
-        raise ValueError("此目录没有已选方案，请检查 screening.md 和求解日志。")
+    elif any((path / f).is_file() for f in ("screening.json", "domain.json")):
+        raise ValueError("此目录没有已选方案，请检查几何预检和求解日志。")
     status_path = path.parent / "execution.json"
-    if (path.parent / "screening.json").is_file() and not status_path.is_file():
+    if (
+        any((path.parent / f).is_file() for f in ("screening.json", "domain.json"))
+        and not status_path.is_file()
+    ):
         raise ValueError("缺少求解状态，请重新运行。")
     if status_path.is_file() and not any(
         r["case"] == path.name and r["status"] == "complete" for r in read(status_path)
@@ -105,8 +113,53 @@ def worker(path):
     save(path / "checksums.json", fingerprint(path))
 
 
+def evaluate(path, p, run_status):
+    root = path.parent
+    path.mkdir()
+    save(path / "input.json", p)
+    print(path, flush=True)
+    started = time.monotonic()
+    with (path / "run.log").open("wb") as log:
+        cmd = [
+            sys.executable,
+            "-B",
+            str(Path(__file__).resolve()),
+            "--worker",
+            str(path.resolve()),
+        ]
+        try:
+            rc = subprocess.run(
+                cmd, stdout=log, stderr=subprocess.STDOUT, timeout=1800
+            ).returncode
+        except subprocess.TimeoutExpired:
+            rc = 124
+    record = {
+        "case": path.name,
+        "seconds": round(time.monotonic() - started, 2),
+        "exit_code": rc,
+    }
+    if rc:
+        record["status"] = "solver_error"
+    elif p["type"] != "nfc" and not converged(
+        (path / "run.log").read_text(encoding="utf8", errors="replace")
+    ):
+        record["status"] = "convergence_unconfirmed"
+    else:
+        record["status"] = "complete"
+    run_status.append(record)
+    save(root / "execution.json", run_status)
+    if record["status"] != "complete":
+        raise RuntimeError(
+            f"{path.name} {record['status']}，未生成排名。检查 {path}/run.log 和 doctor.py。"
+        )
+    _, _, _, r = verified_case(path)
+    return r
+
+
 def run(config, root, plan_only=False):
     p = read(config)
+    if "optimization" in p:
+        raise ValueError("此配置包含自动优化参数，请用 scripts/optimize.py 运行。")
     scan = p.pop("scan", {})
     rf = p["type"] != "nfc"
     candidates = plan(p, scan)
@@ -139,45 +192,8 @@ def run(config, root, plan_only=False):
         if row["status"] != "eligible":
             continue
         path = root / row["case"]
-        path.mkdir()
         change = row["parameters"]
-        save(path / "input.json", p | change)
-        print(path, change, flush=True)
-        started = time.monotonic()
-        with (path / "run.log").open("wb") as log:
-            cmd = [
-                sys.executable,
-                "-B",
-                str(Path(__file__).resolve()),
-                "--worker",
-                str(path.resolve()),
-            ]
-            try:
-                rc = subprocess.run(
-                    cmd, stdout=log, stderr=subprocess.STDOUT, timeout=1800
-                ).returncode
-            except subprocess.TimeoutExpired:
-                rc = 124
-        record = {
-            "case": path.name,
-            "seconds": round(time.monotonic() - started, 2),
-            "exit_code": rc,
-        }
-        if rc:
-            record["status"] = "solver_error"
-        elif rf and not converged(
-            (path / "run.log").read_text(encoding="utf8", errors="replace")
-        ):
-            record["status"] = "convergence_unconfirmed"
-        else:
-            record["status"] = "complete"
-        run_status.append(record)
-        save(root / "execution.json", run_status)
-        if record["status"] != "complete":
-            raise RuntimeError(
-                f"{path.name} {record['status']}，未生成排名。检查 {path}/run.log 和 doctor.py。"
-            )
-        _, _, _, r = verified_case(path)
+        r = evaluate(path, p | change, run_status)
         jobs.append((path, change, r))
     best = min(jobs, key=lambda j: j[2]["score"])
     save(
