@@ -1,0 +1,4 @@
+interface:
+  display_name: "嘉立创天线设计与仿真"
+  short_description: "仿真并绘制倒 F、蛇形、偶极、贴片与 NFC 天线，比较星闪频段匹配"
+  default_prompt: "用 $lceda-antenna-design 根据板框和净空比较适合星闪 SLE 的板载天线，再在嘉立创 EDA 上生成样板。"

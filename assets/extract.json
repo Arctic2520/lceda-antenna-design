@@ -1,0 +1,55 @@
+{
+  "type": "nfc",
+  "board_mm": [
+    50,
+    35
+  ],
+  "height_mm": 0.8,
+  "copper_um": 35,
+  "terminals": [
+    [
+      20,
+      8,
+      2
+    ],
+    [
+      22,
+      8,
+      2
+    ]
+  ],
+  "via_centers_mm": [
+    [
+      20,
+      1
+    ],
+    [
+      22,
+      5
+    ]
+  ],
+  "hole_mm": 0.3,
+  "via_mm": 0.6,
+  "via_equivalent_mm": 0.15,
+  "target_mhz": 13.56,
+  "chip_pf": 50,
+  "stray_pf": [
+    0,
+    2,
+    5
+  ],
+  "meshes": [
+    [
+      3,
+      1
+    ],
+    [
+      5,
+      3
+    ],
+    [
+      9,
+      3
+    ]
+  ]
+}

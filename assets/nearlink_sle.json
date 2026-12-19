@@ -1,0 +1,40 @@
+{
+  "board_mm": [
+    40,
+    45
+  ],
+  "height_mm": 1,
+  "er": 4.3,
+  "tan_delta": 0.018,
+  "trace_mm": 1,
+  "gap_mm": 1,
+  "margin_mm": 1,
+  "target_mhz": 2441,
+  "band_mhz": [
+    2402,
+    2480
+  ],
+  "span_fraction": 0.42,
+  "port_ohm": 50,
+  "mesh": 22,
+  "z_cells": 3,
+  "subdivisions": 2,
+  "far_field": true,
+  "type": "mifa",
+  "feed_mm": 7,
+  "clearance_mm": 8,
+  "top_mm": 2,
+  "short_mm": 3,
+  "folds": 1,
+  "depth_mm": 3,
+  "pitch_mm": 3,
+  "tail_mm": 8,
+  "scan": {
+    "tail_mm": [
+      7,
+      8,
+      9
+    ]
+  },
+  "application": "NearLink SLE / 2.4 GHz evaluation coupon"
+}

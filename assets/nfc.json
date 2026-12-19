@@ -1,0 +1,6 @@
+{
+ "type":"nfc","board_mm":[85.6,54],"height_mm":0.8,"copper_um":35,
+ "turns":4,"trace_mm":0.56,"gap_mm":0.64,"margin_mm":1,
+ "chip_pf":50,"added_pf":0,"stray_pf":[0,2,5],"target_mhz":13.56,
+ "meshes":[[3,1],[5,3],[9,3]],"scan":{"gap_mm":[0.64,0.9,1.2]}
+}

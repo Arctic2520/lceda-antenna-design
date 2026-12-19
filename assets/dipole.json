@@ -1,0 +1,25 @@
+{
+  "board_mm": [
+    58,
+    9
+  ],
+  "height_mm": 1,
+  "er": 4.3,
+  "tan_delta": 0.018,
+  "trace_mm": 1,
+  "gap_mm": 1,
+  "margin_mm": 1,
+  "target_mhz": 2441,
+  "band_mhz": [
+    2402,
+    2480
+  ],
+  "span_fraction": 0.42,
+  "port_ohm": 50,
+  "mesh": 22,
+  "z_cells": 3,
+  "subdivisions": 2,
+  "far_field": true,
+  "type": "dipole",
+  "arm_mm": 22
+}

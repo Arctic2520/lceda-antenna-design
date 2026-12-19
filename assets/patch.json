@@ -1,0 +1,31 @@
+{
+  "type": "patch",
+  "board_mm": [
+    60,
+    60
+  ],
+  "height_mm": 1.6,
+  "er": 4.3,
+  "tan_delta": 0.018,
+  "ground_margin_mm": 0.5,
+  "length_mm": 29,
+  "width_mm": 38,
+  "feed_x_mm": -6,
+  "target_mhz": 2450,
+  "band_mhz": [
+    2400,
+    2483.5
+  ],
+  "port_ohm": 50,
+  "span_fraction": 0.25,
+  "mesh": 20,
+  "z_cells": 4,
+  "far_field": true,
+  "scan": {
+    "length_mm": [
+      29,
+      28,
+      28.3
+    ]
+  }
+}
