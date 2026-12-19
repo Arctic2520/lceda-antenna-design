@@ -1,0 +1,12 @@
+{
+  "baseline": "case00",
+  "baseline_fine": "case06",
+  "trials": 6,
+  "solves": 9,
+  "limit_db": -10,
+  "search": "case01",
+  "fine": "case07",
+  "boundary": "case08",
+  "worst_db": -16.721270315556975,
+  "passed": true
+}

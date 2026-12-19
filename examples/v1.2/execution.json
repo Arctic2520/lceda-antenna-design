@@ -1,0 +1,56 @@
+[
+  {
+    "case": "case00",
+    "seconds": 14.13,
+    "exit_code": 0,
+    "status": "complete"
+  },
+  {
+    "case": "case01",
+    "seconds": 13.3,
+    "exit_code": 0,
+    "status": "complete"
+  },
+  {
+    "case": "case02",
+    "seconds": 13.33,
+    "exit_code": 0,
+    "status": "complete"
+  },
+  {
+    "case": "case03",
+    "seconds": 17.56,
+    "exit_code": 0,
+    "status": "complete"
+  },
+  {
+    "case": "case04",
+    "seconds": 13.11,
+    "exit_code": 0,
+    "status": "complete"
+  },
+  {
+    "case": "case05",
+    "seconds": 13.01,
+    "exit_code": 0,
+    "status": "complete"
+  },
+  {
+    "case": "case06",
+    "seconds": 21.64,
+    "exit_code": 0,
+    "status": "complete"
+  },
+  {
+    "case": "case07",
+    "seconds": 21.41,
+    "exit_code": 0,
+    "status": "complete"
+  },
+  {
+    "case": "case08",
+    "seconds": 25.99,
+    "exit_code": 0,
+    "status": "complete"
+  }
+]

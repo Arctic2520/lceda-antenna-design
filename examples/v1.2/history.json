@@ -1,0 +1,366 @@
+[
+  {
+    "case": "case00",
+    "index": [
+      0,
+      2,
+      2,
+      1
+    ],
+    "phase": "search",
+    "parent": null,
+    "parameters": {
+      "folds": 1,
+      "pitch_mm": 3,
+      "depth_mm": 3,
+      "short_mm": 3,
+      "tail_mm": 8
+    },
+    "settings": {},
+    "score": -7.610181278788244,
+    "result": {
+      "min_mhz": 3040.7537,
+      "min_db": -22.687094427483157,
+      "edge_min": false,
+      "target_db": -8.178814591749559,
+      "target_R": 110.87961892523587,
+      "target_X": 16.479400057334775,
+      "grid": [
+        53,
+        57,
+        42
+      ],
+      "band_edges_db": [
+        -7.610181278788244,
+        -8.701431176283158
+      ],
+      "score": -7.610181278788244,
+      "directivity_dBi": 2.2572598434881512
+    }
+  },
+  {
+    "case": "case01",
+    "index": [
+      1,
+      2,
+      2,
+      1
+    ],
+    "phase": "search",
+    "parent": "case00",
+    "parameters": {
+      "folds": 2,
+      "pitch_mm": 3,
+      "depth_mm": 3,
+      "short_mm": 3,
+      "tail_mm": 2
+    },
+    "settings": {},
+    "score": -18.530497414609655,
+    "result": {
+      "min_mhz": 2369.2346,
+      "min_db": -42.014114072912996,
+      "edge_min": false,
+      "target_db": -21.890083215650243,
+      "target_R": 45.59693521690789,
+      "target_X": 6.325481522189241,
+      "grid": [
+        54,
+        57,
+        42
+      ],
+      "band_edges_db": [
+        -28.38863424616263,
+        -18.530497414609655
+      ],
+      "score": -18.530497414609655,
+      "directivity_dBi": 2.2118848794221986
+    }
+  },
+  {
+    "case": "case02",
+    "index": [
+      1,
+      1,
+      2,
+      1
+    ],
+    "phase": "search",
+    "parent": "case01",
+    "parameters": {
+      "folds": 2,
+      "pitch_mm": 2.5,
+      "depth_mm": 3,
+      "short_mm": 3,
+      "tail_mm": 4.0
+    },
+    "settings": {},
+    "score": -15.676092632222359,
+    "result": {
+      "min_mhz": 2569.1525,
+      "min_db": -20.74247080219397,
+      "edge_min": false,
+      "target_db": -17.47314141376578,
+      "target_R": 65.33197286083052,
+      "target_X": 1.728773301466484,
+      "grid": [
+        57,
+        57,
+        42
+      ],
+      "band_edges_db": [
+        -15.676092632222359,
+        -19.05365253321058
+      ],
+      "score": -15.676092632222359,
+      "directivity_dBi": 2.2231254560814344
+    }
+  },
+  {
+    "case": "case03",
+    "index": [
+      1,
+      2,
+      3,
+      1
+    ],
+    "phase": "search",
+    "parent": "case01",
+    "parameters": {
+      "folds": 2,
+      "pitch_mm": 3,
+      "depth_mm": 3.5,
+      "short_mm": 3,
+      "tail_mm": 2
+    },
+    "settings": {},
+    "score": -10.579846827681894,
+    "result": {
+      "min_mhz": 2261.5865,
+      "min_db": -18.67911447027383,
+      "edge_min": false,
+      "target_db": -11.663214186453178,
+      "target_R": 31.438930378342214,
+      "target_X": 10.750812764912471,
+      "grid": [
+        54,
+        57,
+        42
+      ],
+      "band_edges_db": [
+        -12.979351427902584,
+        -10.579846827681894
+      ],
+      "score": -10.579846827681894,
+      "directivity_dBi": 2.194522336376253
+    }
+  },
+  {
+    "case": "case04",
+    "index": [
+      1,
+      2,
+      1,
+      1
+    ],
+    "phase": "search",
+    "parent": "case01",
+    "parameters": {
+      "folds": 2,
+      "pitch_mm": 3,
+      "depth_mm": 2.5,
+      "short_mm": 3,
+      "tail_mm": 2
+    },
+    "settings": {},
+    "score": -17.689276546465123,
+    "result": {
+      "min_mhz": 2492.261,
+      "min_db": -20.121072302822014,
+      "edge_min": false,
+      "target_db": -19.290688214039193,
+      "target_R": 61.05255575659861,
+      "target_X": 4.829375432390905,
+      "grid": [
+        54,
+        57,
+        42
+      ],
+      "band_edges_db": [
+        -17.689276546465123,
+        -20.07318006277496
+      ],
+      "score": -17.689276546465123,
+      "directivity_dBi": 2.2281249152674834
+    }
+  },
+  {
+    "case": "case05",
+    "index": [
+      1,
+      2,
+      2,
+      2
+    ],
+    "phase": "search",
+    "parent": "case01",
+    "parameters": {
+      "folds": 2,
+      "pitch_mm": 3,
+      "depth_mm": 3,
+      "short_mm": 4,
+      "tail_mm": 2
+    },
+    "settings": {},
+    "score": -14.18386546885145,
+    "result": {
+      "min_mhz": 2343.6041,
+      "min_db": -19.779600758838367,
+      "edge_min": false,
+      "target_db": -15.81008252615677,
+      "target_R": 45.02608778268008,
+      "target_X": 14.76281273603264,
+      "grid": [
+        54,
+        57,
+        42
+      ],
+      "band_edges_db": [
+        -17.76021058519036,
+        -14.18386546885145
+      ],
+      "score": -14.18386546885145,
+      "directivity_dBi": 2.1965086612241866
+    }
+  },
+  {
+    "case": "case06",
+    "index": [
+      0,
+      2,
+      2,
+      1
+    ],
+    "phase": "baseline_fine",
+    "parent": "case00",
+    "parameters": {
+      "folds": 1,
+      "pitch_mm": 3,
+      "depth_mm": 3,
+      "short_mm": 3,
+      "tail_mm": 8
+    },
+    "settings": {
+      "mesh": 28,
+      "z_cells": 4,
+      "subdivisions": 3
+    },
+    "score": -7.721873312058984,
+    "result": {
+      "min_mhz": 3035.6276,
+      "min_db": -20.910294785295427,
+      "edge_min": false,
+      "target_db": -8.303461921052245,
+      "target_R": 109.89496360627476,
+      "target_X": 14.97577366205704,
+      "grid": [
+        66,
+        70,
+        51
+      ],
+      "band_edges_db": [
+        -7.721873312058984,
+        -8.836551111997524
+      ],
+      "score": -7.721873312058984,
+      "directivity_dBi": 2.2554426081715815
+    }
+  },
+  {
+    "case": "case07",
+    "index": [
+      1,
+      2,
+      2,
+      1
+    ],
+    "phase": "fine",
+    "parent": "case01",
+    "parameters": {
+      "folds": 2,
+      "pitch_mm": 3,
+      "depth_mm": 3,
+      "short_mm": 3,
+      "tail_mm": 2
+    },
+    "settings": {
+      "mesh": 28,
+      "z_cells": 4,
+      "subdivisions": 3
+    },
+    "score": -17.995630306032037,
+    "result": {
+      "min_mhz": 2369.2346,
+      "min_db": -39.59514253424507,
+      "edge_min": false,
+      "target_db": -21.14471696264153,
+      "target_R": 45.53493796808297,
+      "target_X": 7.11150664336294,
+      "grid": [
+        68,
+        70,
+        51
+      ],
+      "band_edges_db": [
+        -26.957528037282668,
+        -17.995630306032037
+      ],
+      "score": -17.995630306032037,
+      "directivity_dBi": 2.2103246940665082
+    }
+  },
+  {
+    "case": "case08",
+    "index": [
+      1,
+      2,
+      2,
+      1
+    ],
+    "phase": "boundary",
+    "parent": "case07",
+    "parameters": {
+      "folds": 2,
+      "pitch_mm": 3,
+      "depth_mm": 3,
+      "short_mm": 3,
+      "tail_mm": 2
+    },
+    "settings": {
+      "mesh": 28,
+      "z_cells": 4,
+      "subdivisions": 3,
+      "air_wavelengths": 0.55
+    },
+    "score": -16.721270315556975,
+    "result": {
+      "min_mhz": 2369.2346,
+      "min_db": -34.213782820566394,
+      "edge_min": false,
+      "target_db": -19.855546571277458,
+      "target_R": 42.954999945494194,
+      "target_X": 6.333349853598613,
+      "grid": [
+        76,
+        78,
+        59
+      ],
+      "band_edges_db": [
+        -25.43855974836239,
+        -16.721270315556975
+      ],
+      "score": -16.721270315556975,
+      "directivity_dBi": 2.3711255285464534
+    }
+  }
+]

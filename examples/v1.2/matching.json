@@ -1,0 +1,60 @@
+{
+  "tolerance": 0.05,
+  "original": {
+    "source_to_load": [
+      [
+        "series",
+        "C",
+        1.2
+      ],
+      [
+        "shunt",
+        "L",
+        7.5
+      ]
+    ],
+    "checks": {
+      "baseline": {
+        "bare_db": -7.6101812787882475,
+        "nominal_db": -27.26839274880517,
+        "corner_db": -22.364702794415937
+      },
+      "baseline_fine": {
+        "bare_db": -7.721873312058984,
+        "nominal_db": -28.803603861144854,
+        "corner_db": -23.35542287567169
+      }
+    }
+  },
+  "optimized": {
+    "source_to_load": [
+      [
+        "shunt",
+        "L",
+        9.1
+      ],
+      [
+        "series",
+        "C",
+        3
+      ]
+    ],
+    "checks": {
+      "search": {
+        "bare_db": -18.530497414609655,
+        "nominal_db": -25.56576187772407,
+        "corner_db": -24.196525001438705
+      },
+      "fine": {
+        "bare_db": -17.99563030603203,
+        "nominal_db": -26.29668051505178,
+        "corner_db": -23.569340075152695
+      },
+      "boundary": {
+        "bare_db": -16.72127031555698,
+        "nominal_db": -24.02274416587387,
+        "corner_db": -22.452658463625475
+      }
+    }
+  }
+}
