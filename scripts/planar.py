@@ -52,8 +52,12 @@ def geometry(p):
             and margin - 1e-7 <= x <= b - margin - width + 1e-7
             and margin - 1e-7 <= y <= d - margin - height + 1e-7
         ):
+            if x + width + margin > b + 1e-7:
+                raise ValueError(
+                    f"铜面右边界 {x + width:g} mm，板边余量 {margin:g} mm，当前板宽 {b:g} mm，容纳此铜面至少需 {x + width + margin:g} mm。"
+                )
             raise ValueError(
-                f"Copper violates edge margin or is empty: {x, y, width, height}"
+                f"铜面越过板边余量或尺寸无效，位置与宽高（mm）{x, y, width, height}。"
             )
         fills.append([1, net, *[round(t, 7) for t in (x, y, width, height)]])
 

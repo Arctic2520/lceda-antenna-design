@@ -5,7 +5,7 @@ import csv
 from html import escape
 from pathlib import Path
 
-from antenna import verified_case
+from antenna import match_verdict, verified_case
 from planar import NAMES
 
 
@@ -90,6 +90,7 @@ def render(paths, dest):
         blocks.append(f"""<article><div class="row"><h2>{label}</h2><b>{r["score"]:.2f} dB</b></div>
         <small>{b:g} × {d:g} mm　/　{band[0]:g}–{band[1]:g} MHz　/　{p["port_ohm"]:g} Ω</small>
         <section>{layout(g)}{graph(rows, band)}</section>
+        <p style="font-weight:600;color:{"#ae420e" if r["score"] > (p.get("s11_limit_db") or 0) else "#006c72"}">{match_verdict(p, r["score"])}</p>
         <p><strong>{p["target_mhz"]:g} MHz</strong>　{r["target_db"]:.2f} dB　·　{r["target_R"]:.1f} {r["target_X"]:+.1f}j Ω</p>
         <p>全扫频最低点　{r["min_mhz"]:.1f} MHz　·　{r["min_db"]:.2f} dB</p>
         <details><summary>几何参数与网格</summary><p>{escape(specs)} mm</p>

@@ -16,6 +16,9 @@ from openEMS import openEMS
 
 
 def solve(p, path):
+    from screening import validate_patch
+
+    validate_patch(p)
     b, d = p["board_mm"]
     x, y = p["length_mm"], p["width_mm"]
     edge, h = p["ground_margin_mm"], p["height_mm"]
@@ -25,13 +28,7 @@ def solve(p, path):
     z0 = p["port_ohm"]
     delta = p["span_fraction"]
     if not (
-        0 < x < b - 2 * edge
-        and 0 < y < d - 2 * edge
-        and edge >= 0
-        and 0 < h < min(x, y)
-        and abs(feed) + 0.5 <= x / 2
-        and y >= 1
-        and er >= 1
+        er >= 1
         and 0 <= loss < 1
         and z0 > 0
         and 0 < delta < 0.8

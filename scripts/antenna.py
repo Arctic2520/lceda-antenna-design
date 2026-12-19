@@ -3,14 +3,16 @@
 import argparse
 import csv
 import hashlib
-import itertools
 import json
 import math
 import subprocess
 import sys
+import time
 from pathlib import Path
 
-from planar import NAMES, SCAN
+from planar import NAMES
+from screening import converged, plan
+from screening import report as screening_report
 
 
 def save(file, obj):
@@ -33,6 +35,17 @@ def fingerprint(path):
     }
 
 
+def match_verdict(p, score):
+    limit = p.get("s11_limit_db")
+    if limit is None:
+        return "未指定 S11 门限，仅比较候选。"
+    if type(limit) not in (int, float) or not math.isfinite(limit) or limit >= 0:
+        raise ValueError("s11_limit_db 应为有限负数，单位 dB。")
+    delta = limit - score
+    label = "达到门限，余量" if delta >= 0 else "未达到门限，超出"
+    return f"最差采样点 S11 为 {score:.2f} dB，要求 ≤ {limit:g} dB。{label} {abs(delta):.2f} dB。"
+
+
 def verified_case(path):
     from planar import geometry
 
@@ -41,7 +54,18 @@ def verified_case(path):
         if not key.startswith("case") or not key[4:].isdigit():
             raise ValueError("Invalid case")
         path = path / key
+    elif (path / "screening.json").is_file():
+        raise ValueError("此目录没有已选方案，请检查 screening.md 和求解日志。")
+    status_path = path.parent / "execution.json"
+    if (path.parent / "screening.json").is_file() and not status_path.is_file():
+        raise ValueError("缺少求解状态，请重新运行。")
+    if status_path.is_file() and not any(
+        r["case"] == path.name and r["status"] == "complete" for r in read(status_path)
+    ):
+        raise ValueError("未能确认此候选已完成求解，禁止绘图或引用。")
     marker = path / "checksums.json"
+    if status_path.is_file() and not marker.is_file():
+        raise ValueError("缺少结果校验值，请重新运行。")
     if marker.exists() and read(marker) != fingerprint(path):
         raise ValueError("Case files changed. Rerun the simulation in a new directory.")
     p, g, r = [read(path / (key + ".json")) for key in ["input", "geometry", "result"]]
@@ -81,22 +105,13 @@ def worker(path):
     save(path / "checksums.json", fingerprint(path))
 
 
-def run(config, root):
+def run(config, root, plan_only=False):
     p = read(config)
     scan = p.pop("scan", {})
     rf = p["type"] != "nfc"
-    allowed = (
-        {"feed_x_mm", "length_mm", "width_mm"}
-        if rf
-        else {"turns", "gap_mm", "trace_mm", "margin_mm", "added_pf"}
-    )
-    if p["type"] in SCAN:
-        allowed = SCAN[p["type"]]
-    if "path_mm" in p:
-        allowed = {"added_pf"}
-    if not set(scan) <= allowed or not 1 <= math.prod(map(len, scan.values())) <= 64:
-        raise ValueError("Review scan keys / size")
+    candidates = plan(p, scan)
     if rf:
+        match_verdict(p, 0)
         target = p["target_mhz"]
         delta = p["span_fraction"]
         lo, hi = p.get("band_mhz", [target, target])
@@ -106,20 +121,29 @@ def run(config, root):
             and target * (1 - delta) <= lo <= hi <= target * (1 + delta)
         ):
             raise ValueError("Invalid target or band outside sweep")
-    if p["type"] in NAMES:
-        from planar import geometry
-
-        for v in itertools.product(*scan.values()):
-            geometry(p | dict(zip(scan, v)))
     root.mkdir(parents=True)
-    save(root / "config.json", read(config))
+    save(root / "config.json", p | {"scan": scan})
+    save(root / "screening.json", candidates)
+    summary = screening_report(candidates)
+    (root / "screening.md").write_text(summary, encoding="utf8")
+    print(summary, flush=True)
+    if not any(row["status"] == "eligible" for row in candidates):
+        raise ValueError(
+            "没有可行方案。请检查 screening.md，调整板框、净空或天线尺寸。未启动求解器。"
+        )
+    if plan_only:
+        return
     jobs = []
-    for i, values in enumerate(itertools.product(*scan.values())):
-        path = root / f"case{i:02d}"
+    run_status = []
+    for row in candidates:
+        if row["status"] != "eligible":
+            continue
+        path = root / row["case"]
         path.mkdir()
-        change = dict(zip(scan, values))
+        change = row["parameters"]
         save(path / "input.json", p | change)
         print(path, change, flush=True)
+        started = time.monotonic()
         with (path / "run.log").open("wb") as log:
             cmd = [
                 sys.executable,
@@ -128,20 +152,32 @@ def run(config, root):
                 "--worker",
                 str(path.resolve()),
             ]
-            rc = subprocess.run(
-                cmd, stdout=log, stderr=subprocess.STDOUT, timeout=1800
-            ).returncode
+            try:
+                rc = subprocess.run(
+                    cmd, stdout=log, stderr=subprocess.STDOUT, timeout=1800
+                ).returncode
+            except subprocess.TimeoutExpired:
+                rc = 124
+        record = {
+            "case": path.name,
+            "seconds": round(time.monotonic() - started, 2),
+            "exit_code": rc,
+        }
         if rc:
-            raise RuntimeError(f"Failed case, inspect {path}/run.log")
-        if (
-            rf
-            and "runfdtd: end-criteria of -40.00db reached"
-            not in (path / "run.log").read_text(errors="replace").lower()
+            record["status"] = "solver_error"
+        elif rf and not converged(
+            (path / "run.log").read_text(encoding="utf8", errors="replace")
         ):
+            record["status"] = "convergence_unconfirmed"
+        else:
+            record["status"] = "complete"
+        run_status.append(record)
+        save(root / "execution.json", run_status)
+        if record["status"] != "complete":
             raise RuntimeError(
-                f"Check solver termination in {path}/run.log before ranking"
+                f"{path.name} {record['status']}，未生成排名。检查 {path}/run.log 和 doctor.py。"
             )
-        r = read(path / "result.json")
+        _, _, _, r = verified_case(path)
         jobs.append((path, change, r))
     best = min(jobs, key=lambda j: j[2]["score"])
     save(
@@ -193,6 +229,8 @@ def run(config, root):
         csv.writer(file).writerows([header, *rows])
     if rf:
         ax.axvline(p["target_mhz"], ls="--", color="grey")
+        if "s11_limit_db" in p and p["s11_limit_db"] is not None:
+            ax.axhline(p["s11_limit_db"], ls=":", color="#bd5100", label="S11 limit")
         if "band_mhz" in p:
             ax.axvspan(*p["band_mhz"], alpha=0.1)
         ax.set(
@@ -219,6 +257,8 @@ def run(config, root):
     )
     report = [
         f"# {title}\n",
+        match_verdict(p, best[2]["score"]) + "\n" if rf else "",
+        f"仅对几何可行且完成求解的 {len(jobs)} 组排名，排除 {len(candidates) - len(jobs)} 组。详见 [几何检查](screening.md)。\n",
         f"目标 {p['target_mhz']} MHz。当前候选中 {best[0].name} 得分最低。{msg}",
         "\n![参数扫描](curve.png)\n",
         "| " + " | ".join(header) + " |",
@@ -269,5 +309,20 @@ if __name__ == "__main__":
         ap = argparse.ArgumentParser()
         ap.add_argument("config", type=Path)
         ap.add_argument("output", type=Path)
+        ap.add_argument(
+            "--plan-only",
+            action="store_true",
+            help="Only screen geometry, without launching solvers",
+        )
         args = ap.parse_args()
-        run(args.config, args.output.resolve())
+        try:
+            run(args.config, args.output.resolve(), args.plan_only)
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            IndexError,
+            OSError,
+            RuntimeError,
+        ) as exc:
+            ap.error(str(exc))

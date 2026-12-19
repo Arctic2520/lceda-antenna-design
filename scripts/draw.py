@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import io
 import json
 import os
 import shutil
@@ -281,12 +282,13 @@ def draw(src, dest):
     if not post["ok"]:
         raise ValueError(post)
     archive = dest / "geometry-only.zip"
-    archive.write_bytes(base64.b64decode(z, validate=True))
-    with zipfile.ZipFile(archive) as f:
+    data = base64.b64decode(z, validate=True)
+    with zipfile.ZipFile(io.BytesIO(data)) as f:
         if f.testzip() or not {".GTL", ".GKO"} <= {
             Path(s).suffix.upper() for s in f.namelist()
         }:
             raise ValueError("Bad archive")
+    archive.write_bytes(data)
     print("Verified geometry and DRC:", pr)
 
 
@@ -295,4 +297,7 @@ if __name__ == "__main__":
     ap.add_argument("simulation", type=Path)
     ap.add_argument("destination", type=Path)
     args = ap.parse_args()
-    draw(args.simulation.resolve(), args.destination.resolve())
+    try:
+        draw(args.simulation.resolve(), args.destination.resolve())
+    except (ValueError, OSError, zipfile.BadZipFile) as exc:
+        ap.error(str(exc))
