@@ -1,0 +1,2 @@
+RunFDTD: end-criteria of -40.00dB reached after 7749 timesteps (-59.06dB)
+RunFDTD: end-criteria of -40.00dB reached after 7623 timesteps (-59.25dB)

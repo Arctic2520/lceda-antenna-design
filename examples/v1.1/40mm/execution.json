@@ -1,0 +1,20 @@
+[
+  {
+    "case": "case00",
+    "seconds": 17.66,
+    "exit_code": 0,
+    "status": "complete"
+  },
+  {
+    "case": "case01",
+    "seconds": 17.7,
+    "exit_code": 0,
+    "status": "complete"
+  },
+  {
+    "case": "case02",
+    "seconds": 17.46,
+    "exit_code": 0,
+    "status": "complete"
+  }
+]
