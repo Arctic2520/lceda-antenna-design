@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="568" viewBox="0 0 1050 568" role="img" aria-label="原工程与副本的铜形对比">
+    <rect width="1050" height="568" rx="14" fill="#f3f7f8"/>
+    <g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#193641">
+    <text x="36" y="49" font-size="26" font-weight="700">23 × 45 mm　/　替换原天线</text>
+    <text x="1014" y="47" font-size="17" text-anchor="end" fill="#386359">原工程校验一致　·　副本 DRC 通过</text>
+    <path d="M36 72H1014" stroke="#c8d9dc"/>
+    <text x="149" y="113" text-anchor="middle" font-size="19" font-weight="600">原工程</text>
+    <svg x="24" y="134" width="250" height="360" viewBox="0 0 23.0 45.0">
+    <rect width="23.0" height="45.0" fill="#123942"/>
+    <rect width="23.0" height="8.0" fill="#245059"/>
+    <rect x="1.0" y="8.0" width="21.0" height="36.0" rx="0" fill="#498b82"><title>FILL  L1  GND  d9d3da01d9fc2a0f</title></rect><rect x="7.0" y="2.0" width="1.0" height="5.0" rx="0" fill="#f78b66"><title>FILL  L1  GND  b8c607dd66ddcf70</title></rect><rect x="3.0" y="2.0" width="1.0" height="6.03" rx="0" fill="#f78b66"><title>FILL  L1  GND  3137b44661549928</title></rect><rect x="3.97" y="2.0" width="3.06" height="1.0" rx="0" fill="#f78b66"><title>FILL  L1  GND  8c3aa540b24de69b</title></rect><rect x="7.97" y="2.0" width="2.06" height="1.0" rx="0" fill="#f78b66"><title>FILL  L1  GND  011e81901442a4db</title></rect><rect x="10.0" y="2.0" width="1.0" height="4.0" rx="0" fill="#f78b66"><title>FILL  L1  GND  93756890c5ea1cc7</title></rect><rect x="10.97" y="5.0" width="2.06" height="1.0" rx="0" fill="#f78b66"><title>FILL  L1  GND  eafe0d772c5655d0</title></rect><rect x="13.0" y="2.0" width="1.0" height="4.0" rx="0" fill="#f78b66"><title>FILL  L1  GND  fc1ae9ef54e4a772</title></rect><rect x="13.97" y="2.0" width="8.03" height="1.0" rx="0" fill="#f78b66"><title>FILL  L1  GND  939c98c68babb646</title></rect><circle cx="7.5" cy="6.5" r="0.5" fill="white" stroke="#498b82" stroke-width=".12"><title>PAD  L1  GND  cbf06ceb9c7bf63f</title></circle><circle cx="7.5" cy="8.5" r="0.5" fill="white" stroke="#498b82" stroke-width=".12"><title>PAD  L1  GND  f57130929e651a92</title></circle><path d="M0 8.0 H23.0" stroke="#efffff" stroke-width=".105" stroke-dasharray=".55 .4"/>
+    </svg>
+    <text x="403" y="113" text-anchor="middle" font-size="19" font-weight="600">工程副本</text>
+    <svg x="278" y="134" width="250" height="360" viewBox="0 0 23.0 45.0">
+    <rect width="23.0" height="45.0" fill="#123942"/>
+    <rect width="23.0" height="8.0" fill="#245059"/>
+    <rect x="1.0" y="8.0" width="21.0" height="36.0" rx="0" fill="#498b82"><title>FILL  L1  GND  d9d3da01d9fc2a0f</title></rect><rect x="7.0" y="2.0" width="1.0" height="5.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  cfb451158eff4f41</title></rect><rect x="3.0" y="2.0" width="1.0" height="6.03" rx="0" fill="#ffd06d"><title>FILL  L1  GND  bcf1822d0d004ebf</title></rect><rect x="3.97" y="2.0" width="3.06" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  57b623c3f88c44a7</title></rect><rect x="7.97" y="2.0" width="2.06" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  cd54366af0cd4c3b</title></rect><rect x="10.0" y="2.0" width="1.0" height="4.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  cf4bb81ab8254347</title></rect><rect x="10.97" y="5.0" width="2.06" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  121c6fe4ad2f4c61</title></rect><rect x="13.0" y="2.0" width="1.0" height="4.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  9003b74a263e4867</title></rect><rect x="13.97" y="2.0" width="2.06" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  65cd861b46bc4d5f</title></rect><rect x="16.0" y="2.0" width="1.0" height="4.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  2fb6bb26aac9478a</title></rect><rect x="16.97" y="5.0" width="2.06" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  f384c57358734447</title></rect><rect x="19.0" y="2.0" width="1.0" height="4.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  d3fe55c555b4455c</title></rect><rect x="19.97" y="2.0" width="2.03" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  93c7ffe7ef9d48e0</title></rect><circle cx="7.5" cy="6.5" r="0.5" fill="white" stroke="#498b82" stroke-width=".12"><title>PAD  L1  GND  cbf06ceb9c7bf63f</title></circle><circle cx="7.5" cy="8.5" r="0.5" fill="white" stroke="#498b82" stroke-width=".12"><title>PAD  L1  GND  f57130929e651a92</title></circle><path d="M0 8.0 H23.0" stroke="#efffff" stroke-width=".105" stroke-dasharray=".55 .4"/>
+    </svg>
+    <rect x="551" y="101" width="462" height="391" rx="16" fill="white"/>
+    <text x="581" y="145" font-size="17" fill="#466576">直连天线　/　三次复核中的最差 S11</text>
+    <text x="579" y="208" font-size="52" font-weight="700" fill="#007260">-16.70 dB</text>
+    <text x="581" y="248" font-size="18">门限 -10 dB，余量 6.70 dB</text>
+    <path d="M581 274H981" stroke="#dce6e5"/>
+    <g font-size="17">
+    <text x="581" y="316">选定板边</text><text x="980" y="316" text-anchor="end">上边　/　净空 8 mm</text>
+    <text x="581" y="360">图元变更</text><text x="980" y="360" text-anchor="end">新增 12　移除 8</text>
+    <text x="581" y="404">原记录保留</text><text x="980" y="404" text-anchor="end">152 条</text>
+    <text x="581" y="448">原走线保留</text><text x="980" y="448" text-anchor="end">0 条</text></g>
+    <text x="36" y="539" font-size="15" fill="#48626d">选定边朝上。虚线为参考地边界，黄色为新增铜形，橙色为移除铜形，蓝色为底层铜，白点为焊盘。仿真结果未经实板测量。</text>
+    </g></svg>

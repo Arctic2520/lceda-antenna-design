@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="568" viewBox="0 0 1050 568" role="img" aria-label="原工程与副本的铜形对比">
+    <rect width="1050" height="568" rx="14" fill="#f3f7f8"/>
+    <g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#193641">
+    <text x="36" y="49" font-size="26" font-weight="700">23 × 45 mm　/　在预留区新增天线</text>
+    <text x="1014" y="47" font-size="17" text-anchor="end" fill="#386359">原工程校验一致　·　副本 DRC 通过</text>
+    <path d="M36 72H1014" stroke="#c8d9dc"/>
+    <text x="149" y="113" text-anchor="middle" font-size="19" font-weight="600">原工程</text>
+    <svg x="24" y="134" width="250" height="360" viewBox="0 0 23.0 45.0">
+    <rect width="23.0" height="45.0" fill="#123942"/>
+    <rect width="23.0" height="8.0" fill="#245059"/>
+    <rect x="1.0" y="8.0" width="21.0" height="36.0" rx="0" fill="#498b82"><title>FILL  L1  GND  b5ef9aa829d8faf2</title></rect><rect x="4.0" y="29.5" width="15.0" height="1.0" rx="0.5" fill="#65bcfc"><title>LINE  L2  TEST  3347bcfa935f7dda</title></rect><circle cx="10.5" cy="35.5" r="0.5" fill="white" stroke="#498b82" stroke-width=".12"><title>PAD  L1  GND  cb57624b31045730</title></circle><circle cx="4.5" cy="30.0" r="0.5" fill="white" stroke="#65bcfc" stroke-width=".12"><title>PAD  L2  TEST  05093f5f9093cb25</title></circle><circle cx="18.5" cy="30.0" r="0.5" fill="white" stroke="#65bcfc" stroke-width=".12"><title>PAD  L2  TEST  582b17902591ec93</title></circle><path d="M0 8.0 H23.0" stroke="#efffff" stroke-width=".105" stroke-dasharray=".55 .4"/>
+    </svg>
+    <text x="403" y="113" text-anchor="middle" font-size="19" font-weight="600">工程副本</text>
+    <svg x="278" y="134" width="250" height="360" viewBox="0 0 23.0 45.0">
+    <rect width="23.0" height="45.0" fill="#123942"/>
+    <rect width="23.0" height="8.0" fill="#245059"/>
+    <rect x="1.0" y="8.0" width="21.0" height="36.0" rx="0" fill="#498b82"><title>FILL  L1  GND  b5ef9aa829d8faf2</title></rect><rect x="7.0" y="2.0" width="1.0" height="5.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  4ec72a905cb64180</title></rect><rect x="3.0" y="2.0" width="1.0" height="6.03" rx="0" fill="#ffd06d"><title>FILL  L1  GND  cb2ace090abc4306</title></rect><rect x="3.97" y="2.0" width="3.06" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  329eb3d8cf2d4235</title></rect><rect x="7.97" y="2.0" width="2.06" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  d29a032e876f4730</title></rect><rect x="10.0" y="2.0" width="1.0" height="4.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  dae0a949bafd471d</title></rect><rect x="10.97" y="5.0" width="2.06" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  7cc8a0feeaf843d3</title></rect><rect x="13.0" y="2.0" width="1.0" height="4.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  1f941bf720a14ea6</title></rect><rect x="13.97" y="2.0" width="2.06" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  300aa91081724871</title></rect><rect x="16.0" y="2.0" width="1.0" height="4.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  2335fddcbaa94219</title></rect><rect x="16.97" y="5.0" width="2.06" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  6745d41a17f64b87</title></rect><rect x="19.0" y="2.0" width="1.0" height="4.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  04449ab127814f89</title></rect><rect x="19.97" y="2.0" width="2.03" height="1.0" rx="0" fill="#ffd06d"><title>FILL  L1  GND  2f418876b2824fb2</title></rect><rect x="4.0" y="29.5" width="15.0" height="1.0" rx="0.5" fill="#65bcfc"><title>LINE  L2  TEST  3347bcfa935f7dda</title></rect><circle cx="10.5" cy="35.5" r="0.5" fill="white" stroke="#498b82" stroke-width=".12"><title>PAD  L1  GND  cb57624b31045730</title></circle><circle cx="7.5" cy="6.5" r="0.5" fill="white" stroke="#ffd06d" stroke-width=".12"><title>PAD  L1  GND  8ba4a0aa0b0d4607</title></circle><circle cx="7.5" cy="8.5" r="0.5" fill="white" stroke="#ffd06d" stroke-width=".12"><title>PAD  L1  GND  eb393dd4cd2c40a3</title></circle><circle cx="4.5" cy="30.0" r="0.5" fill="white" stroke="#65bcfc" stroke-width=".12"><title>PAD  L2  TEST  05093f5f9093cb25</title></circle><circle cx="18.5" cy="30.0" r="0.5" fill="white" stroke="#65bcfc" stroke-width=".12"><title>PAD  L2  TEST  582b17902591ec93</title></circle><path d="M0 8.0 H23.0" stroke="#efffff" stroke-width=".105" stroke-dasharray=".55 .4"/>
+    </svg>
+    <rect x="551" y="101" width="462" height="391" rx="16" fill="white"/>
+    <text x="581" y="145" font-size="17" fill="#466576">直连天线　/　三次复核中的最差 S11</text>
+    <text x="579" y="208" font-size="52" font-weight="700" fill="#007260">-16.61 dB</text>
+    <text x="581" y="248" font-size="18">门限 -10 dB，余量 6.61 dB</text>
+    <path d="M581 274H981" stroke="#dce6e5"/>
+    <g font-size="17">
+    <text x="581" y="316">选定板边</text><text x="980" y="316" text-anchor="end">上边　/　净空 8 mm</text>
+    <text x="581" y="360">图元变更</text><text x="980" y="360" text-anchor="end">新增 14　移除 0</text>
+    <text x="581" y="404">原记录保留</text><text x="980" y="404" text-anchor="end">155 条</text>
+    <text x="581" y="448">原走线保留</text><text x="980" y="448" text-anchor="end">1 条</text></g>
+    <text x="36" y="539" font-size="15" fill="#48626d">选定边朝上。虚线为参考地边界，黄色为新增铜形，橙色为移除铜形，蓝色为底层铜，白点为焊盘。仿真结果未经实板测量。</text>
+    </g></svg>

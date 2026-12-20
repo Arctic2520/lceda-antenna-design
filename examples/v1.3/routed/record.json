@@ -1,0 +1,882 @@
+{
+  "derived": {
+    "height_mm": 1,
+    "er": 4.3,
+    "tan_delta": 0.018,
+    "trace_mm": 1,
+    "gap_mm": 1,
+    "target_mhz": 2441,
+    "band_mhz": [
+      2402,
+      2480
+    ],
+    "span_fraction": 0.42,
+    "port_ohm": 50,
+    "mesh": 22,
+    "z_cells": 3,
+    "subdivisions": 2,
+    "far_field": false,
+    "type": "mifa",
+    "feed_mm": 7,
+    "top_mm": 2,
+    "short_mm": 3,
+    "folds": 1,
+    "depth_mm": 3,
+    "pitch_mm": 3,
+    "tail_mm": 8,
+    "s11_limit_db": -10,
+    "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+    "optimization": {
+      "axes": {
+        "folds": [
+          1,
+          2
+        ],
+        "pitch_mm": [
+          2,
+          2.5,
+          3
+        ],
+        "depth_mm": [
+          2,
+          2.5,
+          3,
+          3.5,
+          4
+        ],
+        "short_mm": [
+          2,
+          3,
+          4
+        ]
+      },
+      "hold_tip": true,
+      "max_trials": 6,
+      "reserve_db": 5,
+      "min_trials": 3
+    },
+    "board_mm": [
+      23.0,
+      45.0
+    ],
+    "margin_mm": 1.0,
+    "clearance_mm": 8.0,
+    "existing_copper": [
+      [
+        2,
+        "TEST",
+        4.0,
+        29.5,
+        15.0,
+        1.0
+      ]
+    ]
+  },
+  "inspection": {
+    "size_mm": [
+      23.0,
+      45.0
+    ],
+    "origin_mm": [
+      0.0,
+      0.0
+    ],
+    "edges": {
+      "top": {
+        "strip_mm": 8.0,
+        "nearest_id": "b5ef9aa829d8faf2"
+      },
+      "right": {
+        "strip_mm": 1.0,
+        "nearest_id": "b5ef9aa829d8faf2"
+      },
+      "bottom": {
+        "strip_mm": 1.0,
+        "nearest_id": "b5ef9aa829d8faf2"
+      },
+      "left": {
+        "strip_mm": 1.0,
+        "nearest_id": "b5ef9aa829d8faf2"
+      }
+    },
+    "blockers": [],
+    "complete": true
+  },
+  "plan": {
+    "edge": "top",
+    "ground": "b5ef9aa829d8faf2",
+    "available_mm": 8.0,
+    "margin_mm": 1.0,
+    "remove": [],
+    "reuse_pads": [],
+    "existing_boxes": 1,
+    "source_hash": "766eb6f8d8ecbda8227f4a58089fff50ff439eb4bf1720fd4d83712e721ae0a6"
+  },
+  "verification": {
+    "baseline": "case00",
+    "baseline_fine": "case03",
+    "trials": 3,
+    "solves": 6,
+    "limit_db": -10,
+    "search": "case01",
+    "fine": "case04",
+    "boundary": "case05",
+    "worst_db": -16.614949764473224,
+    "passed": true
+  },
+  "diff": {
+    "added": [
+      "4ec72a905cb64180",
+      "cb2ace090abc4306",
+      "329eb3d8cf2d4235",
+      "d29a032e876f4730",
+      "dae0a949bafd471d",
+      "7cc8a0feeaf843d3",
+      "1f941bf720a14ea6",
+      "300aa91081724871",
+      "2335fddcbaa94219",
+      "6745d41a17f64b87",
+      "04449ab127814f89",
+      "2f418876b2824fb2",
+      "8ba4a0aa0b0d4607",
+      "eb393dd4cd2c40a3"
+    ],
+    "removed": [],
+    "preserved_records": 155,
+    "preserved_copper": 5,
+    "preserved_lines": 1,
+    "source_before": "766eb6f8d8ecbda8227f4a58089fff50ff439eb4bf1720fd4d83712e721ae0a6",
+    "source_after": "766eb6f8d8ecbda8227f4a58089fff50ff439eb4bf1720fd4d83712e721ae0a6",
+    "pcb_before": "26f0cfb3d02901962d6c2b43a7aa0f69e174abf2c50696632ce75f2b97189a94",
+    "pcb_after": "f2f9f389167dcb9e3b30553e327a4b2182f850273be90faf67ed0584db4b8a54",
+    "drc": true
+  },
+  "readback": {
+    "pads": [
+      [
+        2,
+        "TEST",
+        177.2,
+        -1181.1,
+        39.4
+      ],
+      [
+        2,
+        "TEST",
+        728.3,
+        -1181.1,
+        39.4
+      ],
+      [
+        1,
+        "GND",
+        413.4,
+        -1397.6,
+        39.4
+      ],
+      [
+        1,
+        "GND",
+        295.3,
+        -255.9,
+        39.4
+      ],
+      [
+        1,
+        "GND",
+        295.3,
+        -334.6,
+        39.4
+      ]
+    ],
+    "pass": true,
+    "details": null,
+    "lines": [
+      [
+        "TEST",
+        2,
+        177.16540000000003,
+        -1181.1024,
+        728.3465,
+        -1181.1024,
+        39.3701
+      ]
+    ],
+    "fills": [
+      [
+        1,
+        "GND",
+        [
+          "R",
+          39.3701,
+          -314.9606,
+          826.7717,
+          1417.3228,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          275.5906,
+          -78.7402,
+          39.3701,
+          196.8504,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          118.1102,
+          -78.7402,
+          39.3701,
+          237.4016,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          156.2992,
+          -78.7402,
+          120.4724,
+          39.3701,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          313.7795,
+          -78.7402,
+          81.1024,
+          39.3701,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          393.7008,
+          -78.7402,
+          39.3701,
+          157.4803,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          431.8898,
+          -196.8504,
+          81.1024,
+          39.3701,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          511.811,
+          -78.7402,
+          39.3701,
+          157.4803,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          550,
+          -78.7402,
+          81.1024,
+          39.3701,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          629.9213,
+          -78.7402,
+          39.3701,
+          157.4803,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          668.1102,
+          -196.8504,
+          81.1024,
+          39.3701,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          748.0315,
+          -78.7402,
+          39.3701,
+          157.4803,
+          0,
+          0
+        ]
+      ],
+      [
+        1,
+        "GND",
+        [
+          "R",
+          786.2205,
+          -78.7402,
+          79.9213,
+          39.3701,
+          0,
+          0
+        ]
+      ]
+    ],
+    "outlines": [
+      [
+        "R",
+        0,
+        0,
+        905.5118,
+        1771.6535,
+        0,
+        0
+      ]
+    ],
+    "vias": []
+  },
+  "before": {
+    "3347bcfa935f7dda": [
+      2,
+      "TEST",
+      4.0,
+      29.5,
+      15.0,
+      1.0
+    ],
+    "b5ef9aa829d8faf2": [
+      1,
+      "GND",
+      1.0,
+      8.0,
+      21.0,
+      36.0
+    ],
+    "05093f5f9093cb25": [
+      2,
+      "TEST",
+      4.0,
+      29.5,
+      1.0,
+      1.0
+    ],
+    "582b17902591ec93": [
+      2,
+      "TEST",
+      18.0,
+      29.5,
+      1.0,
+      1.0
+    ],
+    "cb57624b31045730": [
+      1,
+      "GND",
+      10.0,
+      35.0,
+      1.0,
+      1.0
+    ]
+  },
+  "after": {
+    "3347bcfa935f7dda": [
+      2,
+      "TEST",
+      4.0,
+      29.5,
+      15.0,
+      1.0
+    ],
+    "b5ef9aa829d8faf2": [
+      1,
+      "GND",
+      1.0,
+      8.0,
+      21.0,
+      36.0
+    ],
+    "05093f5f9093cb25": [
+      2,
+      "TEST",
+      4.0,
+      29.5,
+      1.0,
+      1.0
+    ],
+    "582b17902591ec93": [
+      2,
+      "TEST",
+      18.0,
+      29.5,
+      1.0,
+      1.0
+    ],
+    "cb57624b31045730": [
+      1,
+      "GND",
+      10.0,
+      35.0,
+      1.0,
+      1.0
+    ],
+    "4ec72a905cb64180": [
+      1,
+      "GND",
+      7.0,
+      2.0,
+      1.0,
+      5.0
+    ],
+    "cb2ace090abc4306": [
+      1,
+      "GND",
+      3.0,
+      2.0,
+      1.0,
+      6.03
+    ],
+    "329eb3d8cf2d4235": [
+      1,
+      "GND",
+      3.97,
+      2.0,
+      3.06,
+      1.0
+    ],
+    "d29a032e876f4730": [
+      1,
+      "GND",
+      7.97,
+      2.0,
+      2.06,
+      1.0
+    ],
+    "dae0a949bafd471d": [
+      1,
+      "GND",
+      10.0,
+      2.0,
+      1.0,
+      4.0
+    ],
+    "7cc8a0feeaf843d3": [
+      1,
+      "GND",
+      10.97,
+      5.0,
+      2.06,
+      1.0
+    ],
+    "1f941bf720a14ea6": [
+      1,
+      "GND",
+      13.0,
+      2.0,
+      1.0,
+      4.0
+    ],
+    "300aa91081724871": [
+      1,
+      "GND",
+      13.97,
+      2.0,
+      2.06,
+      1.0
+    ],
+    "2335fddcbaa94219": [
+      1,
+      "GND",
+      16.0,
+      2.0,
+      1.0,
+      4.0
+    ],
+    "6745d41a17f64b87": [
+      1,
+      "GND",
+      16.97,
+      5.0,
+      2.06,
+      1.0
+    ],
+    "04449ab127814f89": [
+      1,
+      "GND",
+      19.0,
+      2.0,
+      1.0,
+      4.0
+    ],
+    "2f418876b2824fb2": [
+      1,
+      "GND",
+      19.97,
+      2.0,
+      2.03,
+      1.0
+    ],
+    "8ba4a0aa0b0d4607": [
+      1,
+      "GND",
+      7.0,
+      6.0,
+      1.0,
+      1.0
+    ],
+    "eb393dd4cd2c40a3": [
+      1,
+      "GND",
+      7.0,
+      8.0,
+      1.0,
+      1.0
+    ]
+  },
+  "runs": [
+    {
+      "case": "case00",
+      "score": -7.670156261334068,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 8316 timesteps (-69.83dB)",
+      "input": {
+        "height_mm": 1,
+        "er": 4.3,
+        "tan_delta": 0.018,
+        "trace_mm": 1,
+        "gap_mm": 1,
+        "target_mhz": 2441,
+        "band_mhz": [
+          2402,
+          2480
+        ],
+        "span_fraction": 0.42,
+        "port_ohm": 50,
+        "mesh": 22,
+        "z_cells": 3,
+        "subdivisions": 2,
+        "far_field": false,
+        "type": "mifa",
+        "feed_mm": 7,
+        "top_mm": 2,
+        "short_mm": 3,
+        "folds": 1,
+        "depth_mm": 3,
+        "pitch_mm": 3,
+        "tail_mm": 8,
+        "s11_limit_db": -10,
+        "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+        "board_mm": [
+          23.0,
+          45.0
+        ],
+        "margin_mm": 1.0,
+        "clearance_mm": 8.0,
+        "existing_copper": [
+          [
+            2,
+            "TEST",
+            4.0,
+            29.5,
+            15.0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "case": "case01",
+      "score": -18.390199964988557,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 8253 timesteps (-59.13dB)",
+      "input": {
+        "height_mm": 1,
+        "er": 4.3,
+        "tan_delta": 0.018,
+        "trace_mm": 1,
+        "gap_mm": 1,
+        "target_mhz": 2441,
+        "band_mhz": [
+          2402,
+          2480
+        ],
+        "span_fraction": 0.42,
+        "port_ohm": 50,
+        "mesh": 22,
+        "z_cells": 3,
+        "subdivisions": 2,
+        "far_field": false,
+        "type": "mifa",
+        "feed_mm": 7,
+        "top_mm": 2,
+        "short_mm": 3,
+        "folds": 2,
+        "depth_mm": 3,
+        "pitch_mm": 3,
+        "tail_mm": 2,
+        "s11_limit_db": -10,
+        "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+        "board_mm": [
+          23.0,
+          45.0
+        ],
+        "margin_mm": 1.0,
+        "clearance_mm": 8.0,
+        "existing_copper": [
+          [
+            2,
+            "TEST",
+            4.0,
+            29.5,
+            15.0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "case": "case02",
+      "score": -16.56018557795386,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 8316 timesteps (-60.67dB)",
+      "input": {
+        "height_mm": 1,
+        "er": 4.3,
+        "tan_delta": 0.018,
+        "trace_mm": 1,
+        "gap_mm": 1,
+        "target_mhz": 2441,
+        "band_mhz": [
+          2402,
+          2480
+        ],
+        "span_fraction": 0.42,
+        "port_ohm": 50,
+        "mesh": 22,
+        "z_cells": 3,
+        "subdivisions": 2,
+        "far_field": false,
+        "type": "mifa",
+        "feed_mm": 7,
+        "top_mm": 2,
+        "short_mm": 3,
+        "folds": 2,
+        "depth_mm": 3,
+        "pitch_mm": 2.5,
+        "tail_mm": 4.0,
+        "s11_limit_db": -10,
+        "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+        "board_mm": [
+          23.0,
+          45.0
+        ],
+        "margin_mm": 1.0,
+        "clearance_mm": 8.0,
+        "existing_copper": [
+          [
+            2,
+            "TEST",
+            4.0,
+            29.5,
+            15.0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "case": "case03",
+      "score": -7.794724700290235,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 10000 timesteps (-43.22dB)",
+      "input": {
+        "height_mm": 1,
+        "er": 4.3,
+        "tan_delta": 0.018,
+        "trace_mm": 1,
+        "gap_mm": 1,
+        "target_mhz": 2441,
+        "band_mhz": [
+          2402,
+          2480
+        ],
+        "span_fraction": 0.42,
+        "port_ohm": 50,
+        "mesh": 28,
+        "z_cells": 4,
+        "subdivisions": 3,
+        "far_field": false,
+        "type": "mifa",
+        "feed_mm": 7,
+        "top_mm": 2,
+        "short_mm": 3,
+        "folds": 1,
+        "depth_mm": 3,
+        "pitch_mm": 3,
+        "tail_mm": 8,
+        "s11_limit_db": -10,
+        "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+        "board_mm": [
+          23.0,
+          45.0
+        ],
+        "margin_mm": 1.0,
+        "clearance_mm": 8.0,
+        "existing_copper": [
+          [
+            2,
+            "TEST",
+            4.0,
+            29.5,
+            15.0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "case": "case04",
+      "score": -17.836750828983345,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 10900 timesteps (-42.37dB)",
+      "input": {
+        "height_mm": 1,
+        "er": 4.3,
+        "tan_delta": 0.018,
+        "trace_mm": 1,
+        "gap_mm": 1,
+        "target_mhz": 2441,
+        "band_mhz": [
+          2402,
+          2480
+        ],
+        "span_fraction": 0.42,
+        "port_ohm": 50,
+        "mesh": 28,
+        "z_cells": 4,
+        "subdivisions": 3,
+        "far_field": false,
+        "type": "mifa",
+        "feed_mm": 7,
+        "top_mm": 2,
+        "short_mm": 3,
+        "folds": 2,
+        "depth_mm": 3,
+        "pitch_mm": 3,
+        "tail_mm": 2,
+        "s11_limit_db": -10,
+        "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+        "board_mm": [
+          23.0,
+          45.0
+        ],
+        "margin_mm": 1.0,
+        "clearance_mm": 8.0,
+        "existing_copper": [
+          [
+            2,
+            "TEST",
+            4.0,
+            29.5,
+            15.0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "case": "case05",
+      "score": -16.614949764473224,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 11800 timesteps (-49.49dB)",
+      "input": {
+        "height_mm": 1,
+        "er": 4.3,
+        "tan_delta": 0.018,
+        "trace_mm": 1,
+        "gap_mm": 1,
+        "target_mhz": 2441,
+        "band_mhz": [
+          2402,
+          2480
+        ],
+        "span_fraction": 0.42,
+        "port_ohm": 50,
+        "mesh": 28,
+        "z_cells": 4,
+        "subdivisions": 3,
+        "far_field": false,
+        "type": "mifa",
+        "feed_mm": 7,
+        "top_mm": 2,
+        "short_mm": 3,
+        "folds": 2,
+        "depth_mm": 3,
+        "pitch_mm": 3,
+        "tail_mm": 2,
+        "s11_limit_db": -10,
+        "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+        "board_mm": [
+          23.0,
+          45.0
+        ],
+        "margin_mm": 1.0,
+        "clearance_mm": 8.0,
+        "existing_copper": [
+          [
+            2,
+            "TEST",
+            4.0,
+            29.5,
+            15.0,
+            1.0
+          ]
+        ],
+        "air_wavelengths": 0.55
+      }
+    }
+  ]
+}

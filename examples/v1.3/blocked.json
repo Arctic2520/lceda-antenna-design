@@ -1,0 +1,35 @@
+{
+  "blocked": {
+    "reason": "预留区或 0.5 mm 缓冲带被 83084cd81e52a684 占用，请核对两层铜形。"
+  },
+  "inspection": {
+    "size_mm": [
+      23.0,
+      45.0
+    ],
+    "origin_mm": [
+      0.0,
+      0.0
+    ],
+    "edges": {
+      "top": {
+        "strip_mm": 3.5,
+        "nearest_id": "83084cd81e52a684"
+      },
+      "right": {
+        "strip_mm": 1.0,
+        "nearest_id": "7435bd1511e20f1f"
+      },
+      "bottom": {
+        "strip_mm": 1.0,
+        "nearest_id": "7435bd1511e20f1f"
+      },
+      "left": {
+        "strip_mm": 1.0,
+        "nearest_id": "7435bd1511e20f1f"
+      }
+    },
+    "blockers": [],
+    "complete": true
+  }
+}

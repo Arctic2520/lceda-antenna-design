@@ -117,6 +117,9 @@ def run(project, out, config, *, replace=False, edge=None, plan_only=False, reus
         print("三次直连复核未全部达标，未绘制副本。")
         return 3
     changes = apply(board, plan, g, out, before)
+    from project_view import render
+
+    render(board, out)
     report(out, info, plan, opt, changes)
     print("已核对原工程和副本，DRC 通过。", out / "project" / source.name)
     return 0
