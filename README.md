@@ -1,56 +1,60 @@
-# PCB antenna design for JLCEDA Pro
+# 嘉立创 EDA 天线设计助手
 
-[![Tests](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
-[Chinese guide](README.zh-CN.md) · [Simulation data](examples/v1.4/) · [Roadmap](ROADMAP.md) · [Arctic2520](https://github.com/Arctic2520)
+[![自动测试](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
+[中文使用手册](README.zh-CN.md) · [目标验收表](ACCEPTANCE.md) · [版本计划](ROADMAP.md) · [English](README.en.md)
 
-Trace an RF path on a populated board, compare antenna designs with openEMS, draw the winner on a JLCEDA Pro project copy, and tune the matching network from a calibrated sweep. Run the Python tools directly or install the Codex skill.
+作者 [Arctic2520](https://github.com/Arctic2520) · V1.5.0 · #嘉立创EDA AI生态热身赛
 
-## From a VNA sweep to a matching decision
+在一块已经布好走线的 PCB 上，哪条板边能放天线？哪种结构能在整个工作频段内达标？这套 Codex Skill 可以读取嘉立创 EDA 专业版工程，标出板边冲突，调用 openEMS 比较候选天线，并在满足绘制条件的工程副本中落图。打样后，你还可以导入矢量网络分析仪的测量文件，比较直连和匹配方案。
 
-V1.5 reads complex S11 from a vector network analyzer. Try the [two public measurements](examples/v1.5/) with Python 3.13. This example needs no solver or EDA installation.
+## 23 mm 宽的星闪测试板选哪种天线？
 
-```powershell
-python scripts/tune.py examples/v1.5/79AF-01-2.4ghz.s1p runs/bench --kind measurement --band 2402 2480 --plane "Published 79AF-01 input"
-```
+测试板尺寸为 23 × 45 mm，板边预留 8 mm，端口参考阻抗为 50 Ω。目标是在 2402 至 2480 MHz 范围内，让所有采样点的反射系数 S11 都不高于 −10 dB。三种结构使用相同的板框、馈点及搜索预算，只有**蛇形倒 F** 通过全部三次仿真检查。
 
-Open `runs/bench/report.html`. The original antenna already meets the −10 dB goal. Its worst measured S11 is **−12.98 dB**. A 4.7 pF series capacitor followed by a 9.1 nH shunt inductor predicts **−14.78 dB** at the least favorable sampled tolerance corner. The report separates measurements, predictions and any follow-up sweep.
+![星闪测试板的三种候选天线对比](examples/v1.4/selection.svg)
 
-The [bench guide](references/tuning.md) covers calibration planes, reference impedance, simulation overlays, retests and part assignments for existing L, pi and T networks.
-
-## Which antenna fits a 23 mm board?
-
-Three antennas shared the same 23 × 45 mm routed test board, 8 mm of edge clearance, 50 Ω port and search budget. Only the **meandered inverted F** stayed below −10 dB across 2402–2480 MHz in all three simulation checks.
-
-![NearLink antenna comparison on the routed test board](examples/v1.4/selection.svg)
-
-| Antenna | Standard mesh | Fine mesh | Larger air box | Worst S11 |
+| 天线结构 | 常规网格 | 加密网格 | 扩大空气域 | 全带最差 S11 |
 |---|---:|---:|---:|---:|
-| Meandered inverted F | −18.39 | −17.91 | −16.56 | **−16.56 dB** |
-| Meandered monopole | −8.33 | −8.44 | −7.96 | −7.96 dB |
-| Inverted F | −4.98 | −5.05 | −5.14 | −4.98 dB |
+| 蛇形倒 F | −18.39 dB | −17.91 dB | −16.56 dB | **−16.56 dB** |
+| 蛇形单极子 | −8.33 dB | −8.44 dB | −7.96 dB | −7.96 dB |
+| 倒 F | −4.98 dB | −5.05 dB | −5.14 dB | −4.98 dB |
 
-Each cell shows the least favorable in-band S11 in dB before component matching. The search and verification runs produced [1,520 samples](examples/v1.4/ports.csv) across [16 simulations](examples/v1.4/runs.json). The winning layout passed JLCEDA design rule checks. [Readback](examples/v1.4/readback.json) and the [project diff](examples/v1.4/diff.json) confirmed that all 155 original records were preserved.
+排名采用直连仿真结果。工程副本通过嘉立创 EDA 设计规则检查（DRC），回读确认原有 155 条记录全部保留。可查看 [16 次仿真记录](examples/v1.4/runs.json)、[端口数据](examples/v1.4/ports.csv)和[工程差异](examples/v1.4/diff.json)。
 
-## Inspect a populated board
+## 先跑三个离线案例
 
-From the repository root, run this command with Python 3.13 and a local project path. Choose a fresh output folder for each run.
+安装 Python 3.13，下载并解压仓库，在仓库根目录打开终端。以下案例只使用 Python 标准库，无需安装电磁仿真软件。每次运行请指定新的输出目录。
+
+### 案例一　已经达标的天线，增加元件能改善多少？
 
 ```powershell
-py -3.13 scripts/product.py .\device.epro2 runs/edges --depth 8
+python scripts/tune.py examples/v1.5/79AF-01-2.4ghz.s1p runs/a --kind measurement --band 2402 2480 --plane "Published 79AF-01 input"
 ```
 
-Open `runs/edges/board1.html`. Choose a board edge, switch copper layers and click a conflict to locate it. The depth sets the width of the inspection strip in millimeters. Review the highlighted bounds against the actual outline and footprints.
+打开 `runs/a/report.html`。79AF 天线原始实测全带最差 S11 为 −12.98 dB。程序建议从信号源向负载先串联 4.7 pF 电容，再并联 9.1 nH 电感到地。考虑 ±5% 元件容差后，预测最差值为 −14.78 dB。
 
-Review the RF path under the map. The inspector follows labeled pad nets through series and shunt parts to an antenna or connector. For a custom net name, supply the schematic-verified source with `--feed REF.PIN`. The same workflow works across radio families without guessing a package pin from the model name.
-
-The inspector reads `.epro2` and legacy `.epro` archives locally and can also check geometry in a local `.eprj3` project. Two populated NearLink projects served as checks for BMH63 identification. Confirm the external RF connection against the schematic before routing.
-
-## Reproduce the antenna comparison
-
-Use Windows x64, Python 3.13 and JLCEDA Pro with its command line interface. The setup script installs openEMS in a dedicated environment. To install the Codex skill at the same time, append `--skill "$env:USERPROFILE/.codex/skills/lceda-antenna-design"` to the first command with a new destination.
+### 案例二　匹配元件没有带来改善时怎么办？
 
 ```powershell
-py -3.13 scripts/setup_windows.py
+python scripts/tune.py examples/v1.5/Dart-01-2.4ghz.s1p runs/b --kind measurement --band 2402 2480 --plane "Published Dart-01 input"
+```
+
+打开 `runs/b/report.html`。Dart 天线原始实测最差值为 −4.50 dB。当前搜索范围内没有更好的组合，程序保留直连并标明未达标。两个案例使用[独立天线的公开测量数据](examples/v1.5/)，匹配后的数值为计算预测。
+
+### 案例三　馈点不明确时能否阻止错误分配？
+
+```powershell
+python -m unittest discover -s tests -p test_v15.py -v
+```
+
+预期测试全部通过，终端显示 `OK`。测试覆盖 π、T、L 型网络追踪、歧义分支、未确认馈点和测量频段不足等情况。未确认裸负载和源引脚时，程序停止按板上位号分配元件。
+
+## 在嘉立创 EDA 工程副本中绘制天线
+
+准备 Windows x64、Python 3.13 和带命令行接口的嘉立创 EDA 专业版。首次安装会创建独立环境并下载校验 openEMS。若只运行脚本，省略第一行的 `--skill` 及其路径。已有安装目录时请勿重复指定该目录。
+
+```powershell
+py -3.13 scripts/setup_windows.py --skill "$env:USERPROFILE/.codex/skills/lceda-antenna-design"
 $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
 & $py scripts/doctor.py --profile eda
 & $py scripts/demo_project.py runs/source
@@ -58,13 +62,20 @@ $src = 'runs/source/project/Antenna.eprj3'
 & $py scripts/select_antenna.py $src runs/compared --draw
 ```
 
-Open `runs/compared/design.html` for a printable design review with the ranking, copper changes after placement and an optional matching study. Use `runs/compared/curves.html` to compare the traces and `report.md` to see the ranking. Edit a copy of the [candidate settings](assets/nearlink_candidates.json) and pass it with `--candidates` to include a straight monopole or an inverted L.
+打开 `runs/compared/design.html` 查看选型、铜形变化与匹配预测。在 `placement/project` 中打开工程副本，核对新增铜形。符合条件的矩形双层板支持倒 F 和蛇形倒 F 自动绘制。需要隔离馈电的结构会先停在选型阶段。
 
-With `--draw`, a passing inverted F or meandered inverted F can be placed on a copy of an eligible rectangular two-layer project with a defined ground plane. Inspect `placement/changes.svg` and open `placement/project` in JLCEDA Pro. Designs that need an isolated feed stop at the ranking for a network review.
+## 检查自己的产品板
 
-## More design tools
+```powershell
+python scripts/product.py device.epro2 runs/edges --depth 8
+```
 
-- [Optimize a single antenna](scripts/optimize.py) with a bounded search and independent mesh and air-box checks.
-- [Compare matching networks](scripts/matching.py) using simulated port impedance, ideal components and tolerance sweeps.
-- [Browse model inputs](assets/) for planar antennas, dipoles, patches and NFC coils. Use FastHenry for coil analysis.
-- [Replay the checks](tests/) with `python -m unittest discover -s tests -v`. The tests use archived results and run without an EM solver.
+将 `device.epro2` 换成实际的 `.epro2`、`.epro` 或 `.eprj3` 文件路径。打开 `runs/edges/board1.html`，切换板边和铜层，点击冲突列表定位图元。报告还会沿焊盘网络追踪候选馈点、串并联元件及天线端口。
+
+两份星闪产品工程均识别到 BMH63，外接馈点尚待原理图确认，因此保留原板。使用自定义网络名称时，可以用 `--feed 位号.引脚` 指定已核实的源引脚。详见[工程接入说明](references/project.md)和[实测调谐指南](references/tuning.md)。
+
+## 在 Codex 中试用
+
+> 用 $lceda-antenna-design 检查这块板的四条板边，标出影响天线净空的元件和走线。确认馈点后，比较三种 2.4 GHz 天线，在工程副本中绘制通过复核的方案，并输出设计报告。
+
+更多天线模型、NFC 线圈计算和单结构优化步骤见[中文使用手册](README.zh-CN.md)。运行 `python -m unittest discover -s tests -v` 可执行全部离线测试。
