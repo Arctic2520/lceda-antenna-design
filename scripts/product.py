@@ -1,0 +1,394 @@
+"""Read-only placement diagnostics for JLCEDA Pro archives and folder projects."""
+
+import argparse
+import collections
+import json
+import math
+import re
+import zipfile
+from html import escape
+from pathlib import Path
+from antenna import save
+
+UNIT = 0.0254
+
+
+def documents(text):
+    doc = None
+    rows = {}
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        a, b = line.removesuffix("|").split("||", 1)
+        a = json.loads(a)
+        b = json.loads(b) if b else None
+        kind = a["type"]
+        if kind == "DOCHEAD":
+            if doc:
+                yield doc, list(rows.values())
+            doc = b
+            rows = {}
+        elif doc:
+            key = (kind, a.get("id", ""))
+            if b is None:
+                rows.pop(key, None)
+            else:
+                rows[key] = (*key, b)
+    if doc:
+        yield doc, list(rows.values())
+
+
+def legacy(text):
+    keys = {
+        "LINE": "netName layerId startX startY endX endY width",
+        "VIA": "netName ruleName centerX centerY holeDiameter viaDiameter",
+        "COMPONENT": "layerId x y angle",
+        "ATTR": "parentId layerId x y key value",
+        "POLY": "netName layerId width path",
+        "POUR": "netName layerId width name order path",
+    }
+    rows = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        a = json.loads(line)
+        k = a[0]
+        if k == "PAD_NET":
+            rows.append((k, json.dumps([k, a[1], a[2], a[4]]), {"padNet": a[3]}))
+        elif k in keys:
+            rows.append((k, a[1], dict(zip(keys[k].split(), a[3:]))))
+        elif k in ("FILL", "REGION", "PAD"):
+            rows.append(("UNMAPPED", a[1], {}))
+    return rows
+
+
+def load(path):
+    if path.suffix.lower() == ".eprj3":
+        return [
+            (dict(docType="PCB", uuid=p.stem), r)
+            for p in sorted((path.parent / "pcb").glob("*.epcb2"))
+            for d, r in documents(p.read_text(encoding="utf-8-sig"))
+            if d["docType"] == "PCB"
+        ]
+    docs = []
+    with zipfile.ZipFile(path) as z:
+        files = [
+            s
+            for s in z.infolist()
+            if s.filename.lower().endswith(
+                (".epru", ".epcb2", ".epcb", ".efoo", "project.json")
+            )
+        ]
+        if sum(s.file_size for s in files) > 200_000_000:
+            raise ValueError("Archive exceeds inspection budget")
+        catalog = {}
+        for item in files:
+            if item.filename == "project.json":
+                catalog = json.loads(z.read(item).decode("utf-8-sig"))
+                for key, value in catalog.get("devices", {}).items():
+                    docs.append(
+                        (dict(docType="DEVICE", uuid=key), [("META", "", value)])
+                    )
+        for item in files:
+            text = z.read(item).decode("utf-8-sig")
+            if item.filename.lower().endswith("project.json"):
+                continue
+            if item.filename.lower().endswith(".efoo"):
+                key = Path(item.filename).stem
+                footprint = [("META", "", catalog.get("footprints", {}).get(key, {}))]
+                for line in text.splitlines():
+                    if not line.strip():
+                        continue
+                    a = json.loads(line)
+                    if a and a[0] == "PAD":
+                        dims = a[10]
+                        shape = {}
+                        if len(dims) > 2 and all(
+                            isinstance(x, (int, float)) for x in dims[1:3]
+                        ):
+                            shape = dict(width=dims[1], height=dims[2])
+                        footprint.append(
+                            (
+                                "PAD",
+                                a[1],
+                                dict(centerX=a[6], centerY=a[7], defaultPad=shape),
+                            )
+                        )
+                docs.append((dict(docType="FOOTPRINT", uuid=key), footprint))
+                continue
+            if item.filename.lower().endswith(".epcb"):
+                docs.append(
+                    (dict(docType="PCB", uuid=Path(item.filename).stem), legacy(text))
+                )
+            else:
+                docs.extend(documents(text))
+    return docs
+
+
+def bounds(path):
+    if path[0] == "R":
+        _, x, y, w, h, *_ = path
+        return x, -y, x + w, -y + h
+    if path[0] == "CIRCLE":
+        _, x, y, r, *_ = path
+        return x - r, -y - r, x + r, -y + r
+    pts = []
+    i = 0
+    while i < len(path):
+        if path[i] == "L":
+            i += 1
+        elif path[i] == "ARC":
+            i += 2
+        if i + 1 >= len(path) or not all(
+            isinstance(v, (int, float)) for v in path[i : i + 2]
+        ):
+            raise ValueError("Unknown contour")
+        pts.append((path[i], -path[i + 1]))
+        i += 2
+    x, y = zip(*pts)
+    return min(x), min(y), max(x), max(y)
+
+
+def analyze(rows, lib, depth):
+    outline = [v["path"] for k, i, v in rows if k == "POLY" and v.get("layerId") == 11]
+    if len(outline) != 1:
+        raise ValueError("Expected one board contour")
+    left, top, right, bottom = bounds(outline[0])
+    w, h = (right - left) * UNIT, (bottom - top) * UNIT
+    if min(w, h) <= 0:
+        raise ValueError("Invalid board")
+    attrs = collections.defaultdict(dict)
+    nets = collections.defaultdict(dict)
+    for k, i, v in rows:
+        if k == "ATTR":
+            attrs[v["parentId"]][v["key"]] = v.get("value")
+        if k == "PAD_NET":
+            _, parent, pin, *_ = json.loads(i)
+            if v.get("padNet"):
+                nets[parent][str(pin)] = v["padNet"]
+    items = []
+    modules = []
+    feeds = []
+    unknown = 0
+
+    def add(kind, key, box, layer, net="", line=None):
+        x, y, u, v = box
+        coords = [round(n * UNIT, 4) for n in (x - left, y - top, u - left, v - top)]
+        a, b, c, d = coords
+        if a > w or b > h or c < 0 or d < 0:
+            return
+        edges = [
+            e
+            for e, dist in zip(("top", "right", "bottom", "left"), (b, w - c, h - d, a))
+            if dist < depth - 1e-6
+        ]
+        items.append(
+            dict(
+                kind=kind,
+                id=str(key),
+                layer=layer,
+                net=net,
+                box=coords,
+                edges=edges,
+                line=line,
+            )
+        )
+
+    for k, i, v in rows:
+        layer = v.get("layerId", 0)
+        net = v.get("netName", "")
+        if k == "LINE" and (layer in (1, 2) or 15 <= layer <= 46):
+            x, y, u, t = v["startX"], -v["startY"], v["endX"], -v["endY"]
+            r = v["width"] / 2
+            add(
+                k,
+                i,
+                (min(x, u) - r, min(y, t) - r, max(x, u) + r, max(y, t) + r),
+                layer,
+                net,
+                [
+                    (x - left) * UNIT,
+                    (y - top) * UNIT,
+                    (u - left) * UNIT,
+                    (t - top) * UNIT,
+                    2 * r * UNIT,
+                ],
+            )
+        elif k in ("VIA", "PAD"):
+            x, y = v["centerX"], -v["centerY"]
+            pad = v.get("defaultPad", {})
+            r = (
+                max(v.get("viaDiameter", 0), pad.get("width", 0), pad.get("height", 0))
+                / 2
+            )
+            if not r and pad.get("path"):
+                add(k, i, bounds(pad["path"]), layer, net)
+            elif r:
+                add(k, i, (x - r, y - r, x + r, y + r), layer, net)
+            else:
+                unknown += 1
+        elif k in ("POUR", "FILL", "REGION"):
+            for path in v["path"]:
+                try:
+                    add(k, i, bounds(path), layer, net)
+                except (ValueError, TypeError, IndexError):
+                    unknown += 1
+        elif k == "COMPONENT":
+            a = attrs[i]
+            ref = a.get("Designator") or i
+            title, pads = lib.get(a.get("Footprint"), ("", []))
+            model = lib.get(a.get("Device"), ("", []))[0] or title
+            x, y = v["x"], v["y"]
+            angle = math.radians(v.get("angle", 0))
+            if re.search(r"WS63|BMH63|NEARLINK|星闪", str((model, title)), re.I):
+                modules.append(
+                    dict(
+                        ref=ref,
+                        model=model,
+                        x_mm=round((x - left) * UNIT, 3),
+                        y_mm=round((top - y) * UNIT, 3),
+                        pins=nets[i],
+                    )
+                )
+            for pin, n in nets[i].items():
+                if re.fullmatch(
+                    r"(?:ANT(?:ENNA)?|RF)(?:[_-]?(?:IN|OUT|P|N|\d+))?", n, re.I
+                ):
+                    feeds.append(dict(ref=ref, pin=pin, net=n))
+            boxes = []
+            for p in pads:
+                dx, dy = p["centerX"], p["centerY"]
+                if layer == 2:
+                    dx = -dx
+                X = x + dx * math.cos(angle) - dy * math.sin(angle)
+                Y = -(y + dx * math.sin(angle) + dy * math.cos(angle))
+                pad = p["defaultPad"]
+                r = math.hypot(pad.get("width", 0), pad.get("height", 0)) / 2
+                if r:
+                    boxes.append((X - r, Y - r, X + r, Y + r))
+                else:
+                    unknown += 1
+            if boxes:
+                lefts, t, r, b = zip(*boxes)
+                add(k, ref, (min(lefts), min(t), max(r), max(b)), layer, model)
+            else:
+                unknown += 1
+                add("ANCHOR", ref, (x - 4, -y - 4, x + 4, -y + 4), layer, model)
+        elif k in ("UNMAPPED", "ARC", "TEARDROP"):
+            unknown += 1
+    return dict(
+        size_mm=[round(w, 3), round(h, 3)],
+        frame="rectangle" if outline[0][0] == "R" else "endpoint envelope",
+        depth_mm=depth,
+        counts=dict(collections.Counter(k for k, i, v in rows)),
+        modules=modules,
+        feed_candidates=feeds,
+        unresolved=unknown,
+        items=items,
+    )
+
+
+def render(data):
+    w, h = data["size_mm"]
+    depth = data["depth_mm"]
+    colors = {
+        "LINE": "#4bd6c2",
+        "VIA": "#ffc675",
+        "PAD": "#fcde82",
+        "COMPONENT": "#8faeff",
+        "ANCHOR": "#a4adff",
+        "REGION": "#ff8898",
+        "FILL": "#6879a3",
+        "POUR": "#446e84",
+    }
+    modules = {m["ref"] for m in data["modules"]}
+    body = []
+    listing = []
+    for j, item in sorted(
+        enumerate(data["items"]),
+        key=lambda pair: pair[1]["kind"] not in ("POUR", "REGION", "FILL"),
+    ):
+        k = item["kind"]
+        x, y, u, v = item["box"]
+        label = escape(f"{k} · {item['id']} · L{item['layer']} · {item['net']}")
+        color = colors[k]
+        if item["line"]:
+            a, b, c, d, t = item["line"]
+            shape = f'<path d="M{a} {b} L{c} {d}" stroke="{color}" stroke-width="{t}" stroke-linecap="round"/>'
+        else:
+            shape = f'<rect x="{x}" y="{y}" width="{u - x}" height="{v - y}" fill="{color}" fill-opacity=".19" stroke="{color}" stroke-width=".09"/>'
+        body.append(
+            f'<g id="p{j}" data-edges="{" ".join(item["edges"])}"><title>{label}</title>{shape}</g>'
+        )
+        if item["id"] in modules and k in ("COMPONENT", "ANCHOR"):
+            body.append(
+                f'<text x="{(x + u) / 2}" y="{(y + v) / 2}" font-size="{w * 0.034}" text-anchor="middle" fill="#fff" stroke="#113044" paint-order="stroke" stroke-width="{w * 0.006}">{escape(item["id"])}</text>'
+            )
+        if item["edges"]:
+            listing.append(
+                f'<button data-id="p{j}" data-layer="{int(item["layer"])}">{label}</button>'
+            )
+    opts = "".join(f"<option>{e}</option>" for e in ["top", "right", "bottom", "left"])
+    labels = escape(
+        ", ".join(f"{m['ref']} {m['model']}" for m in data["modules"])
+        or "No confirmed module label"
+    )
+    return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PCB edge review</title>
+<style>body{{background:#f2f6fa;color:#163240;font:16px/1.5 system-ui;margin:3vw}}main{{display:grid;grid-template-columns:3fr 2fr;gap:24px}}svg{{width:100%;max-height:72vh;background:#102b38}}button{{display:block;width:100%;padding:8px;text-align:left;background:white;border:0;border-bottom:1px solid #ccd5dd;overflow-wrap:anywhere}}button:hover,button.active{{background:#ffd7cd}}g{{opacity:.28}}g.hit{{opacity:1}}g.active>*{{stroke:#ff412e;stroke-width:.45;fill:#ff674c;fill-opacity:.6}}#list{{max-height:60vh;overflow:auto}}select{{padding:8px}}@media(max-width:720px){{main{{display:block}}}}</style>
+<h1>PCB edge review · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · {depth} mm inspection strip</p><main><div><svg viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>Teal tracks · amber vias and pads · blue component bounds · pink restricted areas</p></div><div><select id="edge">{opts}</select> <select id="layers"><option value="all">All layers</option><option value="1">Top</option><option value="2">Bottom</option></select> <b id="count"></b><p>Select a row to highlight the object.</p><div id="list">{"".join(listing)}</div></div></main>
+<p>Screening only. Component envelopes, pour boundaries and curved outlines are approximate. Unresolved items: {data["unresolved"]}. No clearance certification or PCB edits.</p>
+<script>const $=id=>document.getElementById(id),w={w},h={h},d={depth};function update(){{let e=$('edge').value,n=0;let box={{top:[0,0,w,d],bottom:[0,h-d,w,d],left:[0,0,d,h],right:[w-d,0,d,h]}}[e];['x','y','width','height'].forEach((k,i)=>$('strip').setAttribute(k,box[i]));document.querySelectorAll('.active').forEach(x=>x.classList.remove('active'));document.querySelectorAll('button').forEach(b=>{{let p=$(b.dataset.id),ok=p.dataset.edges.split(' ').includes(e)&&(['all',b.dataset.layer].includes($('layers').value)||!['1','2'].includes(b.dataset.layer));p.classList.toggle('hit',ok);b.style.display=ok?'block':'none';if(ok)n++;b.onclick=()=>{{document.querySelectorAll('.active').forEach(x=>x.classList.remove('active'));b.classList.add('active');p.classList.add('active')}}}});$('count').textContent=n+' overlapping objects'}}$('layers').onchange=$('edge').onchange=update;update()</script>"""
+
+
+def audit(source, out, depth=8):
+    if not 0 < depth < 1000:
+        raise ValueError("Invalid depth")
+    if source.suffix.lower() == ".eprj3" and out.resolve().is_relative_to(
+        source.resolve().parent
+    ):
+        raise ValueError("Use an external output")
+    docs = load(source)
+    lib = {
+        d["uuid"]: (
+            next((v.get("title", "") for k, i, v in r if k == "META"), ""),
+            [v for k, i, v in r if k == "PAD"],
+        )
+        for d, r in docs
+        if d["docType"] in ("DEVICE", "FOOTPRINT")
+    }
+    pcbs = [r for d, r in docs if d["docType"] == "PCB"]
+    if not pcbs:
+        raise ValueError("No PCB document")
+    out.mkdir(parents=True)
+    for idx, r in enumerate(pcbs, 1):
+        data = analyze(r, lib, depth)
+        data["title"] = next((v.get("title") for k, i, v in r if k == "META"), str(idx))
+        save(out / f"board{idx}.json", data)
+        (out / f"board{idx}.html").write_text(render(data), encoding="utf8")
+        print(
+            idx,
+            data["title"],
+            data["size_mm"],
+            data["counts"].get("COMPONENT"),
+            [(m["ref"], m["model"]) for m in data["modules"]],
+            len(data["feed_candidates"]),
+        )
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("source", type=Path)
+    ap.add_argument("output", type=Path)
+    ap.add_argument("--depth", type=float, default=8)
+    args = ap.parse_args()
+    try:
+        audit(args.source, args.output, args.depth)
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        IndexError,
+        OSError,
+        zipfile.BadZipFile,
+    ) as e:
+        ap.error(str(e))

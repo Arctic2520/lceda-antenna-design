@@ -98,6 +98,12 @@ def run(project, out, config, *, replace=False, edge=None, plan_only=False, reus
         domain(p)
     except (ValueError, KeyError, TypeError) as error:
         save(out / "blocked.json", {"reason": str(error)})
+        from product import audit
+
+        try:
+            audit(source, out / "conflicts", config.get("clearance_mm", 8))
+        except (ValueError, KeyError, TypeError, IndexError, OSError) as exc:
+            save(out / "map_error.json", {"reason": str(exc)})
         raise
     save(out / "plan.json", plan | dict(source_hash=fingerprint(before)))
     save(out / "derived.json", p)

@@ -191,10 +191,13 @@ class Board:
             complete=not self.blockers,
         )
 
-    def prepare(self, config, replace=False, edge=None):
+    def prepare(self, config, replace=False, edge=None, *, simulation_only=False):
         if self.blockers:
             raise ValueError("无法完整建模，停止写入。" + ", ".join(self.blockers))
-        if config["type"] not in ("mifa", "ifa") or "existing_copper" in config:
+        supported = {"mifa", "ifa"}
+        if simulation_only and not replace:
+            supported.update(("meander", "inverted_l", "monopole"))
+        if config["type"] not in supported or "existing_copper" in config:
             raise ValueError("副本模式支持倒 F 和蛇形倒 F，由工程读取已有铜层。")
         if replace and set(config["optimization"]["axes"]) & {"feed_mm", "trace_mm"}:
             raise ValueError("替换时需保持原有端子位置和线宽。")
