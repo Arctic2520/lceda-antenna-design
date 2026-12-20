@@ -1,6 +1,52 @@
-# 嘉立创 PCB 天线设计与仿真 · V1.2.0
+# 嘉立创 PCB 天线设计与仿真 · V1.3.0
 
-作者 [Arctic2520](https://github.com/Arctic2520)　·　#嘉立创EDA AI生态热身赛　·　[验收记录](ACCEPTANCE.md)　·　[九次仿真数据](examples/v1.2/report.md)
+作者 [Arctic2520](https://github.com/Arctic2520)　·　#嘉立创EDA AI生态热身赛
+
+[功能与版本计划](ROADMAP.md)　·　[已有工程使用说明](references/project.md)　·　[验收记录](ACCEPTANCE.md)
+
+## 板上已经有走线，天线还能放在哪里？
+
+在下面这块 23 × 45 mm 星闪测试板上，顶层参考地距离板边 8 mm。程序检查了正反两面的铜形，确认底层测试线没有穿过预留区，才开始调整蛇形倒 F 天线。
+
+左边是原工程，右边是写入天线后的副本。蓝色的底层测试线和原有焊盘都留在原位。图中的虚线标出参考地边界。
+
+![已有走线的星闪测试板与天线工程副本](examples/v1.3/routed/changes.svg)
+
+本例以 50 Ω 为参考阻抗，要求 2402 至 2480 MHz 内每个采样点的端口反射系数 S11 不高于 −10 dB。程序从三组候选中选出两组折返、尾线长 2 mm 的天线，再加密网格、扩大空气域复核。三种设置下最差 S11 为 −16.61 dB。
+
+程序用嘉立创 EDA 专业版打开副本，核对板框、铜形、焊盘、走线和网络，并执行设计规则检查（DRC）。下表列出两次改板和一次拒绝写入的结果。
+
+| 原工程 | 程序做了什么 | 核对结果 |
+|---|---|---|
+| [底层有测试线](examples/v1.3/routed/report.md) | 保留原地铜，新增 12 块天线铜形和 2 个端子 | 155 条原记录全部保留，DRC 通过 |
+| [已有旧天线](examples/v1.3/replace/report.md) | 核对原配置后替换 8 块铜形，沿用两个端子 | 其他 152 条记录不变，最差 S11 为 −16.70 dB，DRC 通过 |
+| [底层走线穿过预留区](examples/v1.3/blocked.json) | 识别到最近铜形距板边只有 3.5 mm | 在求解前停止，未生成改板副本 |
+
+当前可自动修改的工程有明确边界。板框须为矩形，顶层要有可识别的实心矩形参考地。已有导体支持两层直线走线、单层圆焊盘和矩形填充。含器件实例、过孔、复杂铺铜或未知图元时，程序停止写入。直线圆头与圆焊盘在仿真中按矩形近似。样板提供测试端子，尚未自动连接收发器，性能未经实板测量。
+
+### 先生成一块测试板
+
+准备 Windows x64、Python 3.13 和带命令行接口的嘉立创 EDA 专业版。在仓库根目录打开 PowerShell，按下列命令复现。首次安装会下载并校验 openEMS 全波电磁求解器。已有射频环境时跳过第一行。各次运行应使用新目录。
+
+```powershell
+py -3.13 scripts/setup_windows.py
+$py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
+& $py scripts/doctor.py --profile eda
+& $py scripts/demo_project.py runs/routed-source
+$src = 'runs/routed-source/project/Antenna.eprj3'
+& $py scripts/project.py $src --inspect
+& $py scripts/project.py $src runs/added
+```
+
+先看 `runs/added/changes.svg` 和 `report.md`。确认后用嘉立创 EDA 打开 `runs/added/project/Antenna.eprj3`。原工程与副本分别存放，工程标识相同，请分别打开。只检查板框和预留区时，可执行 `--inspect` 或 `--plan-only`。替换旧天线还需要提供与原铜形一致的起始配置并指定 `--replace-known`。
+
+### 在 Codex 中使用
+
+按[安装说明](references/runtime.md)部署技能后，可以这样描述改板需求。
+
+> 用 $lceda-antenna-design 读取指定的嘉立创工程，检查板框、两面铜形和天线净空。按 23 mm 星闪示例的材料和频段优化，只向副本新增天线。保持原走线和网络不变，列出改动并核对设计规则。
+
+如果有板框尺寸但尚无工程，可以从下方的独立样板开始。
 
 ## 板宽缩到 23 mm，星闪天线还能用吗？
 

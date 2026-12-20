@@ -1,4 +1,4 @@
 interface:
   display_name: "嘉立创天线设计与仿真"
-  short_description: "自动优化星闪天线，复算阻抗匹配并绘制嘉立创样板，支持倒 F、蛇形、贴片和 NFC"
+  short_description: "识别嘉立创板框与净空，优化天线并核对工程副本，支持匹配计算与独立样板"
   default_prompt: "用 $lceda-antenna-design 在锁定板框和净空的条件下迭代优化星闪天线，分别报告直连和匹配结果，复核后生成嘉立创 EDA 样板。"

@@ -1,11 +1,19 @@
 ---
 name: lceda-antenna-design
-description: 为嘉立创 EDA 专业版设计、仿真、复核与绘制 PCB 天线。支持 NFC 线圈与直线 Gerber 复算，倒 F、蛇形倒 F、蛇形单极、倒 L、直单极、偶极和微带贴片。适用于星闪 SLE、WS63、蓝牙、Wi-Fi 等射频天线选型，自动优化天线、迭代仿真、阻抗匹配、L 形网络计算、FastHenry 与 openEMS 扫参、S11 对比与独立 .eprj3 样板验证。
+description: 为嘉立创 EDA 专业版设计、仿真、复核与绘制 PCB 天线。识别已有工程板框、双面铜形和预留区，在副本新增或替换已知天线并核对差异。支持 NFC 线圈与直线 Gerber 复算，倒 F、蛇形倒 F、蛇形单极、倒 L、直单极、偶极和微带贴片。适用于星闪 SLE、WS63、蓝牙、Wi-Fi 等射频天线选型，自动优化天线、迭代仿真、阻抗匹配、L 形网络计算、FastHenry 与 openEMS 扫参、S11 对比与独立 .eprj3 样板验证。
 ---
 
 # 嘉立创天线设计与仿真
 
 先确定用户要的是计算、既有板复核、独立样板还是整板集成。沿用项目实际板框、芯片、净空、层叠与工艺。缺少会改变拓扑、目标或验收的重要参数时先与用户沟通，能独立开展的检查继续做。把示例值、估计、仿真和实测明确分开。未获授权不改原工程、不发板、不上传。
+
+## V1.3 已有 PCB 工程
+
+用户指定已有工程时先读 [已有工程操作说明](references/project.md)。确认本地单 PCB 目录式工程路径和频段、材料、馈点等约束。不将旧工程当作空白样板。先用 `scripts/project.py SOURCE.eprj3 --inspect` 检查板框和四边距离，再用新目录执行 `--plan-only`。若 complete 为 false，说明尚未识别的图元，不能把空白距离当作可用净空。
+
+- 使用 assets/project_sle.json 的副本填写参数。工程自动提供板框、地边距和净空。缺少会影响验收的真实条件时先沟通，不把示例值当作已测参数。
+- 获得改板要求后，用 `scripts/project.py SOURCE.eprj3 NEW_OUTPUT --config DESIGN.json` 在新目录完成求解和副本绘制。只有明确要求替换且原配置匹配时加 `--replace-known`。默认不删除任何原铜形。遇到不支持的工程或冲突，不要删除图元绕过限制。
+- 核对 verification.json、diff.json、readback.json 和 changes.svg，交付 project 目录。失败或出现 unverified 目录时，以原工程校验、正式副本和退出码为准。不要上传私有板图或原始记录。已有板的模型对圆头走线和焊盘做了外接矩形近似，未自动连接芯片馈线。说明未验证的功能。
 
 ## V1.2 自动优化与阻抗匹配
 
