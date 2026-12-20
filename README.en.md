@@ -29,7 +29,9 @@ Three antennas shared the same 23 × 45 mm routed test board, 8 mm of edge clear
 | Meandered monopole | −8.33 | −8.44 | −7.96 | −7.96 dB |
 | Inverted F | −4.98 | −5.05 | −5.14 | −4.98 dB |
 
-Each cell shows the least favorable in-band S11 in dB before component matching. The search and verification runs produced [1,520 samples](examples/v1.4/ports.csv) across [16 simulations](examples/v1.4/runs.json). The winning layout passed JLCEDA design rule checks. [Readback](examples/v1.4/readback.json) and the [project diff](examples/v1.4/diff.json) confirmed that all 155 original records were preserved.
+Each cell shows the least favorable in-band S11 in dB before component matching. The search and verification runs produced [1,520 samples](examples/v1.4/ports.csv) across [16 simulations](examples/v1.4/runs.json). The worst simulated S11 of −16.56 dB leaves 6.56 dB of headroom and corresponds to about 0.097 dB of mismatch loss. The three checks differ by 1.83 dB, so [mesh and boundary convergence](ROADMAP.md) still needs review. Radiation efficiency requires separate verification.
+
+The winning layout passed JLCEDA design rule checks. [Readback](examples/v1.4/readback.json) and the [project diff](examples/v1.4/diff.json) confirmed that all 155 original records were preserved.
 
 ## Inspect a populated board
 
