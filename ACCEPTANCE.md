@@ -1,8 +1,14 @@
-# V1.3.0 目标验收表
+# V1.4.0 目标验收表
 
 作者 [Arctic2520](https://github.com/Arctic2520) · [返回使用说明](README.md)
 
 这是项目自测及拟立项目标。最终验收以主办方批准的目标为准。首个 Git 提交导入已有本地原型，早期开发没有连续的 Git 记录。可查看[实际提交历史](https://github.com/Arctic2520/lceda-antenna-design/commits/main/)。
+
+## V1.4 星闪产品板检查与自动选型
+
+用 `python scripts/product.py device.epro2 runs/edges --depth 8` 检查距板边 8 mm 的区域。也可传入旧版 `.epro` 或本地 `.eprj3`。打开每块板的 `boardN.html`，切换板边和铜层，点击列表定位占用空间的图元。两个真实工程均识别到 BMH63。板边预览按几何包围盒筛查，异形边界与器件外形需复核。两个工程都没有确认外接馈点，保留原板。
+
+按[中文指南](README.zh-CN.md)生成测试板并设置 $src 后，运行 `& $py scripts/select_antenna.py $src runs/selection --draw`。程序在同一块板上比较三种结构，用常规网格、加密网格和扩大空气域三次仿真中最差的频带内 S11 排名。蛇形倒 F 为 −16.56 dB，蛇形单极子为 −7.96 dB，倒 F 为 −4.98 dB。仅蛇形倒 F 通过 −10 dB 门限，工程副本通过 DRC，原有 155 条记录全部保留。[查看仿真与回读数据](examples/v1.4/)
 
 ## V1.3 已有工程的改板验收
 

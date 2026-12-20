@@ -1,153 +1,56 @@
-# 嘉立创 PCB 天线设计与仿真 · V1.3.0
+# PCB antenna design for JLCEDA Pro
 
-作者 [Arctic2520](https://github.com/Arctic2520)　·　#嘉立创EDA AI生态热身赛
+[![Tests](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
+[Chinese guide](README.zh-CN.md) · [Simulation data](examples/v1.4/) · [Roadmap](ROADMAP.md) · [Arctic2520](https://github.com/Arctic2520)
 
-[功能与版本计划](ROADMAP.md)　·　[已有工程使用说明](references/project.md)　·　[验收记录](ACCEPTANCE.md)
+Find space for an antenna on a populated board, compare designs with openEMS, and inspect the copper added to a JLCEDA Pro project copy. Run the Python tools directly or install them as a Codex skill.
 
-## 板上已经有走线，天线还能放在哪里？
+## Which antenna fits a 23 mm board?
 
-在下面这块 23 × 45 mm 星闪测试板上，顶层参考地距离板边 8 mm。程序检查了正反两面的铜形，确认底层测试线没有穿过预留区，才开始调整蛇形倒 F 天线。
+Three antennas shared the same 23 × 45 mm routed test board, 8 mm of edge clearance, 50 Ω port and search budget. Only the **meandered inverted F** stayed below −10 dB across 2402–2480 MHz in all three simulation checks.
 
-左边是原工程，右边是写入天线后的副本。蓝色的底层测试线和原有焊盘都留在原位。图中的虚线标出参考地边界。
+![NearLink antenna comparison on the routed test board](examples/v1.4/selection.svg)
 
-![已有走线的星闪测试板与天线工程副本](examples/v1.3/routed/changes.svg)
+| Antenna | Standard mesh | Fine mesh | Larger air box | Worst S11 |
+|---|---:|---:|---:|---:|
+| Meandered inverted F | −18.39 | −17.91 | −16.56 | **−16.56 dB** |
+| Meandered monopole | −8.33 | −8.44 | −7.96 | −7.96 dB |
+| Inverted F | −4.98 | −5.05 | −5.14 | −4.98 dB |
 
-本例以 50 Ω 为参考阻抗，要求 2402 至 2480 MHz 内每个采样点的端口反射系数 S11 不高于 −10 dB。程序从三组候选中选出两组折返、尾线长 2 mm 的天线，再加密网格、扩大空气域复核。三种设置下最差 S11 为 −16.61 dB。
+Each cell shows the least favorable in-band S11 in dB before component matching. The search and verification runs produced [1,520 samples](examples/v1.4/ports.csv) across [16 simulations](examples/v1.4/runs.json). The winning layout passed JLCEDA design rule checks. [Readback](examples/v1.4/readback.json) and the [project diff](examples/v1.4/diff.json) confirmed that all 155 original records were preserved.
 
-程序用嘉立创 EDA 专业版打开副本，核对板框、铜形、焊盘、走线和网络，并执行设计规则检查（DRC）。下表列出两次改板和一次拒绝写入的结果。
+## Inspect a populated board
 
-| 原工程 | 程序做了什么 | 核对结果 |
-|---|---|---|
-| [底层有测试线](examples/v1.3/routed/report.md) | 保留原地铜，新增 12 块天线铜形和 2 个端子 | 155 条原记录全部保留，DRC 通过 |
-| [已有旧天线](examples/v1.3/replace/report.md) | 核对原配置后替换 8 块铜形，沿用两个端子 | 其他 152 条记录不变，最差 S11 为 −16.70 dB，DRC 通过 |
-| [底层走线穿过预留区](examples/v1.3/blocked.json) | 识别到最近铜形距板边只有 3.5 mm | 在求解前停止，未生成改板副本 |
+From the repository root, run this command with Python 3.13 and a local project path. Choose a fresh output folder for each run.
 
-当前可自动修改的工程有明确边界。板框须为矩形，顶层要有可识别的实心矩形参考地。已有导体支持两层直线走线、单层圆焊盘和矩形填充。含器件实例、过孔、复杂铺铜或未知图元时，程序停止写入。直线圆头与圆焊盘在仿真中按矩形近似。样板提供测试端子，尚未自动连接收发器，性能未经实板测量。
+```powershell
+py -3.13 scripts/product.py .\device.epro2 runs/edges --depth 8
+```
 
-### 先生成一块测试板
+Open `runs/edges/board1.html`. Choose a board edge, switch copper layers and click a conflict to locate it. The depth sets the width of the inspection strip in millimeters. Review the highlighted bounds against the actual outline and footprints.
 
-准备 Windows x64、Python 3.13 和带命令行接口的嘉立创 EDA 专业版。在仓库根目录打开 PowerShell，按下列命令复现。首次安装会下载并校验 openEMS 全波电磁求解器。已有射频环境时跳过第一行。各次运行应使用新目录。
+The inspector reads `.epro2` and legacy `.epro` archives locally and can also check geometry in a local `.eprj3` project. Two populated NearLink projects served as checks for BMH63 identification. Confirm the external RF connection against the schematic before routing.
+
+## Reproduce the antenna comparison
+
+Use Windows x64, Python 3.13 and JLCEDA Pro with its command line interface. The setup script installs openEMS in a dedicated environment. To install the Codex skill at the same time, append `--skill "$env:USERPROFILE/.codex/skills/lceda-antenna-design"` to the first command with a new destination.
 
 ```powershell
 py -3.13 scripts/setup_windows.py
 $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
 & $py scripts/doctor.py --profile eda
-& $py scripts/demo_project.py runs/routed-source
-$src = 'runs/routed-source/project/Antenna.eprj3'
-& $py scripts/project.py $src --inspect
-& $py scripts/project.py $src runs/added
+& $py scripts/demo_project.py runs/source
+$src = 'runs/source/project/Antenna.eprj3'
+& $py scripts/select_antenna.py $src runs/compared --draw
 ```
 
-先看 `runs/added/changes.svg` 和 `report.md`。确认后用嘉立创 EDA 打开 `runs/added/project/Antenna.eprj3`。原工程与副本分别存放，工程标识相同，请分别打开。只检查板框和预留区时，可执行 `--inspect` 或 `--plan-only`。替换旧天线还需要提供与原铜形一致的起始配置并指定 `--replace-known`。
+Open `runs/compared/curves.html` to compare the traces and `report.md` to see the ranking. Edit a copy of the [candidate settings](assets/nearlink_candidates.json) and pass it with `--candidates` to include a straight monopole or an inverted L.
 
-### 在 Codex 中使用
+With `--draw`, a passing inverted F or meandered inverted F can be placed on a copy of an eligible rectangular two-layer project with a defined ground plane. Inspect `placement/changes.svg` and open `placement/project` in JLCEDA Pro. Designs that need an isolated feed stop at the ranking for a network review.
 
-按[安装说明](references/runtime.md)部署技能后，可以这样描述改板需求。
+## More design tools
 
-> 用 $lceda-antenna-design 读取指定的嘉立创工程，检查板框、两面铜形和天线净空。按 23 mm 星闪示例的材料和频段优化，只向副本新增天线。保持原走线和网络不变，列出改动并核对设计规则。
-
-如果有板框尺寸但尚无工程，可以从下方的独立样板开始。
-
-## 板宽缩到 23 mm，星闪天线还能用吗？
-
-把星闪样板从 40 mm 缩到 23 mm，原来的蛇形倒 F 天线仍然放得下，但端口反射变大了。以 50 Ω 为参考阻抗，我们要求 2402 至 2480 MHz 内每个采样点的反射系数 S11 都不高于 −10 dB。这个门限用于本例，不能代替星闪产品认证。
-
-V1.2 固定了 23 × 45 mm 板框、8 mm 净空、馈点和辐射臂末端。优化器把折返从一组增至两组，尾线从 8 mm 缩至 2 mm。用同一套加密网格参数复算，带内最差 S11 从 −7.72 dB 降到 −18.00 dB，无需额外的匹配元件就达到了示例门限。
-
-下图左侧是两块样板的顶层铜形。右侧橙线和绿线来自 openEMS 全波电磁仿真。蓝线用优化后的端口复阻抗和理想元件计算。
-
-![23 mm 星闪样板的原始铜形、优化铜形和理想匹配曲线](examples/v1.2/summary.svg)
-
-程序在 90 种几何可行组合中先算了 6 组。每得到一条新曲线，就优先试算当前较好方案附近的尺寸。随后又做了 3 次复核。下表比较直连时的带内最差值。
-
-| 仿真设置 | 原始铜形 | 优化铜形 |
-|---|---:|---:|
-| 默认网格 | −7.61 dB | −18.53 dB |
-| 加密网格 | −7.72 dB | −18.00 dB |
-| 加密后扩大空气域 | 未计算 | −16.72 dB |
-
-扩大空气域后，最差值出现在 2480 MHz，距门限还有 6.72 dB。这次搜索找到了满足要求的尺寸，未穷举全部组合。样板还没有接入实际收发器、馈线、外壳和电池。通信距离与辐射效率需要另行测试。
-
-### 如果铜形不能改
-
-可以保留原天线，用 [阻抗匹配脚本](scripts/matching.py) 比较直连、单个元件和两个元件组成的 L 形网络。以下两种接法都按信号源到天线的方向描述。数值取加密网格产生的端口阻抗，单位为 dB。
-
-| 铜形 | 理想元件连接顺序 | 标称最差 S11 | 计入 ±5% 容差端点 |
-|---|---|---:|---:|
-| 原始 | 先串联 1.2 pF 电容，在天线端接一只 7.5 nH 电感到地 | −28.80 | −23.36 |
-| 优化后 | 信号源侧接一只 9.1 nH 电感到地，再串联 3 pF 电容 | −26.30 | −23.57 |
-
-元件值由初筛数据选出，在加密网格下保持不变。电路计算忽略器件损耗、引脚和焊盘寄生参数。嘉立创样板保留直连铜形。若能修改铜形，建议先测优化后的直连版本，再用矢量网络分析仪决定是否加装匹配元件。
-
-## 复现 23 mm 示例
-
-在 Windows x64 上准备 Python 3.13，在仓库根目录打开 PowerShell。首次安装会创建独立运行环境并下载校验 openEMS。已有依赖时可跳过第一行，已有技能目录时省略 `--skill` 及路径。每次运行请指定新目录。
-
-```powershell
-py -3.13 scripts/setup_windows.py --skill "$env:USERPROFILE/.codex/skills/lceda-antenna-design"
-$py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
-& $py scripts/doctor.py --profile rf
-& $py scripts/optimize.py assets/sle_23mm_opt.json runs/auto23
-```
-
-先打开 `runs/auto23/review.html` 看铜形和曲线，再读 `report.md` 中的迭代记录。退出码 0 表示三种设置均通过。退出码 3 表示完成搜索后直连仍未达标。退出码 2 表示输入、文件或求解出错。[优化参数与匹配计算](references/optimization.md)介绍了如何调整搜索范围、锁定尺寸和单独计算元件。
-
-如果安装了嘉立创 EDA 专业版，并可使用其命令行接口，执行以下命令生成独立样板并导出复核数据。
-
-```powershell
-& $py scripts/doctor.py --profile eda
-& $py scripts/draw.py runs/auto23 runs/pcb23
-& $py scripts/archive_run.py runs/auto23 runs/pcb23 runs/evidence23
-```
-
-程序保存工程后会重新打开，核对铜面、焊盘、网络和板框，执行设计规则检查（DRC）。保留完整的 `runs/pcb23/project` 目录。用嘉立创 EDA 专业版打开 `Antenna.eprj3`，展开 Board1 后双击 PCB1。
-
-## 在 Codex 中使用
-
-安装完成后，可以直接把板框、频段、允许调整的参数和验收目标交给 [天线设计技能](SKILL.md)。例如，下面的请求可以复现首页的优化任务。
-
-> 用 $lceda-antenna-design 运行 23 mm 星闪示例。板长 45 mm，顶部净空 8 mm，馈点和天线末端固定。目标为 2402 至 2480 MHz 内 S11 不高于 −10 dB。先优化铜形，再复算匹配网络，分别给出结果。复核通过后生成嘉立创样板。
-
-也可以直接运行 Python 脚本。需要迁移环境、编译 FastHenry 线圈求解器或指定已有软件路径时，参阅[安装说明](references/runtime.md)。
-
-## 选择模型
-
-下表列出八种天线结构的起始配置。已有线圈还可以从指定格式的 Gerber 走线文件复算。
-
-| 任务 | 配置文件 | 求解与说明 |
-|---|---|---|
-| 13.56 MHz 矩形线圈、已有导体路径 | [nfc.json](assets/nfc.json) | [FastHenry 与 Gerber](references/nfc.md) |
-| 微带矩形贴片 | [patch.json](assets/patch.json) | [openEMS 集总馈电](references/rf.md) |
-| 倒 F、蛇形倒 F | [ifa.json](assets/ifa.json)、[mifa.json](assets/mifa.json) | [短路臂和端口](references/planar.md) |
-| 蛇形单极子、倒 L、直单极子 | [meander.json](assets/meander.json)、[inverted_l.json](assets/inverted_l.json)、[monopole.json](assets/monopole.json) | 顶层铜和有限地 |
-| 平衡偶极子 | [dipole.json](assets/dipole.json) | 双臂、中心平衡端口 |
-| 星闪 SLE 尾线长度比较 | [nearlink_sle.json](assets/nearlink_sle.json) | 复用蛇形倒 F，比较 7、8、9 mm |
-
-图中的六种平面射频结构支持自动优化。矩形贴片和近场通信（NFC）线圈沿用参数扫描。星闪示例采用蛇形倒 F，其他协议也可以根据芯片端口和工作频段选型。
-
-![六种平面天线的铜形和扫频示例](references/preview.png)
-
-## 其他结构与网格复核记录
-
-下表为早期独立运行的记录。采用 50 Ω 理想端口，取 2402–2480 MHz 内最差采样点。前三款的板框均为 40 × 45 mm。默认和加密分别采用 mesh / z_cells / subdivisions 为 22 / 3 / 2 与 28 / 4 / 3。不同运行的终止步数可能略有差异。
-
-| 结构 | 默认网格 | 加密复核 |
-|---|---:|---:|
-| 蛇形倒 F | −21.28 dB | −21.69 dB |
-| 倒 F | −19.02 dB | −17.96 dB |
-| 蛇形单极子 | −12.85 dB | −12.97 dB |
-| 倒 L | −17.32 dB | 未复核 |
-| 直单极子 | −12.91 dB | 未复核 |
-| 平衡偶极子 | −12.53 dB | 未复核 |
-
-样板未包含 WS63 芯片、完整匹配网络、实际连接器、外壳或电池。几何样板没有写入真实材料层叠。S11 表示端口匹配，无法据此确定整机效率、读距或吞吐量。倒 F 的辐射臂与地经短路臂直流相连，接入产品之前须单独处理馈电和网络边界。已有板的 Gerber 导入只支持指定格式的线圈走线。
-
-## 测试
-
-只需 Python 3.13 就能回放示例的搜索过程，复算阻抗匹配并核对保存的样板数据。
-
-```powershell
-python -m unittest discover -s tests -v
-```
-
-自动测试覆盖直流连通、铜面并集、端口间隙、异常尺寸、输入与历史结果一致性等。GitHub Actions 配置只运行离线测试。全波仿真、EDA 回读和硬件验收需在相应环境执行。
+- [Optimize a single antenna](scripts/optimize.py) with a bounded search and independent mesh and air-box checks.
+- [Compare matching networks](scripts/matching.py) using simulated port impedance, ideal components and tolerance sweeps.
+- [Browse model inputs](assets/) for planar antennas, dipoles, patches and NFC coils. Use FastHenry for coil analysis.
+- [Replay the checks](tests/) with `python -m unittest discover -s tests -v`. The tests use archived results and run without an EM solver.
