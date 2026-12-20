@@ -2,7 +2,7 @@
 
 作者 [Arctic2520](https://github.com/Arctic2520) · [返回使用说明](README.md)
 
-这是项目自测及拟立项目标。最终验收以主办方批准的目标为准。首个 Git 提交导入已有本地原型，早期开发没有连续的 Git 记录。可查看[实际提交历史](https://github.com/Arctic2520/lceda-antenna-design/commits/main/)。
+下表列出各版本的测试条件、预期结果和复现步骤。首个提交导入了本地原型，后续变更见[提交历史](https://github.com/Arctic2520/lceda-antenna-design/commits/main/)。
 
 ## V1.5 实测调谐与设计报告
 
@@ -136,4 +136,4 @@ $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
 
 - 执行 `py -3.13 -m unittest discover -s tests -v` 离线检查记录。sweeps.csv 由同一板宽的各组 sweep.csv 增加 case 列合并，termination.txt 按 case 顺序保留求解器终止行。readback.json 记录保存重开后的数据。重新执行 EDA 才能得到新的 DRC 结论。
 - 时域能量衰减满足 −40 dB 终止条件与网格收敛分开判断。示例没有整机、制造公差、实板 VNA 或暗室验证。
-- 正式投稿前确认立项与原型复用资格，记录同版宿主、模型厂商、模型名称和版本、输入、澄清过程、实际工具输出和异常处置，补录演示视频。不要公开用户工程、凭据或含个人路径的诊断文件。
+- 复现 Agent 运行时，记录宿主、模型版本、输入、工具输出与异常处理过程。分享日志前移除私有工程信息、凭据及个人路径。

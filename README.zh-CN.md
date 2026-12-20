@@ -1,6 +1,6 @@
 # 嘉立创 PCB 天线设计与仿真 · V1.5.0
 
-作者 [Arctic2520](https://github.com/Arctic2520)　·　#嘉立创EDA AI生态热身赛
+作者 [Arctic2520](https://github.com/Arctic2520)
 
 [功能与版本计划](ROADMAP.md)　·　[已有工程使用说明](references/project.md)　·　[验收记录](ACCEPTANCE.md)
 
