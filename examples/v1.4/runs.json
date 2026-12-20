@@ -1,0 +1,801 @@
+{
+  "mifa": {
+    "summary": {
+      "baseline": "case00",
+      "baseline_fine": "case03",
+      "trials": 3,
+      "solves": 6,
+      "limit_db": -10,
+      "search": "case01",
+      "fine": "case04",
+      "boundary": "case05",
+      "worst_db": -16.564280808124096,
+      "passed": true
+    },
+    "cases": [
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 22,
+          "z_cells": 3,
+          "subdivisions": 2,
+          "far_field": false,
+          "type": "mifa",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "short_mm": 3,
+          "folds": 1,
+          "depth_mm": 3,
+          "pitch_mm": 3,
+          "tail_mm": 8,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -7.669931474498849,
+        "case": "case00"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 22,
+          "z_cells": 3,
+          "subdivisions": 2,
+          "far_field": false,
+          "type": "mifa",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "short_mm": 3,
+          "folds": 2,
+          "depth_mm": 3,
+          "pitch_mm": 3,
+          "tail_mm": 2,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -18.389673272452377,
+        "case": "case01"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 22,
+          "z_cells": 3,
+          "subdivisions": 2,
+          "far_field": false,
+          "type": "mifa",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "short_mm": 3,
+          "folds": 2,
+          "depth_mm": 3,
+          "pitch_mm": 2.5,
+          "tail_mm": 4.0,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -16.5577806997484,
+        "case": "case02"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 28,
+          "z_cells": 4,
+          "subdivisions": 3,
+          "far_field": false,
+          "type": "mifa",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "short_mm": 3,
+          "folds": 1,
+          "depth_mm": 3,
+          "pitch_mm": 3,
+          "tail_mm": 8,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -7.794724700290235,
+        "case": "case03"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 28,
+          "z_cells": 4,
+          "subdivisions": 3,
+          "far_field": false,
+          "type": "mifa",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "short_mm": 3,
+          "folds": 2,
+          "depth_mm": 3,
+          "pitch_mm": 3,
+          "tail_mm": 2,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -17.908513609118508,
+        "case": "case04"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 28,
+          "z_cells": 4,
+          "subdivisions": 3,
+          "far_field": false,
+          "type": "mifa",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "short_mm": 3,
+          "folds": 2,
+          "depth_mm": 3,
+          "pitch_mm": 3,
+          "tail_mm": 2,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ],
+          "air_wavelengths": 0.55
+        },
+        "score": -16.564280808124096,
+        "case": "case05"
+      }
+    ]
+  },
+  "meander": {
+    "summary": {
+      "baseline": "case00",
+      "baseline_fine": "case03",
+      "trials": 3,
+      "solves": 5,
+      "limit_db": -10,
+      "search": "case00",
+      "fine": "case03",
+      "boundary": "case04",
+      "worst_db": -7.959072681319288,
+      "passed": false
+    },
+    "cases": [
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 22,
+          "z_cells": 3,
+          "subdivisions": 2,
+          "far_field": false,
+          "type": "meander",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "folds": 2,
+          "depth_mm": 3,
+          "pitch_mm": 3,
+          "tail_mm": 2,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -8.325647764733882,
+        "case": "case00"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 22,
+          "z_cells": 3,
+          "subdivisions": 2,
+          "far_field": false,
+          "type": "meander",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "folds": 1,
+          "depth_mm": 3,
+          "pitch_mm": 3,
+          "tail_mm": 8,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -7.032630432060758,
+        "case": "case01"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 22,
+          "z_cells": 3,
+          "subdivisions": 2,
+          "far_field": false,
+          "type": "meander",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "folds": 2,
+          "depth_mm": 4,
+          "pitch_mm": 3,
+          "tail_mm": 2,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -5.386134130983625,
+        "case": "case02"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 28,
+          "z_cells": 4,
+          "subdivisions": 3,
+          "far_field": false,
+          "type": "meander",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "folds": 2,
+          "depth_mm": 3,
+          "pitch_mm": 3,
+          "tail_mm": 2,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -8.444357175387132,
+        "case": "case03"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 28,
+          "z_cells": 4,
+          "subdivisions": 3,
+          "far_field": false,
+          "type": "meander",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "folds": 2,
+          "depth_mm": 3,
+          "pitch_mm": 3,
+          "tail_mm": 2,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ],
+          "air_wavelengths": 0.55
+        },
+        "score": -7.959072681319288,
+        "case": "case04"
+      }
+    ]
+  },
+  "ifa": {
+    "summary": {
+      "baseline": "case00",
+      "baseline_fine": "case03",
+      "trials": 3,
+      "solves": 5,
+      "limit_db": -10,
+      "search": "case00",
+      "fine": "case03",
+      "boundary": "case04",
+      "worst_db": -4.981961841663428,
+      "passed": false
+    },
+    "cases": [
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 22,
+          "z_cells": 3,
+          "subdivisions": 2,
+          "far_field": false,
+          "type": "ifa",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "short_mm": 3,
+          "tail_mm": 14,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -4.981961841663428,
+        "case": "case00"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 22,
+          "z_cells": 3,
+          "subdivisions": 2,
+          "far_field": false,
+          "type": "ifa",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "short_mm": 3,
+          "tail_mm": 13,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -4.007343356699697,
+        "case": "case01"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 22,
+          "z_cells": 3,
+          "subdivisions": 2,
+          "far_field": false,
+          "type": "ifa",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "short_mm": 4,
+          "tail_mm": 14,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -4.083598398484558,
+        "case": "case02"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 28,
+          "z_cells": 4,
+          "subdivisions": 3,
+          "far_field": false,
+          "type": "ifa",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "short_mm": 3,
+          "tail_mm": 14,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ]
+        },
+        "score": -5.045194164654373,
+        "case": "case03"
+      },
+      {
+        "input": {
+          "height_mm": 1,
+          "er": 4.3,
+          "tan_delta": 0.018,
+          "trace_mm": 1,
+          "gap_mm": 1,
+          "target_mhz": 2441,
+          "band_mhz": [
+            2402,
+            2480
+          ],
+          "span_fraction": 0.42,
+          "port_ohm": 50,
+          "mesh": 28,
+          "z_cells": 4,
+          "subdivisions": 3,
+          "far_field": false,
+          "type": "ifa",
+          "feed_mm": 7,
+          "top_mm": 2,
+          "short_mm": 3,
+          "tail_mm": 14,
+          "s11_limit_db": -10,
+          "application": "NearLink SLE / 2.4 GHz evaluation coupon",
+          "board_mm": [
+            23.0,
+            45.0
+          ],
+          "margin_mm": 1.0,
+          "clearance_mm": 8.0,
+          "existing_copper": [
+            [
+              2,
+              "TEST",
+              4.0,
+              29.5,
+              15.0,
+              1.0
+            ]
+          ],
+          "air_wavelengths": 0.55
+        },
+        "score": -5.137291896837041,
+        "case": "case04"
+      }
+    ]
+  }
+}

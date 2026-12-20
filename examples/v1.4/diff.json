@@ -1,0 +1,27 @@
+{
+  "added": [
+    "9d2560229d054258",
+    "5a7cf8a0eac14a4d",
+    "7dee0c26f45846b9",
+    "e1949c71c28040a4",
+    "0d9caa10f2dd479f",
+    "7013686cc54144ef",
+    "7cc4bdfe85084bdc",
+    "c4095f71a9ba4342",
+    "353b1ba27c1c4fe9",
+    "56cd3047b0a5415c",
+    "861665fe3c7a4517",
+    "c19d957118984301",
+    "105c829c178246b2",
+    "8d6e5d9552f947b2"
+  ],
+  "removed": [],
+  "preserved_records": 155,
+  "preserved_copper": 5,
+  "preserved_lines": 1,
+  "source_before": "766eb6f8d8ecbda8227f4a58089fff50ff439eb4bf1720fd4d83712e721ae0a6",
+  "source_after": "766eb6f8d8ecbda8227f4a58089fff50ff439eb4bf1720fd4d83712e721ae0a6",
+  "pcb_before": "26f0cfb3d02901962d6c2b43a7aa0f69e174abf2c50696632ce75f2b97189a94",
+  "pcb_after": "adafe4462d609e063811457fa331489db0f4b714f156f21eab2c30dd7c4a73e3",
+  "drc": true
+}

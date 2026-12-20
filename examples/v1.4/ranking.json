@@ -1,0 +1,52 @@
+[
+  {
+    "type": "mifa",
+    "passed": true,
+    "worst_db": -16.564280808124096,
+    "scores": [
+      -18.389673272452377,
+      -17.908513609118508,
+      -16.564280808124096
+    ],
+    "solves": 6,
+    "parameters": {
+      "folds": 2,
+      "pitch_mm": 3,
+      "depth_mm": 3,
+      "short_mm": 3,
+      "tail_mm": 2
+    }
+  },
+  {
+    "type": "meander",
+    "passed": false,
+    "worst_db": -7.959072681319288,
+    "scores": [
+      -8.325647764733882,
+      -8.444357175387132,
+      -7.959072681319288
+    ],
+    "solves": 5,
+    "parameters": {
+      "folds": 2,
+      "depth_mm": 3,
+      "pitch_mm": 3,
+      "tail_mm": 2
+    }
+  },
+  {
+    "type": "ifa",
+    "passed": false,
+    "worst_db": -4.981961841663428,
+    "scores": [
+      -4.981961841663428,
+      -5.045194164654373,
+      -5.137291896837041
+    ],
+    "solves": 5,
+    "parameters": {
+      "tail_mm": 14,
+      "short_mm": 3
+    }
+  }
+]
