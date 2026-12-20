@@ -9,6 +9,7 @@ from project import verify_run, run
 from optimize import search, domain
 from matching import review
 from compare import render
+from design_report import publish
 
 LABELS = {
     "mifa": "Meandered inverted F",
@@ -146,19 +147,24 @@ def compare(source, configs, out, reuse=None, draw=False):
     ]
     (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf8")
     if not win["passed"]:
+        publish(out, roots[kind], rows, LABELS, False)
         return 3
     if not reuse:
         review(roots[kind])
     if draw:
         if kind not in ("ifa", "mifa"):
             print("Winner needs an isolated feed. Review its network before placement.")
+            publish(out, roots[kind], rows, LABELS, False)
             return 4
-        return run(
+        status = run(
             source,
             out / "placement",
             next(c for c, p in models if c["type"] == kind),
             reuse=roots[kind],
         )
+        if status:
+            return status
+    publish(out, roots[kind], rows, LABELS, draw)
     return 0
 
 

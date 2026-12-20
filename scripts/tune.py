@@ -1,0 +1,332 @@
+"""One-port measurement review and robust matching search. No EDA writes."""
+
+import argparse
+import bisect
+import cmath
+import csv
+import hashlib
+import math
+from pathlib import Path
+from antenna import save, read
+from matching import assess, select, db, PARTS
+from itertools import product, combinations
+from rf_path import summary
+from html import escape
+
+
+def touchstone(path):
+    points = []
+    scale = {"HZ": 1e-6, "KHZ": 1e-3, "MHZ": 1, "GHZ": 1e3}
+    ref = None
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.partition("!")[0].strip().upper()
+        if not line:
+            continue
+        if line.startswith("#"):
+            unit, s, fmt, r, value = line[1:].split()
+            if (
+                ref is not None
+                or unit not in scale
+                or s != "S"
+                or r != "R"
+                or fmt not in ("RI", "MA", "DB")
+            ):
+                raise ValueError(
+                    "Expected one explicit S1P header, e.g. # Hz S RI R 50"
+                )
+            ref = float(value)
+            if not math.isfinite(ref) or ref <= 0:
+                raise ValueError("Invalid reference impedance")
+            continue
+        if ref is None:
+            raise ValueError("Missing S1P header")
+        f, x, y = map(float, line.split())
+        f *= scale[unit]
+        if (
+            not all(map(math.isfinite, (f, x, y)))
+            or f <= 0
+            or (points and f <= points[-1][0])
+        ):
+            raise ValueError(
+                "Expected finite data and strictly increasing positive frequencies"
+            )
+        if fmt == "RI":
+            g = complex(x, y)
+        else:
+            if (fmt == "MA" and x < 0) or (fmt == "DB" and x >= 0):
+                raise ValueError("Invalid magnitude")
+            g = cmath.rect(x if fmt == "MA" else 10 ** (x / 20), math.radians(y))
+        if abs(g) >= 1:
+            raise ValueError("Passive load required, check calibration")
+        points.append((f, g))
+    if len(points) < 3:
+        raise ValueError("Too few samples")
+    return ref, points
+
+
+def window(path, lo, hi, grid=None):
+    ref, points = touchstone(path)
+    fs = [f for f, g in points]
+    if not fs[0] <= lo < hi <= fs[-1]:
+        raise ValueError("Sweep must cover both band edges")
+    inside = [f for f in fs if lo <= f <= hi]
+    if len(inside) < 3:
+        raise ValueError("Need at least three measured points in band")
+
+    def impedance(f):
+        j = bisect.bisect_left(fs, f)
+        g = points[j][1]
+        if fs[j] != f:
+            a, h = points[j - 1]
+            g = h + (g - h) * ((f - a) / (fs[j] - a))
+        z = ref * (1 + g) / (1 - g)
+        if not math.isfinite(abs(z)) or z.real <= 0:
+            raise ValueError("Invalid impedance")
+        return z
+
+    return ref, [(f, impedance(f)) for f in (grid or sorted(set(inside + [lo, hi])))]
+
+
+def metrics(freq, values, target):
+    i = values.index(min(values))
+    a = b = i
+    if values[i] <= target:
+        while a and values[a - 1] <= target:
+            a -= 1
+        while b + 1 < len(values) and values[b + 1] <= target:
+            b += 1
+    return dict(
+        worst_db=max(values),
+        minimum_mhz=freq[i],
+        minimum_db=values[i],
+        band_edge=i in (0, len(freq) - 1),
+        span_mhz=freq[b] - freq[a],
+        passes=max(values) <= target,
+    )
+
+
+def chart(fs, columns, goal):
+    floor = min(-20, goal - 3, min(map(min, columns.values())))
+
+    def y(v):
+        return 25 + 235 * v / floor
+
+    svg = '<svg viewBox="0 0 850 312" role="img" aria-label="S11 versus frequency in MHz">'
+    for v in [0, goal, floor]:
+        svg += f'<path d="M75 {y(v)}H810" stroke="#b7c7d2" stroke-dasharray="5 3"/><text x="8" y="{y(v) + 5}">{v:.1f}</text>'
+    for i in range(5):
+        svg += f'<text x="{75 + i * 735 / 4}" y="287" text-anchor="middle">{fs[0] + i * (fs[-1] - fs[0]) / 4:g}</text>'
+    legend = ""
+    for (label, vs), color in zip(
+        columns.items(),
+        ["#0e4674", "#008064", "#b95612", "#8748b4", "#bf2363"],
+        strict=False,
+    ):
+        pts = " ".join(
+            f"{75 + 735 * (f - fs[0]) / (fs[-1] - fs[0]):.3f},{y(v):.3f}"
+            for f, v in zip(fs, vs, strict=True)
+        )
+        svg += f'<polyline fill="none" stroke="{color}" stroke-width="2.4" points="{pts}"/>'
+        legend += f'<b style="color:{color}">● {label} &nbsp;</b>'
+    return legend + svg + "</svg>"
+
+
+def footprints(path):
+    slots = []
+    for step in path["steps"]:
+        for side in ("shunt", "series"):
+            slots.extend((side, ref) for ref in step[side])
+    return slots
+
+
+def constrained(slots):
+    # Bypass a series site with a link, leave an unused shunt open.
+    yield ()
+    seen = set()
+    for size in range(1, len(slots) + 1):
+        for choice in combinations(slots, size):
+            sides = tuple(side for side, ref in choice)
+            if sides in seen:
+                continue
+            seen.add(sides)
+            parts = PARTS if size < 3 else PARTS[::3]
+            for group in product(parts, repeat=size):
+                yield tuple(
+                    (side, *part) for side, part in zip(sides, group, strict=True)
+                )
+
+
+def assign(slots, network):
+    pending = list(network)
+    changes = {}
+    for side, ref in slots:
+        if pending and pending[0][0] == side:
+            _, k, v = pending.pop(0)
+            changes[ref] = f"{v:g} {'pF' if k == 'C' else 'nH'}"
+        else:
+            changes[ref] = "link" if side == "series" else "DNP"
+    if pending:
+        raise ValueError("Footprint mismatch")
+    return changes
+
+
+def run(
+    src,
+    out,
+    lo,
+    hi,
+    plane,
+    kind="measurement",
+    z0=50,
+    tol=0.05,
+    target=-10,
+    simulation=None,
+    retest=None,
+    board=None,
+    confirm_load=None,
+):
+    if (
+        not plane.strip()
+        or not math.isfinite(z0)
+        or z0 <= 0
+        or not math.isfinite(target)
+        or target >= 0
+    ):
+        raise ValueError(
+            "Supply the measurement plane, positive impedance and negative S11 goal"
+        )
+    ref, rows = window(src, lo, hi)
+    fs = [f for f, z in rows]
+    paths = read(board)["rf_paths"] if board else []
+    slots = []
+    if board:
+        selected = [p for p in paths if p["source"] + "." + p["pin"] == confirm_load]
+        if (
+            len(selected) != 1
+            or selected[0]["status"] != "candidate"
+            or selected[0]["topology"] not in ("pi", "T", "L", "series", "shunt")
+        ):
+            raise ValueError(
+                "Confirm one unambiguous bare-load path with --confirm-load REF.PIN"
+            )
+        slots = footprints(selected[0])
+        if len(set(ref for side, ref in slots)) != len(slots):
+            raise ValueError("Duplicate reference")
+    elif confirm_load:
+        raise ValueError("Supply a board for footprint assignment")
+    winner = select(rows, z0, tol, candidates=constrained(slots) if slots else None)
+    changes = assign(slots, winner) if slots else {}
+    samples = assess(rows, z0, winner, tol)
+    columns = {
+        kind: [v[1] for v in samples],
+        "predicted": [v[2] for v in samples],
+        "tolerance": [v[3] for v in samples],
+    }
+
+    def record(p, ohm):
+        return dict(
+            file=p.name,
+            sha256=hashlib.sha256(p.read_bytes()).hexdigest(),
+            reference_ohm=ohm,
+        )
+
+    inputs = {kind: record(src, ref)}
+    stats = {}
+    if simulation and kind != "measurement":
+        raise ValueError("Use a measured baseline for a simulation comparison")
+    for label, p in (("simulation", simulation), ("retest", retest)):
+        if p:
+            ref2, native = window(p, lo, hi)
+            inputs[label] = record(p, ref2)
+            stats[label] = metrics(
+                [f for f, z in native], [db(z, z0) for f, z in native], target
+            )
+            columns[label] = [db(z, z0) for f, z in window(p, lo, hi, fs)[1]]
+    for label, vs in columns.items():
+        if label not in stats:
+            stats[label] = metrics(fs, vs, target)
+    delta = stats[kind]["worst_db"] - stats["tolerance"]["worst_db"]
+    shift = (
+        stats[kind]["minimum_mhz"] - stats["simulation"]["minimum_mhz"]
+        if simulation
+        else None
+    )
+    network = (
+        " → ".join(f"{b} {v:g} {'pF' if k == 'C' else 'nH'}" for b, k, v in winner)
+        or "Keep the direct connection"
+    )
+
+    result = dict(
+        inputs=inputs,
+        plane=plane,
+        band_mhz=[lo, hi],
+        samples=len(fs),
+        reference_ohm=z0,
+        tolerance=tol,
+        goal_db=target,
+        network=winner,
+        assignment=changes,
+        confirmed_source=confirm_load,
+        metrics=stats,
+        improvement_db=delta,
+        minimum_shift_mhz=shift,
+        rf_paths=paths,
+    )
+    body = "".join(
+        f"<tr><td>{k}</td><td>{v['worst_db']:.2f}</td><td>{v['minimum_mhz']:.3f}{'*' if v['band_edge'] else ''}</td><td>{v['span_mhz']:.3f}</td><td>{'Pass' if v['passes'] else 'Miss'}</td></tr>"
+        for k, v in stats.items()
+    )
+    note = (
+        f"Measured minus simulated minimum frequency {shift:+.3f} MHz."
+        if simulation
+        else ""
+    )
+    page = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Antenna tuning report</title>
+<style>body{{max-width:890px;margin:auto;padding:4%;font:16px/1.55 system-ui;color:#16334c}}h1,h2{{line-height:1.2}}section{{padding:16px;background:#eef7f5;border-left:5px solid #008064}}table,svg{{width:100%}}td,th{{border-bottom:1px solid #cad8da;text-align:left;padding:6px}}svg{{font:14px system-ui}}small{{overflow-wrap:anywhere}}@media print{{body{{font-size:12px}}svg{{max-height:235px}}}}</style>
+<h1>Antenna tuning report</h1><p>{lo:g}–{hi:g} MHz · {z0:g} Ω · {target:g} dB goal · {len(fs)} evaluation points<br>Reference plane · {escape(plane)}</p>
+<section><strong>{network}</strong> {escape(" · ".join(k + " " + v for k, v in changes.items()))}<br>Source to load · ideal parts ±{100 * tol:g}% · predicted worst-case improvement {delta:.2f} dB</section>
+<h2>Reflection coefficient · dB vs MHz</h2>{chart(fs, columns, target)}
+<table><tr><th>Trace</th><th>Worst dB</th><th>Minimum at MHz</th><th>Span MHz</th><th>Goal</th></tr>{body}</table>
+<p>{note} * Minimum at a band edge. Span covers contiguous passing samples around the minimum. Metrics use each sweep's own samples plus interpolated edges. Overlays interpolate complex S11 on the baseline grid.</p>
+{summary(paths) if board else ""}
+<h2>Bench check</h2><p>Apply the proposed network at the stated plane. Retain the radio reference circuit. Check DC continuity, component parasitics and layout. Repeat the calibrated sweep with the same fixture and enclosure. Predictions include nominal values and tolerance corners.</p>
+<small>{"<br>".join(escape(k + " · " + v["file"] + " · " + str(v["reference_ohm"]) + " Ω · SHA256 " + v["sha256"]) for k, v in inputs.items())}</small></html>"""
+    out.mkdir(parents=True)
+    save(out / "tuning.json", result)
+    with (out / "curves.csv").open("w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["MHz", *columns])
+        writer.writerows(zip(fs, *columns.values(), strict=True))
+    (out / "report.html").write_text(page, encoding="utf8")
+    print(network, round(delta, 3), "dB")
+    return result
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("src", type=Path)
+    ap.add_argument("out", type=Path)
+    ap.add_argument("--band", type=float, nargs=2, required=True)
+    ap.add_argument(
+        "--plane",
+        required=True,
+        help="Common calibrated reference plane for all traces",
+    )
+    ap.add_argument(
+        "--kind", choices=["measurement", "simulation", "synthetic"], required=True
+    )
+    ap.add_argument(
+        "--confirm-load",
+        help="Confirmed REF.PIN and unmatched load measured after the network",
+    )
+    ap.add_argument("--z0", type=float, default=50)
+    ap.add_argument("--tol", type=float, default=0.05)
+    ap.add_argument("--target", type=float, default=-10)
+    for name in ("simulation", "retest", "board"):
+        ap.add_argument("--" + name, type=Path)
+    args = vars(ap.parse_args())
+    args["lo"], args["hi"] = args.pop("band")
+    try:
+        run(**args)
+    except (ValueError, OSError, ArithmeticError, KeyError) as e:
+        ap.error(str(e))

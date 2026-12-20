@@ -131,14 +131,14 @@ def assess(rows, z0, net, tol):
     return result
 
 
-def select(rows, z0, tol=0.05, parts=PARTS):
+def select(rows, z0, tol=0.05, parts=PARTS, candidates=None):
     if not 0 <= tol < 1 or not rows or z0 <= 0:
         raise ValueError("检查容差、频段和参考阻抗。")
     best = math.inf
     # Check edges first. A candidate cannot improve once one point exceeds best.
     ordered = [rows[0], rows[-1], *rows[1:-1]]
     winner = ()
-    for net in networks(parts):
+    for net in networks(parts) if candidates is None else candidates:
         worst = -math.inf
         for factors in corners(net, tol):
             for freq, z in ordered:

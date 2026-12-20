@@ -49,27 +49,27 @@ def render(source, out):
     target = Board(out / "project" / source.project.name)
     if not diff["drc"] or diff["source_before"] != diff["source_after"]:
         raise ValueError("无法核对副本。")
-    edge = ["上", "右", "下", "左"][EDGES.index(plan["edge"])]
-    title = "替换原天线" if plan["remove"] else "在预留区新增天线"
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="568" viewBox="0 0 1050 568" role="img" aria-label="原工程与副本的铜形对比">
+    edge = ["Top", "Right", "Bottom", "Left"][EDGES.index(plan["edge"])]
+    title = "Antenna replacement" if plan["remove"] else "Antenna placement"
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="568" viewBox="0 0 1050 568" role="img" aria-label="Copper comparison">
     <rect width="1050" height="568" rx="14" fill="#f3f7f8"/>
     <g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#193641">
     <text x="36" y="49" font-size="26" font-weight="700">{source.w:g} × {source.h:g} mm　/　{title}</text>
-    <text x="1014" y="47" font-size="17" text-anchor="end" fill="#386359">原工程校验一致　·　副本 DRC 通过</text>
+    <text x="1014" y="47" font-size="17" text-anchor="end" fill="#386359">Original unchanged · Copy passed DRC</text>
     <path d="M36 72H1014" stroke="#c8d9dc"/>
-    {panel(source, 24, "原工程", plan, diff)}
-    {panel(target, 278, "工程副本", plan, diff)}
+    {panel(source, 24, "Original", plan, diff)}
+    {panel(target, 278, "Copy", plan, diff)}
     <rect x="551" y="101" width="462" height="391" rx="16" fill="white"/>
-    <text x="581" y="145" font-size="17" fill="#466576">直连天线　/　三次复核中的最差 S11</text>
+    <text x="581" y="145" font-size="17" fill="#466576">Direct feed / Worst S11 across three checks</text>
     <text x="579" y="208" font-size="52" font-weight="700" fill="#007260">{opt["worst_db"]:.2f} dB</text>
-    <text x="581" y="248" font-size="18">门限 {opt["limit_db"]:g} dB，余量 {opt["limit_db"] - opt["worst_db"]:.2f} dB</text>
+    <text x="581" y="248" font-size="18">Goal {opt["limit_db"]:g} dB · margin {opt["limit_db"] - opt["worst_db"]:.2f} dB</text>
     <path d="M581 274H981" stroke="#dce6e5"/>
     <g font-size="17">
-    <text x="581" y="316">选定板边</text><text x="980" y="316" text-anchor="end">{edge}边　/　净空 {plan["available_mm"]:g} mm</text>
-    <text x="581" y="360">图元变更</text><text x="980" y="360" text-anchor="end">新增 {len(diff["added"])}　移除 {len(diff["removed"])}</text>
-    <text x="581" y="404">原记录保留</text><text x="980" y="404" text-anchor="end">{diff["preserved_records"]} 条</text>
-    <text x="581" y="448">原走线保留</text><text x="980" y="448" text-anchor="end">{diff["preserved_lines"]} 条</text></g>
-    <text x="36" y="539" font-size="15" fill="#48626d">选定边朝上。虚线为参考地边界，黄色为新增铜形，橙色为移除铜形，蓝色为底层铜，白点为焊盘。仿真结果未经实板测量。</text>
+    <text x="581" y="316">Edge</text><text x="980" y="316" text-anchor="end">{edge} / clear {plan["available_mm"]:g} mm</text>
+    <text x="581" y="360">Changes</text><text x="980" y="360" text-anchor="end">Added {len(diff["added"])} · removed {len(diff["removed"])}</text>
+    <text x="581" y="404">Records kept</text><text x="980" y="404" text-anchor="end">{diff["preserved_records"]}</text>
+    <text x="581" y="448">Traces kept</text><text x="980" y="448" text-anchor="end">{diff["preserved_lines"]}</text></g>
+    <text x="36" y="539" font-size="15" fill="#48626d">Selected edge at top. Dashed line · ground edge. Yellow · added. Orange · removed. Blue · bottom copper. White · pads. Simulated S11.</text>
     </g></svg>"""
     (out / "changes.svg").write_text(svg, encoding="utf8")
     return svg
