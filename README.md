@@ -3,7 +3,19 @@
 [![Tests](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
 [Chinese guide](README.zh-CN.md) · [Simulation data](examples/v1.4/) · [Roadmap](ROADMAP.md) · [Arctic2520](https://github.com/Arctic2520)
 
-Find space for an antenna on a populated board, compare designs with openEMS, and inspect the copper added to a JLCEDA Pro project copy. Run the Python tools directly or install them as a Codex skill.
+Trace an RF path on a populated board, compare antenna designs with openEMS, draw the winner on a JLCEDA Pro project copy, and tune the matching network from a calibrated sweep. Run the Python tools directly or install the Codex skill.
+
+## From a VNA sweep to a matching decision
+
+V1.5 reads complex S11 from a vector network analyzer. Try the [two public measurements](examples/v1.5/) with Python 3.13. This example needs no solver or EDA installation.
+
+```powershell
+python scripts/tune.py examples/v1.5/79AF-01-2.4ghz.s1p runs/bench --kind measurement --band 2402 2480 --plane "Published 79AF-01 input"
+```
+
+Open `runs/bench/report.html`. The original antenna already meets the −10 dB goal. Its worst measured S11 is **−12.98 dB**. A 4.7 pF series capacitor followed by a 9.1 nH shunt inductor predicts **−14.78 dB** at the least favorable sampled tolerance corner. The report separates measurements, predictions and any follow-up sweep.
+
+The [bench guide](references/tuning.md) covers calibration planes, reference impedance, simulation overlays, retests and part assignments for existing L, pi and T networks.
 
 ## Which antenna fits a 23 mm board?
 
@@ -29,6 +41,8 @@ py -3.13 scripts/product.py .\device.epro2 runs/edges --depth 8
 
 Open `runs/edges/board1.html`. Choose a board edge, switch copper layers and click a conflict to locate it. The depth sets the width of the inspection strip in millimeters. Review the highlighted bounds against the actual outline and footprints.
 
+Review the RF path under the map. The inspector follows labeled pad nets through series and shunt parts to an antenna or connector. For a custom net name, supply the schematic-verified source with `--feed REF.PIN`. The same workflow works across radio families without guessing a package pin from the model name.
+
 The inspector reads `.epro2` and legacy `.epro` archives locally and can also check geometry in a local `.eprj3` project. Two populated NearLink projects served as checks for BMH63 identification. Confirm the external RF connection against the schematic before routing.
 
 ## Reproduce the antenna comparison
@@ -44,7 +58,7 @@ $src = 'runs/source/project/Antenna.eprj3'
 & $py scripts/select_antenna.py $src runs/compared --draw
 ```
 
-Open `runs/compared/curves.html` to compare the traces and `report.md` to see the ranking. Edit a copy of the [candidate settings](assets/nearlink_candidates.json) and pass it with `--candidates` to include a straight monopole or an inverted L.
+Open `runs/compared/design.html` for a printable design review with the ranking, copper changes after placement and an optional matching study. Use `runs/compared/curves.html` to compare the traces and `report.md` to see the ranking. Edit a copy of the [candidate settings](assets/nearlink_candidates.json) and pass it with `--candidates` to include a straight monopole or an inverted L.
 
 With `--draw`, a passing inverted F or meandered inverted F can be placed on a copy of an eligible rectangular two-layer project with a defined ground plane. Inspect `placement/changes.svg` and open `placement/project` in JLCEDA Pro. Designs that need an isolated feed stop at the ranking for a network review.
 

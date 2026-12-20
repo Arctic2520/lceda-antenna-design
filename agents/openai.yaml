@@ -1,4 +1,4 @@
 interface:
   display_name: "嘉立创天线设计与仿真"
-  short_description: "查看星闪板边冲突，比较多种天线的全带表现，绘制并核对嘉立创工程副本"
+  short_description: "追踪射频路径，自动选型绘板，导入实测曲线调谐并生成设计报告"
   default_prompt: "用 $lceda-antenna-design 在锁定板框和净空的条件下迭代优化星闪天线，分别报告直连和匹配结果，复核后生成嘉立创 EDA 样板。"

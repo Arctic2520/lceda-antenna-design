@@ -1,8 +1,24 @@
-# 嘉立创 PCB 天线设计与仿真 · V1.4.0
+# 嘉立创 PCB 天线设计与仿真 · V1.5.0
 
 作者 [Arctic2520](https://github.com/Arctic2520)　·　#嘉立创EDA AI生态热身赛
 
 [功能与版本计划](ROADMAP.md)　·　[已有工程使用说明](references/project.md)　·　[验收记录](ACCEPTANCE.md)
+
+## V1.5 实测调谐与设计报告
+
+运行以下三个案例，使用 Python 3.13，并为每次运行选择新目录。
+
+```powershell
+python scripts/tune.py examples/v1.5/79AF-01-2.4ghz.s1p runs/a --kind measurement --band 2402 2480 --plane "Published 79AF-01 input"
+python scripts/tune.py examples/v1.5/Dart-01-2.4ghz.s1p runs/b --kind measurement --band 2402 2480 --plane "Published Dart-01 input"
+python -m unittest discover -s tests -p test_v15.py -v
+```
+
+1. 79AF 实测最差 −12.98 dB。串联 4.7 pF 后并联 9.1 nH，±5% 容差角点预测最差 −14.78 dB。
+2. Dart 实测最差 −4.50 dB。候选未改善全带结果，保留直连并报告未达标。
+3. 合成网络测试验证 π、T、L 型识别、未知引脚、歧义分支、校准阻抗换算与缺失频段拦截。详见[验证用例](tests/test_v15.py)。
+
+两组[公开实测数据](examples/v1.5/)来自独立天线。星闪产品工程没有明确的外接馈点。23 mm 测试板另行回放 16 次仿真记录并重新生成副本，回读保留 155 条原记录，DRC 通过。打开选型目录的 design.html 查看设计报告。
 
 ## V1.4 星闪产品板检查与自动选型
 
