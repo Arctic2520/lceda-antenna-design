@@ -43,8 +43,13 @@ def solve(p, path):
     slab.AddBox(start=[0, 0, -h], stop=[b, d, 0], priority=0)
     metal = cs.AddMetal("copper")
     axes = [{0.0, b}, {0.0, d}]
-    for _, _, x, y, w, length_y in g["fills"]:
-        metal.AddBox(start=[x, y, 0], stop=[x + w, y + length_y, 0], priority=10)
+    for layer, _, x, y, w, length_y in g["fills"] + p.get("existing_copper", []):
+        if layer not in (1, 2) or not (
+            0 <= x < x + w <= b + 1e-6 and 0 <= y < y + length_y <= d + 1e-6
+        ):
+            raise ValueError("Invalid simulated copper")
+        z = 0 if layer == 1 else -h
+        metal.AddBox(start=[x, y, z], stop=[x + w, y + length_y, z], priority=10)
         for k, (pos, length) in enumerate(((x, w), (y, length_y))):
             divisions = detail if length <= p["trace_mm"] + 1e-6 else 1
             axes[k].update(

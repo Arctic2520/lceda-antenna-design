@@ -189,6 +189,13 @@ def overlap(fills):
 
 def draw(src, dest):
     src, params, g, _ = verified_case(src)
+    if params.get("existing_copper"):
+        raise ValueError("此模型含已有走线，请用 project.py 在工程副本中生成。")
+    write_new(dest, params, g)
+
+
+def write_new(dest, params, g):
+    """Create an independent board, including the routed integration fixture."""
     if dest.exists():
         raise FileExistsError(dest)
     if not g.get("lines") and not g.get("fills"):
@@ -196,7 +203,7 @@ def draw(src, dest):
     if "topology" in g:
         g["fills"] = overlap(g["fills"])
     if "pads" in g:
-        if len(g["pads"]) != 2:
+        if len(g["pads"]) != 2 and params.get("fixture") != "routed":
             raise ValueError("Two terminals required")
     elif "port_mm" in g:
         g["pads"] = [[1, "ANT", *g["port_mm"], 1.0], [2, "GND", *g["port_mm"], 1.0]]

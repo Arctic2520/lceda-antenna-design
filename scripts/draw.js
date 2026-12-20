@@ -33,7 +33,7 @@ const fills=(await F.getAll()).map(t=>[t.getState_Layer(),t.getState_Net(),t.get
 const outlines=(await P.getAll()).filter(t=>t.getState_Layer()===11).map(t=>t.getState_Polygon().getSource())
 const vias=(await V.getAll()).map(t=>[t.getState_Net(),t.getState_X(),t.getState_Y(),t.getState_HoleDiameter(),t.getState_Diameter()])
 let gerber=null
-if(pass) {
+if(pass && !__CLI__.args.inspectOnly) {
  const zip=await eda.pcb_ManufactureData.getGerberFile('AntennaGeometry')
  if(!zip) throw Error('No Gerber')
  gerber=await new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result.split(',')[1]);f.onerror=reject;f.readAsDataURL(zip)})
