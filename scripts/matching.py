@@ -117,21 +117,35 @@ def band(path):
     return p, rows
 
 
-def corners(network, tol):
+def corners(network, tol, absolute=None):
     yield (1.0,) * len(network)
-    if network and tol:
-        yield from itertools.product((1 - tol, 1 + tol), repeat=len(network))
+    if network and (tol or absolute):
+        ranges = []
+        for _, k, v in network:
+            error = tol
+            if absolute:
+                c1, c10, l3 = absolute
+                if k == "C" and v <= 10:
+                    error = (c1 if v <= 1 else c10) / v
+                elif k == "L" and v < 3:
+                    error = l3 / v
+            if not 0 <= error < 1:
+                raise ValueError("Invalid component tolerance")
+            ranges.append((1 - error, 1 + error))
+        yield from itertools.product(*ranges)
 
 
-def assess(rows, z0, net, tol):
+def assess(rows, z0, net, tol, absolute=None):
     result = []
     for f, z in rows:
-        samples = [db(transform(f, z, net, scale), z0) for scale in corners(net, tol)]
+        samples = [
+            db(transform(f, z, net, scale), z0) for scale in corners(net, tol, absolute)
+        ]
         result.append((f, db(z, z0), samples[0], max(samples)))
     return result
 
 
-def select(rows, z0, tol=0.05, parts=PARTS, candidates=None):
+def select(rows, z0, tol=0.05, parts=PARTS, candidates=None, absolute=None):
     if not 0 <= tol < 1 or not rows or z0 <= 0:
         raise ValueError("检查容差、频段和参考阻抗。")
     best = math.inf
@@ -140,7 +154,7 @@ def select(rows, z0, tol=0.05, parts=PARTS, candidates=None):
     winner = ()
     for net in networks(parts) if candidates is None else candidates:
         worst = -math.inf
-        for factors in corners(net, tol):
+        for factors in corners(net, tol, absolute):
             for freq, z in ordered:
                 worst = max(worst, db(transform(freq, z, net, factors), z0))
                 if worst > best or (worst == best and len(net) >= len(winner)):
@@ -190,7 +204,10 @@ def review(root, tol=0.05):
     groups = {}
     for label, keys in [
         ("original", ["baseline", "baseline_fine"]),
-        ("optimized", ["search", "fine", "boundary"]),
+        (
+            "optimized",
+            ["search", "fine", "boundary"] + (["pml"] if "pml" in opt else []),
+        ),
     ]:
         src = root / opt[keys[0]]
         p, rows = band(src)
@@ -209,6 +226,7 @@ def review(root, tol=0.05):
                     "subdivisions",
                     "air_wavelengths",
                     "far_field",
+                    "boundary",
                 )
             ):
                 raise ValueError("复核算例与匹配设计的几何或端口不符。")
@@ -223,7 +241,7 @@ def review(root, tol=0.05):
     overview = (
         '<div style="margin-bottom:24px">'
         + svg.replace('width="1080" height="500"', 'style="width:100%;height:auto"')
-        + f"<p>三种仿真设置下，优化铜形直连时最差 S11 为 {opt['worst_db']:.2f} dB。"
+        + f"<p>各次复核中，优化铜形直连时最差 S11 为 {opt['worst_db']:.2f} dB。"
         + ("达到门限。" if opt["passed"] else "未达到门限。")
         + "</p>"
     )
@@ -240,7 +258,7 @@ def review(root, tol=0.05):
     lines = [
         "# 天线优化记录",
         "",
-        f"以带内最差采样点判断，门限为 {opt['limit_db']:g} dB。共搜索 {opt['trials']} 组铜形，含复核共求解 {opt['solves']} 次。选中方案在三种设置下的最差值为 {opt['worst_db']:.2f} dB，"
+        f"以带内最差采样点判断，门限为 {opt['limit_db']:g} dB。共搜索 {opt['trials']} 组铜形，含复核共求解 {opt['solves']} 次。选中方案在启用的复核中的最差值为 {opt['worst_db']:.2f} dB，"
         + ("达到门限。" if opt["passed"] else "未达到门限。"),
         "",
         "![加密网格下的铜形和带内反射系数](summary.svg)",

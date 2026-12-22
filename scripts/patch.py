@@ -15,6 +15,29 @@ from CSXCAD import ContinuousStructure
 from openEMS import openEMS
 
 
+def decay(p):
+    value = p.get("end_criteria", 1e-4)
+    if not 0 < value <= 1e-4:
+        raise ValueError("Invalid end criterion")
+    return value
+
+
+def setup(fd, p):
+    name = p.get("boundary", "MUR")
+    if name not in ("MUR", "PML_8"):
+        raise ValueError("Unsupported boundary")
+    fd.SetBoundaryCond([name] * 6)
+
+
+def material(cs, p, label):
+    kind = p.get("copper_model", "pec")
+    if kind == "sheet":
+        return cs.AddConductingSheet(label, conductivity=5.8e7, thickness=35e-6)
+    if kind != "pec":
+        raise ValueError("Invalid copper model")
+    return cs.AddMetal(label)
+
+
 def solve(p, path):
     from screening import validate_patch
 
@@ -36,9 +59,9 @@ def solve(p, path):
         and p["z_cells"] >= 2
     ):
         raise ValueError("Invalid patch, feed, substrate or mesh")
-    fd = openEMS(NrTS=40000, EndCriteria=1e-4)
+    fd = openEMS(NrTS=40000, EndCriteria=decay(p))
     fd.SetGaussExcite(f0, delta * f0)
-    fd.SetBoundaryCond(["MUR"] * 6)
+    setup(fd, p)
     cs = ContinuousStructure()
     fd.SetCSX(cs)
     grid = cs.GetGrid()
@@ -57,7 +80,7 @@ def solve(p, path):
         ("patch", x, y, h),
         ("ground", b - 2 * edge, d - 2 * edge, 0),
     ]:
-        metal = cs.AddMetal(label)
+        metal = material(cs, p, label)
         metal.AddBox(
             start=[-w / 2, -length_y / 2, z], stop=[w / 2, length_y / 2, z], priority=10
         )
@@ -82,6 +105,15 @@ def solve(p, path):
 def finish(p, path, fd, cs, grid, step, port, geom, center):
     f0, delta = p["target_mhz"] * 1e6, p["span_fraction"]
     grid.SmoothMeshLines("all", step, 1.4)
+    if p.get("boundary") == "PML_8":
+        # Extend the smoothed domain outwards. Preserve all interior mesh lines.
+        for axis in range(3):
+            lines = grid.GetLines(axis)
+            for edge, dx in (
+                (lines[0], lines[0] - lines[1]),
+                (lines[-1], lines[-1] - lines[-2]),
+            ):
+                grid.AddLine(axis, edge + dx * np.arange(1, 9))
     dims = [len(grid.GetLines(i)) for i in range(3)]
     if math.prod(dims) > 5000000:
         raise ValueError(f"Review grid before running: {dims}")
@@ -146,4 +178,22 @@ def finish(p, path, fd, cs, grid, step, port, geom, center):
             header="theta_deg,phi0_relative_dB,phi90_relative_dB",
         )
         r["directivity_dBi"] = float(10 * np.log10(ff.Dmax[0]))
+        if p.get("copper_model") == "sheet":
+            accepted = float(0.5 * np.real(port.uf_tot[j] * np.conj(port.if_tot[j])))
+            radiated = float(ff.Prad[0])
+            if not 0 < radiated <= accepted:
+                raise ValueError("Inconsistent far-field power")
+            r.update(
+                radiation_efficiency=radiated / accepted,
+                total_efficiency=float(radiated / accepted * (1 - abs(gamma[j]) ** 2)),
+                efficiency_mhz=p["target_mhz"],
+                accepted_W=accepted,
+                radiated_W=radiated,
+            )
+    if "total_efficiency" not in r:
+        r.update(
+            radiation_efficiency=None,
+            total_efficiency=None,
+            efficiency_note="Requires sheet copper and far_field",
+        )
     return r, geom

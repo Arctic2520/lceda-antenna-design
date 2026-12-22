@@ -22,7 +22,7 @@ def install_skill(dest):
     if dest.exists():
         raise FileExistsError(f"{dest} exists. Back up and update deliberately.")
     dest.mkdir(parents=True)
-    for folder in ["assets", "references", "agents", "scripts"]:
+    for folder in ["assets", "references", "agents", "scripts", "mcp"]:
         shutil.copytree(
             ROOT / folder,
             dest / folder,

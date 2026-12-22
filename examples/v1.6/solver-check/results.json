@@ -1,0 +1,116 @@
+{
+  "mifa": {
+    "mur": {
+      "worst_db": -17.908513609118508,
+      "dip_mhz": 2364.1085,
+      "mismatch_loss_db": 0.07087151345357144,
+      "detune_margin_mhz": {
+        "down": 232.6833,
+        "up": 222.4311,
+        "lower_bound": []
+      },
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 12000 timesteps (-49.66dB)"
+    },
+    "pml": {
+      "worst_db": -16.095155982223396,
+      "dip_mhz": 2353.8563,
+      "mismatch_loss_db": 0.10805887810577222,
+      "detune_margin_mhz": {
+        "down": 227.5572,
+        "up": 217.305,
+        "lower_bound": []
+      },
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 10900 timesteps (-42.00dB)"
+    },
+    "stability": {
+      "shift_percent": 0.6504904491481611,
+      "spread_db": 2.294517290228981,
+      "converged": false
+    },
+    "sheet": {
+      "worst_db": -16.150403528144032,
+      "dip_mhz": 2348.7302,
+      "mismatch_loss_db": 0.1066760293350401,
+      "detune_margin_mhz": {
+        "down": 222.4311,
+        "up": 217.305,
+        "lower_bound": []
+      },
+      "radiation_efficiency": 0.9664391869869652,
+      "total_efficiency": 0.9533087702219225,
+      "termination": "RunFDTD: end-criteria of -50.00dB reached after 12100 timesteps (-51.59dB)"
+    }
+  },
+  "ifa": {
+    "mur": {
+      "worst_db": -5.045194164654373,
+      "dip_mhz": 3215.0411,
+      "mismatch_loss_db": 1.630142194558585,
+      "detune_margin_mhz": null,
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 12700 timesteps (-60.65dB)"
+    },
+    "pml": {
+      "worst_db": -5.3180509294533485,
+      "dip_mhz": 3235.5455,
+      "mismatch_loss_db": 1.5113184097245822,
+      "detune_margin_mhz": null,
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 9900 timesteps (-40.93dB)"
+    },
+    "stability": {
+      "shift_percent": 0.9566471794093134,
+      "spread_db": 0.3360890877899205,
+      "converged": false
+    },
+    "sheet": {
+      "worst_db": -5.349666507594547,
+      "dip_mhz": 3230.4194,
+      "mismatch_loss_db": 1.4982267921401053,
+      "detune_margin_mhz": null,
+      "radiation_efficiency": 0.963296000370945,
+      "total_efficiency": 0.7064037815066284,
+      "termination": "RunFDTD: end-criteria of -50.00dB reached after 11400 timesteps (-51.27dB)"
+    }
+  },
+  "meander": {
+    "mur": {
+      "worst_db": -8.444357175387132,
+      "dip_mhz": 2630.6657,
+      "mismatch_loss_db": 0.6705727497844725,
+      "detune_margin_mhz": null,
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 7650 timesteps (-42.58dB)"
+    },
+    "pml": {
+      "worst_db": -8.274348222155668,
+      "dip_mhz": 2661.4223,
+      "mismatch_loss_db": 0.6996178563307909,
+      "detune_margin_mhz": null,
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "termination": "RunFDTD: end-criteria of -40.00dB reached after 7480 timesteps (-40.15dB)"
+    },
+    "stability": {
+      "shift_percent": 1.5588753827595832,
+      "spread_db": 0.48528449406784446,
+      "converged": false
+    },
+    "sheet": {
+      "worst_db": -8.335735287083931,
+      "dip_mhz": 2651.1701,
+      "mismatch_loss_db": 0.6889762814012033,
+      "detune_margin_mhz": null,
+      "radiation_efficiency": 0.9611573786896596,
+      "total_efficiency": 0.8385263076873231,
+      "termination": "RunFDTD: end-criteria of -50.00dB reached after 8670 timesteps (-54.03dB)"
+    }
+  }
+}

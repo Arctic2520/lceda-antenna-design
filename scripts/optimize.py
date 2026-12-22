@@ -201,6 +201,26 @@ def search(config, root, solve=evaluate):
                 | {"air_wavelengths": round(p.get("air_wavelengths", 0.45) + 0.1, 6)},
             )
             worst = max(a["score"] for a in [best, check, boundary])
+            additional = {}
+            if p.get("verify_pml"):
+                from metrics import convergence
+
+                if p.get("boundary", "MUR") != "MUR":
+                    raise ValueError("PML cross-check requires MUR baseline")
+                extra = measure(
+                    best["index"],
+                    best["parameters"],
+                    "pml",
+                    check["case"],
+                    fine | dict(boundary="PML_8"),
+                )
+                worst = max(worst, extra["score"])
+                additional = dict(
+                    pml=extra["case"],
+                    stability=convergence(
+                        [a["result"] for a in (best, check, boundary, extra)]
+                    ),
+                )
             confirmed.add(best["index"])
             verification = dict(
                 search=best["case"],
@@ -208,6 +228,7 @@ def search(config, root, solve=evaluate):
                 boundary=boundary["case"],
                 worst_db=worst,
                 passed=worst <= limit,
+                **additional,
             )
             checks.append(verification)
             save(root / ("check_" + best["case"] + ".json"), verification)
@@ -241,16 +262,26 @@ def main():
     parser.add_argument("config", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    try:
-        root = args.output.resolve()
-        result = search(read(args.config), root)
-        print(result, flush=True)
-        from matching import review
+    from outcome import outcome
 
-        review(root)
-        return 0 if result["passed"] else 3
-    except (ValueError, KeyError, TypeError, IndexError, RuntimeError, OSError) as exc:
-        parser.error(str(exc))
+    with outcome(args.output):
+        try:
+            root = args.output.resolve()
+            result = search(read(args.config), root)
+            print(result, flush=True)
+            from matching import review
+
+            review(root)
+            raise SystemExit(0 if result["passed"] else 3)
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            IndexError,
+            RuntimeError,
+            OSError,
+        ) as exc:
+            parser.error(str(exc))
 
 
 if __name__ == "__main__":

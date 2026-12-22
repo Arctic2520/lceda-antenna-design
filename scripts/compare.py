@@ -87,7 +87,9 @@ def render(paths, dest, overview=""):
             for k, v in p.items()
             if k.endswith("_mm") and isinstance(v, (int, float))
         )
-        blocks.append(f"""<article><div class="row"><h2>{label}</h2><b>{r["score"]:.2f} dB</b></div>
+        from metrics import loss
+
+        blocks.append(f"""<article><p>Mismatch loss {round(loss(r["score"]),3) if r["score"]<0 else "n/a"} dB</p><div class="row"><h2>{label}</h2><b>{r["score"]:.2f} dB</b></div>
         <small>{b:g} × {d:g} mm　/　{band[0]:g}–{band[1]:g} MHz　/　{p["port_ohm"]:g} Ω</small>
         <section>{layout(g)}{graph(rows, band)}</section>
         <p style="font-weight:600;color:{"#ae420e" if r["score"] > (p.get("s11_limit_db") or 0) else "#006c72"}">{match_verdict(p, r["score"])}</p>

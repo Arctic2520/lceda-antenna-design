@@ -184,6 +184,8 @@ def run(
     retest=None,
     board=None,
     confirm_load=None,
+    absolute=None,
+    reference=None,
 ):
     if (
         not plane.strip()
@@ -214,9 +216,15 @@ def run(
             raise ValueError("Duplicate reference")
     elif confirm_load:
         raise ValueError("Supply a board for footprint assignment")
-    winner = select(rows, z0, tol, candidates=constrained(slots) if slots else None)
+    winner = select(
+        rows,
+        z0,
+        tol,
+        candidates=constrained(slots) if slots else None,
+        absolute=absolute,
+    )
     changes = assign(slots, winner) if slots else {}
-    samples = assess(rows, z0, winner, tol)
+    samples = assess(rows, z0, winner, tol, absolute)
     columns = {
         kind: [v[1] for v in samples],
         "predicted": [v[2] for v in samples],
@@ -256,7 +264,56 @@ def run(
         or "Keep the direct connection"
     )
 
+    from metrics import loss
+
+    for row in stats.values():
+        row["mismatch_loss_db"] = loss(row["worst_db"])
+    gain = stats[kind]["mismatch_loss_db"] - stats["tolerance"]["mismatch_loss_db"]
+    keep = stats[kind]["passes"] and gain < 0.2
+    decision = (
+        "Keep direct and reserve footprints"
+        if keep
+        else ("Review match" if winner else "No improvement; goal missed")
+    )
+    if keep or not winner:
+        network = "Optional candidate: " + network if winner else "Direct connection"
+    _, allpts = touchstone(src)
+
+    # Use common reference even when the original file uses another impedance.
+    def norm(pair):
+        g = pair[1]
+        return db(ref * (1 + g) / (1 - g), z0)
+
+    frequency = min(allpts, key=norm)[0]
+    offset = frequency - (lo + hi) / 2
+    trim = "No geometry change inferred"
+    if frequency in (allpts[0][0], allpts[-1][0]):
+        trim = "Extend sweep before trimming"
+    elif abs(offset) > (hi - lo) / 2:
+        trim = (
+            "Confirm the operating mode first. For a single arm, test "
+            + ("shortening" if offset < 0 else "lengthening")
+            + " in simulation before matching."
+        )
+    nominal = None
+    if reference:
+        from continuous import search
+
+        nominal = search(rows, z0)
+    tol_label = (
+        f"±{tol * 100:g}%"
+        if not absolute
+        else f"absolute C/C/L limits {absolute}, otherwise ±{tol * 100:g}%"
+    )
     result = dict(
+        decision=decision,
+        optional_candidate=keep and bool(winner),
+        absolute_tolerances=absolute,
+        continuous_reference=nominal,
+        mismatch_saving_db=gain,
+        sweep_minimum_mhz=frequency,
+        offset_mhz=offset,
+        trim_note=trim,
         inputs=inputs,
         plane=plane,
         band_mhz=[lo, hi],
@@ -284,7 +341,7 @@ def run(
     page = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Antenna tuning report</title>
 <style>body{{max-width:890px;margin:auto;padding:4%;font:16px/1.55 system-ui;color:#16334c}}h1,h2{{line-height:1.2}}section{{padding:16px;background:#eef7f5;border-left:5px solid #008064}}table,svg{{width:100%}}td,th{{border-bottom:1px solid #cad8da;text-align:left;padding:6px}}svg{{font:14px system-ui}}small{{overflow-wrap:anywhere}}@media print{{body{{font-size:12px}}svg{{max-height:235px}}}}</style>
 <h1>Antenna tuning report</h1><p>{lo:g}–{hi:g} MHz · {z0:g} Ω · {target:g} dB goal · {len(fs)} evaluation points<br>Reference plane · {escape(plane)}</p>
-<section><strong>{network}</strong> {escape(" · ".join(k + " " + v for k, v in changes.items()))}<br>Source to load · ideal parts ±{100 * tol:g}% · predicted worst-case improvement {delta:.2f} dB</section>
+<section><strong>{decision}</strong><br>Mismatch loss {stats[kind]["mismatch_loss_db"]:.3f} to {stats["tolerance"]["mismatch_loss_db"]:.3f} dB · saving {gain:.3f} dB<br>Full sweep dip {frequency:.2f} MHz ({offset:+.2f} MHz from center). {trim}<br>{("Continuous ideal search " + str(round(nominal["score_db"], 3)) + " dB. ") if nominal else ""}<strong>{network}</strong> {escape(" · ".join(k + " " + v for k, v in changes.items()))}<br>Source to load · ideal parts {tol_label} · predicted worst-case improvement {delta:.2f} dB</section>
 <h2>Reflection coefficient · dB vs MHz</h2>{chart(fs, columns, target)}
 <table><tr><th>Trace</th><th>Worst dB</th><th>Minimum at MHz</th><th>Span MHz</th><th>Goal</th></tr>{body}</table>
 <p>{note} * Minimum at a band edge. Span covers contiguous passing samples around the minimum. Metrics use each sweep's own samples plus interpolated edges. Overlays interpolate complex S11 on the baseline grid.</p>
@@ -324,9 +381,16 @@ if __name__ == "__main__":
     ap.add_argument("--target", type=float, default=-10)
     for name in ("simulation", "retest", "board"):
         ap.add_argument("--" + name, type=Path)
+    ap.add_argument(
+        "--absolute", nargs=3, type=float, metavar=("C1_pF", "C10_pF", "L3_nH")
+    )
+    ap.add_argument("--reference", choices=["continuous"])
     args = vars(ap.parse_args())
-    args["lo"], args["hi"] = args.pop("band")
-    try:
-        run(**args)
-    except (ValueError, OSError, ArithmeticError, KeyError) as e:
-        ap.error(str(e))
+    from outcome import outcome
+
+    with outcome(args["out"]):
+        args["lo"], args["hi"] = args.pop("band")
+        try:
+            run(**args)
+        except (ValueError, OSError, ArithmeticError, KeyError) as e:
+            ap.error(str(e))

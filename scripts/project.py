@@ -66,7 +66,7 @@ def report(out, inspection, plan, opt=None, changes=None):
     if opt:
         lines += [
             "",
-            f"共执行 {opt['solves']} 次全波计算。选中铜形在三种仿真设置下的带内最差 S11 为 {opt['worst_db']:.2f} dB，门限为 {opt['limit_db']:g} dB。",
+            f"共执行 {opt['solves']} 次全波计算。选中铜形在启用的仿真设置下的带内最差 S11 为 {opt['worst_db']:.2f} dB，门限为 {opt['limit_db']:g} dB。",
         ]
     if changes:
         lines += [
@@ -147,33 +147,40 @@ def main():
     group.add_argument("--reuse", type=Path)
     group.add_argument("--inspect", action="store_true")
     args = ap.parse_args()
-    try:
-        if args.inspect:
-            print(
-                json.dumps(Board(args.project).inspect(), ensure_ascii=False, indent=2)
+    from outcome import outcome
+
+    with outcome(None if args.inspect else args.output):
+        try:
+            if args.inspect:
+                print(
+                    json.dumps(
+                        Board(args.project).inspect(), ensure_ascii=False, indent=2
+                    )
+                )
+                return 0
+            if not args.output:
+                ap.error("必须指定新输出目录。")
+            raise SystemExit(
+                run(
+                    args.project,
+                    args.output,
+                    read(args.config),
+                    replace=args.replace_known,
+                    edge=args.edge,
+                    plan_only=args.plan_only,
+                    reuse=args.reuse,
+                )
             )
-            return 0
-        if not args.output:
-            ap.error("必须指定新输出目录。")
-        return run(
-            args.project,
-            args.output,
-            read(args.config),
-            replace=args.replace_known,
-            edge=args.edge,
-            plan_only=args.plan_only,
-            reuse=args.reuse,
-        )
-    except (
-        KeyError,
-        IndexError,
-        ValueError,
-        TypeError,
-        OSError,
-        RuntimeError,
-        subprocess.SubprocessError,
-    ) as exc:
-        ap.error(str(exc))
+        except (
+            KeyError,
+            IndexError,
+            ValueError,
+            TypeError,
+            OSError,
+            RuntimeError,
+            subprocess.SubprocessError,
+        ) as exc:
+            ap.error(str(exc))
 
 
 if __name__ == "__main__":

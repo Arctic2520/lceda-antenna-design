@@ -220,6 +220,10 @@ def confirm_geometry(board, plan, g, added):
 
 
 def apply(board, plan, g, out, before):
+    if not board.format_version and any(
+        v[1].get("docType") for v in board.raw.values() if v[0]["type"] == "DOCHEAD"
+    ):
+        raise ValueError("Missing PCB format version")
     origin = board.project.parent
     if out.resolve().is_relative_to(origin) or snapshot(origin) != before:
         raise ValueError("原工程发生变化，或输出位于原目录中。")

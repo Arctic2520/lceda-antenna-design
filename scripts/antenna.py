@@ -108,6 +108,14 @@ def worker(path):
     else:
         raise ValueError("Unknown model")
     r, g = solve(p, path)
+    if p["type"] != "nfc":
+        from metrics import loss, margin
+
+        r["mismatch_loss_db"] = loss(r["score"])
+        if p.get("band_mhz") and p.get("s11_limit_db") is not None:
+            r["detune_margin_mhz"] = margin(
+                path / "sweep.csv", p["band_mhz"], p["s11_limit_db"]
+            )
     save(path / "result.json", r)
     save(path / "geometry.json", g)
     save(path / "checksums.json", fingerprint(path))
@@ -314,6 +322,11 @@ def run(config, root, plan_only=False):
                     else "未检查网格收敛。"
                 )
             )
+    if rf:
+        for folder, _, result in jobs:
+            report.append(
+                f"{folder.name} · mismatch_loss_db {result.get('mismatch_loss_db')} · detune_margin_mhz {result.get('detune_margin_mhz')} · total_efficiency {result.get('total_efficiency')}"
+            )
     (root / "report.md").write_text("\n".join(report), encoding="utf8")
     print("Candidate:", best[0], best[2])
 
@@ -331,14 +344,17 @@ if __name__ == "__main__":
             help="Only screen geometry, without launching solvers",
         )
         args = ap.parse_args()
-        try:
-            run(args.config, args.output.resolve(), args.plan_only)
-        except (
-            ValueError,
-            KeyError,
-            TypeError,
-            IndexError,
-            OSError,
-            RuntimeError,
-        ) as exc:
-            ap.error(str(exc))
+        from outcome import outcome
+
+        with outcome(args.output):
+            try:
+                run(args.config, args.output.resolve(), args.plan_only)
+            except (
+                ValueError,
+                KeyError,
+                TypeError,
+                IndexError,
+                OSError,
+                RuntimeError,
+            ) as exc:
+                ap.error(str(exc))

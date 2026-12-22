@@ -50,6 +50,18 @@ def publish(out, root, rows, labels, placed):
         )
         + "</p>"
     )
+    from metrics import describe
+
+    for row in rows:
+        intro += (
+            "<p>"
+            + labels[row["type"]]
+            + " · "
+            + escape(describe(row))
+            + " · stability "
+            + ("pass" if row["stability"]["converged"] else "review required")
+            + "</p>"
+        )
     if placed:
         d = read(out / "placement/diff.json")
         if not d["drc"] or d["source_before"] != d["source_after"]:

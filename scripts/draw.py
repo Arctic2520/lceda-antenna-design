@@ -133,7 +133,10 @@ def verify(g, a):
 
     compare(
         g["pads"],
-        [[k, n, x * 0.0254, -y * 0.0254, d * 0.0254] for k, n, x, y, d in a["pads"]],
+        [
+            [k, n, x * 0.0254, -y * 0.0254, *[v * 0.0254 for v in sizes]]
+            for k, n, x, y, *sizes in a["pads"]
+        ],
     )
 
     def rect(v):
@@ -203,7 +206,7 @@ def write_new(dest, params, g):
     if "topology" in g:
         g["fills"] = overlap(g["fills"])
     if "pads" in g:
-        if len(g["pads"]) != 2 and params.get("fixture") != "routed":
+        if len(g["pads"]) != 2 and params.get("fixture") not in ("routed", "coupon"):
             raise ValueError("Two terminals required")
     elif "port_mm" in g:
         g["pads"] = [[1, "ANT", *g["port_mm"], 1.0], [2, "GND", *g["port_mm"], 1.0]]
@@ -304,7 +307,10 @@ if __name__ == "__main__":
     ap.add_argument("simulation", type=Path)
     ap.add_argument("destination", type=Path)
     args = ap.parse_args()
-    try:
-        draw(args.simulation.resolve(), args.destination.resolve())
-    except (ValueError, OSError, zipfile.BadZipFile) as exc:
-        ap.error(str(exc))
+    from outcome import outcome
+
+    with outcome(args.destination):
+        try:
+            draw(args.simulation.resolve(), args.destination.resolve())
+        except (ValueError, OSError, zipfile.BadZipFile) as exc:
+            ap.error(str(exc))

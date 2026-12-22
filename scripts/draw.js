@@ -20,8 +20,8 @@ if(write) {
   for (const [net,x,y,h,d] of g.vias||[]) if(!await V.create(net,m(x),m(-y),m(h),m(d))) throw Error('Via failed')
   for (const [net,k,x,y,u,v,w] of g.lines||[]) if(!await L.create(net,k,m(x),m(-y),m(u),m(-v),m(w))) throw Error('Line failed')
   for (const [k,net,x,y,w,h] of g.fills||[]) if(!await F.create(k,rect(x,y,w,h),net,0)) throw Error('Fill failed')
-  for(const [k,net,x,y,d] of g.pads) {
-    if(!await eda.pcb_PrimitivePad.create(k,String(g.pads.findIndex(a=>a[0]===k&&a[2]===x&&a[3]===y)+1),m(x),m(-y),0,['ELLIPSE',m(d),m(d)],net,null,0,0,0,false,0)) throw Error('Pad failed')
+  for(const [k,net,x,y,d,h] of g.pads) {
+    if(!await eda.pcb_PrimitivePad.create(k,String(g.pads.findIndex(a=>a[0]===k&&a[2]===x&&a[3]===y)+1),m(x),m(-y),0,h?['RECT',m(d),m(h),0]:['ELLIPSE',m(d),m(d)],net,null,0,0,0,false,0)) throw Error('Pad failed')
   }
   if(!await eda.pcb_Document.save()) throw Error('Save failed')
   return {saved:true}
@@ -38,5 +38,5 @@ if(pass && !__CLI__.args.inspectOnly) {
  if(!zip) throw Error('No Gerber')
  gerber=await new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result.split(',')[1]);f.onerror=reject;f.readAsDataURL(zip)})
 }
-const pads=(await eda.pcb_PrimitivePad.getAll()).map(t=>[t.getState_Layer(),t.getState_Net(),t.getState_X(),t.getState_Y(),t.getState_Pad()[1]])
+const pads=(await eda.pcb_PrimitivePad.getAll()).map(t=>[t.getState_Layer(),t.getState_Net(),t.getState_X(),t.getState_Y(),t.getState_Pad()[1],...(t.getState_Pad()[0]==='RECT'?[t.getState_Pad()[2]]:[])])
 return {pads,pass,details,lines,fills,outlines,vias,gerber}

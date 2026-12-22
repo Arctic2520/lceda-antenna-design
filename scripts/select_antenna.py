@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 from antenna import read, save
+from metrics import loss, margin, combine, convergence, describe
 from pcb_source import Board
 from pcb_copy import snapshot
 from project import verify_run, run
@@ -51,6 +52,11 @@ def prepare(board, configs):
                 "z_cells",
                 "subdivisions",
                 "air_wavelengths",
+                "boundary",
+                "copper_model",
+                "verify_pml",
+                "end_criteria",
+                "far_field",
                 "clearance_mm",
                 "s11_limit_db",
             )
@@ -74,11 +80,23 @@ def prepare(board, configs):
     return models
 
 
-def rank(rows):
+def rank(rows, mode="legacy"):
+    if mode == "robust":
+
+        def key(row):
+            m = row["detune_margin_mhz"]
+            return (
+                not row["passed"],
+                -min(m["down"], m["up"]) if m else 0,
+                -(row["total_efficiency"] or 0),
+                row["type"],
+            )
+
+        return sorted(rows, key=key)
     return sorted(rows, key=lambda r: (not r["passed"], r["worst_db"], r["type"]))
 
 
-def compare(source, configs, out, reuse=None, draw=False):
+def compare(source, configs, out, reuse=None, draw=False, mode="robust"):
     source = source.resolve(strict=True)
     if out.resolve().is_relative_to(source.parent) or (
         reuse and out.resolve().is_relative_to(reuse.resolve())
@@ -100,6 +118,16 @@ def compare(source, configs, out, reuse=None, draw=False):
         if not reuse:
             search(model, root)
         opt, _ = verify_run(root, model)
+        cases = [
+            root / opt[k] for k in ("search", "fine", "boundary", "pml") if k in opt
+        ]
+        results = [read(case / "result.json") for case in cases]
+        margins = combine(
+            [
+                margin(case / "sweep.csv", model["band_mhz"], opt["limit_db"])
+                for case in cases
+            ]
+        )
         scores = [
             read(root / opt[k] / "result.json")["score"]
             for k in ("search", "fine", "boundary")
@@ -108,7 +136,12 @@ def compare(source, configs, out, reuse=None, draw=False):
             dict(
                 type=kind,
                 passed=opt["passed"],
-                worst_db=max(scores),
+                worst_db=opt["worst_db"],
+                mismatch_loss_db=loss(opt["worst_db"]),
+                detune_margin_mhz=margins,
+                stability=convergence(results),
+                total_efficiency=results[1].get("total_efficiency"),
+                pml_db=results[3]["score"] if len(results) > 3 else None,
                 scores=scores,
                 solves=opt["solves"],
                 parameters=read(root / "selection.json")["parameters"],
@@ -117,13 +150,13 @@ def compare(source, configs, out, reuse=None, draw=False):
         save(out / "progress.json", rows)
     if snapshot(source.parent) != original:
         raise ValueError("Board changed during comparison")
-    rows = rank(rows)
+    rows = rank(rows, mode)
     save(out / "ranking.json", rows)
     render([roots[r["type"]] for r in rows], out / "curves.html")
     lines = [
         "# Antenna selection",
         "",
-        "All scores are worst in-band S11 in dB. Ranking uses the least favorable of the three simulations.",
+        f"Scores are worst in-band S11 (dB). Ranking: {mode}. The gate includes all enabled checks.",
         "",
         "| Structure | Search | Fine mesh | Larger air box | Worst | Gate |",
         "|---|---:|---:|---:|---:|---|",
@@ -138,6 +171,16 @@ def compare(source, configs, out, reuse=None, draw=False):
             + ("Pass" if r["passed"] else "Miss")
             + " |"
         )
+    for row in rows:
+        lines.extend(
+            [
+                "",
+                LABELS[row["type"]]
+                + " · "
+                + describe(row)
+                + f" · PML {row['pml_db']} · stability {row['stability']}",
+            ]
+        )
     win = rows[0]
     kind = win["type"]
     lines += [
@@ -151,6 +194,10 @@ def compare(source, configs, out, reuse=None, draw=False):
         return 3
     if not reuse:
         review(roots[kind])
+    if draw and mode == "robust" and not win["stability"]["converged"]:
+        publish(out, roots[kind], rows, LABELS, False)
+        print("Stability check failed. Review convergence before placement.")
+        return 4
     if draw:
         if kind not in ("ifa", "mifa"):
             print("Winner needs an isolated feed. Review its network before placement.")
@@ -179,12 +226,21 @@ if __name__ == "__main__":
     )
     ap.add_argument("--reuse", type=Path)
     ap.add_argument("--draw", action="store_true")
+    ap.add_argument("--rank", choices=["legacy", "robust"], default="robust")
     args = ap.parse_args()
-    try:
-        raise SystemExit(
-            compare(
-                args.source, read(args.candidates), args.output, args.reuse, args.draw
+    from outcome import outcome
+
+    with outcome(args.output):
+        try:
+            raise SystemExit(
+                compare(
+                    args.source,
+                    read(args.candidates),
+                    args.output,
+                    args.reuse,
+                    args.draw,
+                    args.rank,
+                )
             )
-        )
-    except (ValueError, KeyError, TypeError, RuntimeError, OSError) as e:
-        ap.error(str(e))
+        except (ValueError, KeyError, TypeError, RuntimeError, OSError) as e:
+            ap.error(str(e))

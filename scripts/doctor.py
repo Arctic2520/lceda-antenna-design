@@ -9,7 +9,8 @@ import sys
 from pathlib import Path
 
 BASE = Path(os.getenv("LOCALAPPDATA", Path.home() / ".local/share")) / "CodexAntenna"
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("ANTENNA_SKILL_HOME", Path(__file__).resolve().parents[1]))
+PYTHON = Path(os.environ.get("ANTENNA_PY", sys.executable))
 
 
 def command(argv, timeout=25):
@@ -48,6 +49,18 @@ def check(profile):
     def add(name, ok, detail, hint):
         rows.append(dict(name=name, ok=bool(ok), detail=detail, fix="" if ok else hint))
 
+    add(
+        "Skill home",
+        (ROOT / "scripts/antenna.py").is_file() and (ROOT / "SKILL.md").is_file(),
+        str(ROOT),
+        "Set ANTENNA_SKILL_HOME to the installed directory",
+    )
+    add(
+        "Interpreter",
+        PYTHON.is_file() and PYTHON.resolve() == Path(sys.executable).resolve(),
+        str(PYTHON),
+        "Run doctor with ANTENNA_PY",
+    )
     add(
         "Python",
         sys.version_info >= (3, 10),

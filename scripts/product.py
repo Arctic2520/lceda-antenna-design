@@ -393,14 +393,17 @@ if __name__ == "__main__":
     ap.add_argument("--depth", type=float, default=8)
     ap.add_argument("--feed", help="Schematic-verified component.pin, e.g. U1.2")
     args = ap.parse_args()
-    try:
-        audit(args.source, args.output, args.depth, args.feed)
-    except (
-        ValueError,
-        KeyError,
-        TypeError,
-        IndexError,
-        OSError,
-        zipfile.BadZipFile,
-    ) as e:
-        ap.error(str(e))
+    from outcome import outcome
+
+    with outcome(args.output):
+        try:
+            audit(args.source, args.output, args.depth, args.feed)
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            IndexError,
+            OSError,
+            zipfile.BadZipFile,
+        ) as e:
+            ap.error(str(e))

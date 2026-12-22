@@ -1,5 +1,6 @@
 """Planar RF solver. Runs one case per process."""
 
+from patch import material, setup, decay
 from patch import ContinuousStructure, finish, math, np, openEMS
 from planar import geometry
 
@@ -28,9 +29,9 @@ def solve(p, path):
         and detail in (1, 2, 3, 4)
     ):
         raise ValueError("Invalid material, frequency, mesh or port")
-    fd = openEMS(NrTS=60000, EndCriteria=1e-4)
+    fd = openEMS(NrTS=60000, EndCriteria=decay(p))
     fd.SetGaussExcite(f0, span * f0)
-    fd.SetBoundaryCond(["MUR"] * 6)
+    setup(fd, p)
     cs = ContinuousStructure()
     fd.SetCSX(cs)
     grid = cs.GetGrid()
@@ -41,7 +42,7 @@ def solve(p, path):
         "board", epsilon=er, kappa=loss * 2 * math.pi * f0 * 8.8541878128e-12 * er
     )
     slab.AddBox(start=[0, 0, -h], stop=[b, d, 0], priority=0)
-    metal = cs.AddMetal("copper")
+    metal = material(cs, p, "copper")
     axes = [{0.0, b}, {0.0, d}]
     for layer, _, x, y, w, length_y in g["fills"] + p.get("existing_copper", []):
         if layer not in (1, 2) or not (
