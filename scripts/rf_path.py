@@ -95,6 +95,7 @@ def trace(parts, source=None):
                     evidence="specified pin" if source else "net label",
                     pin=pin,
                     model=src["model"],
+                    package=src.get("package", ""),
                     steps=route,
                     terminal=terminal,
                     status=status,
@@ -129,3 +130,33 @@ def summary(paths):
         )
         + "<p>Check pin functions, assembly options and the reference circuit before choosing a measurement plane.</p>"
     )
+
+
+def validate(paths, expected):
+    """Compare the reviewed package, pin, path and editable section. Fail closed."""
+    if len(paths) != 1 or paths[0]["status"] != "candidate":
+        return dict(ok=False, reason="Missing or ambiguous external path")
+    p = paths[0]
+    actual = dict(
+        model=p["model"],
+        package=p["package"],
+        source=p["source"] + "." + p["pin"],
+        nets=[s["net"] for s in p["steps"]],
+        terminal=p["terminal"]["ref"] + "." + p["terminal"]["pin"],
+        positions=[
+            (side + ":" + ref)
+            for s in p["steps"]
+            for side in ("shunt", "series")
+            for ref in s[side]
+        ],
+    )
+    failed = [
+        key for key, value in actual.items() if not value or value != expected.get(key)
+    ]
+    if expected.get("interface") != "single-ended" or not expected.get(
+        "schematic_revision"
+    ):
+        failed.append("interface")
+    if expected.get("protected") != []:
+        failed.append("protected stages require separate review")
+    return dict(ok=not failed, reason=", ".join(failed), observed=actual)

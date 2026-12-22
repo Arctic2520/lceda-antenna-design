@@ -1,0 +1,11 @@
+{
+  "model":"DEMO",
+  "package":"DEMO-QFN",
+  "source":"U1.1",
+  "terminal":"ANT1.1",
+  "nets":["RF_OUT","OUT"],
+  "positions":["shunt:C1","series:L2","shunt:C3"],
+  "interface":"single-ended",
+  "schematic_revision":"synthetic-fixture-1",
+  "protected":[]
+}

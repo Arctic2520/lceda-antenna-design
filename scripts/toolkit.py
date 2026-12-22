@@ -24,7 +24,7 @@ def inspect_data(path):
     return [analyze(rows, library, 8) for d, rows in docs if d["docType"] == "PCB"]
 
 
-def execute(root, op, file, confirm=False, plane="", lo=2402, hi=2480):
+def execute(root, op, file, confirm=False, plane="", lo=2402, hi=2480, legacy=False):
     root = Path(root).resolve(strict=True)
     p = (root / file).resolve(strict=True)
     if not p.is_relative_to(root) or not p.is_file():
@@ -82,7 +82,7 @@ def execute(root, op, file, confirm=False, plane="", lo=2402, hi=2480):
     script = {"solve": "antenna", "tune": "tune", "place": "select_antenna"}[op]
     extra = {
         "tune": ["--band", str(lo), str(hi), "--plane", plane, "--kind", "measurement"],
-        "place": ["--draw"],
+        "place": ["--draw"] + (["--rank", "legacy"] if legacy else []),
         "solve": [],
     }[op]
     proc = subprocess.run(
@@ -94,7 +94,8 @@ def execute(root, op, file, confirm=False, plane="", lo=2402, hi=2480):
             str(dest),
             *extra,
         ],
-        stdin=subprocess.DEVNULL,capture_output=True,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
         timeout=7200,
     )
     answer = (

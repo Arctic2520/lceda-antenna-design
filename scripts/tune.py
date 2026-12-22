@@ -197,9 +197,20 @@ def run(
         raise ValueError(
             "Supply the measurement plane, positive impedance and negative S11 goal"
         )
+    if not 0 <= tol < 1 or (
+        absolute is not None
+        and (len(absolute) != 3 or any(not math.isfinite(a) or a < 0 for a in absolute))
+    ):
+        raise ValueError("Invalid tolerance")
     ref, rows = window(src, lo, hi)
     fs = [f for f, z in rows]
-    paths = read(board)["rf_paths"] if board else []
+    document = read(board) if board else {}
+    if (
+        "interface_check" in document
+        and document["interface_check"].get("ok") is not True
+    ):
+        raise ValueError("Blocked by interface profile")
+    paths = document["rf_paths"] if board else []
     slots = []
     if board:
         selected = [p for p in paths if p["source"] + "." + p["pin"] == confirm_load]
@@ -268,6 +279,8 @@ def run(
 
     for row in stats.values():
         row["mismatch_loss_db"] = loss(row["worst_db"])
+    if any(row["mismatch_loss_db"] is None for row in stats.values()):
+        raise ValueError("Mismatch loss requires passive in-band data below 0 dB")
     gain = stats[kind]["mismatch_loss_db"] - stats["tolerance"]["mismatch_loss_db"]
     keep = stats[kind]["passes"] and gain < 0.2
     decision = (
@@ -330,7 +343,7 @@ def run(
         rf_paths=paths,
     )
     body = "".join(
-        f"<tr><td>{k}</td><td>{v['worst_db']:.2f}</td><td>{v['minimum_mhz']:.3f}{'*' if v['band_edge'] else ''}</td><td>{v['span_mhz']:.3f}</td><td>{'Pass' if v['passes'] else 'Miss'}</td></tr>"
+        f"<tr><td>{k}</td><td>{v['worst_db']:.2f}</td><td>{v['mismatch_loss_db']:.3f}</td><td>{v['minimum_mhz']:.3f}{'*' if v['band_edge'] else ''}</td><td>{v['span_mhz']:.3f}</td><td>{'Pass' if v['passes'] else 'Miss'}</td></tr>"
         for k, v in stats.items()
     )
     note = (
@@ -338,15 +351,20 @@ def run(
         if simulation
         else ""
     )
+    advice = (
+        "Keep the existing direct connection. Test any optional candidate separately."
+        if not winner or keep
+        else "Test the proposed network at the stated plane."
+    )
     page = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Antenna tuning report</title>
 <style>body{{max-width:890px;margin:auto;padding:4%;font:16px/1.55 system-ui;color:#16334c}}h1,h2{{line-height:1.2}}section{{padding:16px;background:#eef7f5;border-left:5px solid #008064}}table,svg{{width:100%}}td,th{{border-bottom:1px solid #cad8da;text-align:left;padding:6px}}svg{{font:14px system-ui}}small{{overflow-wrap:anywhere}}@media print{{body{{font-size:12px}}svg{{max-height:235px}}}}</style>
 <h1>Antenna tuning report</h1><p>{lo:g}–{hi:g} MHz · {z0:g} Ω · {target:g} dB goal · {len(fs)} evaluation points<br>Reference plane · {escape(plane)}</p>
 <section><strong>{decision}</strong><br>Mismatch loss {stats[kind]["mismatch_loss_db"]:.3f} to {stats["tolerance"]["mismatch_loss_db"]:.3f} dB · saving {gain:.3f} dB<br>Full sweep dip {frequency:.2f} MHz ({offset:+.2f} MHz from center). {trim}<br>{("Continuous ideal search " + str(round(nominal["score_db"], 3)) + " dB. ") if nominal else ""}<strong>{network}</strong> {escape(" · ".join(k + " " + v for k, v in changes.items()))}<br>Source to load · ideal parts {tol_label} · predicted worst-case improvement {delta:.2f} dB</section>
 <h2>Reflection coefficient · dB vs MHz</h2>{chart(fs, columns, target)}
-<table><tr><th>Trace</th><th>Worst dB</th><th>Minimum at MHz</th><th>Span MHz</th><th>Goal</th></tr>{body}</table>
+<table><tr><th>Trace</th><th>Worst dB</th><th>Mismatch loss dB</th><th>Minimum at MHz</th><th>Span MHz</th><th>Goal</th></tr>{body}</table>
 <p>{note} * Minimum at a band edge. Span covers contiguous passing samples around the minimum. Metrics use each sweep's own samples plus interpolated edges. Overlays interpolate complex S11 on the baseline grid.</p>
 {summary(paths) if board else ""}
-<h2>Bench check</h2><p>Apply the proposed network at the stated plane. Retain the radio reference circuit. Check DC continuity, component parasitics and layout. Repeat the calibrated sweep with the same fixture and enclosure. Predictions include nominal values and tolerance corners.</p>
+<h2>Bench check</h2><p>{advice} Retain the radio reference circuit. Check DC continuity, component parasitics and layout. Repeat the calibrated sweep with the same fixture and enclosure. Predictions include nominal values and tolerance corners.</p>
 <small>{"<br>".join(escape(k + " · " + v["file"] + " · " + str(v["reference_ohm"]) + " Ω · SHA256 " + v["sha256"]) for k, v in inputs.items())}</small></html>"""
     out.mkdir(parents=True)
     save(out / "tuning.json", result)
@@ -381,8 +399,16 @@ if __name__ == "__main__":
     ap.add_argument("--target", type=float, default=-10)
     for name in ("simulation", "retest", "board"):
         ap.add_argument("--" + name, type=Path)
-    ap.add_argument(
-        "--absolute", nargs=3, type=float, metavar=("C1_pF", "C10_pF", "L3_nH")
+    tolerance = ap.add_mutually_exclusive_group()
+    tolerance.add_argument(
+        "--absolute",
+        nargs=3,
+        type=float,
+        default=[0.05, 0.1, 0.1],
+        metavar=("C1_pF", "C10_pF", "L3_nH"),
+    )
+    tolerance.add_argument(
+        "--relative-only", dest="absolute", action="store_const", const=None
     )
     ap.add_argument("--reference", choices=["continuous"])
     args = vars(ap.parse_args())

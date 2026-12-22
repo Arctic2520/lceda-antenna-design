@@ -249,12 +249,13 @@ def analyze(rows, lib, depth, feed=None):
                 or a.get("Value")
                 or ""
             )
-            parts.append(dict(ref=ref, model=model, pins=nets[i]))
+            parts.append(dict(ref=ref, model=model, package=title, pins=nets[i]))
             if RADIO.search(str((model, title))):
                 modules.append(
                     dict(
                         ref=ref,
                         model=model,
+                        package=title,
                         x_mm=round((x - left) * UNIT, 3),
                         y_mm=round((top - y) * UNIT, 3),
                         pins=nets[i],
@@ -346,12 +347,12 @@ def render(data):
     )
     return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PCB edge review</title>
 <style>body{{background:#f2f6fa;color:#163240;font:16px/1.5 system-ui;margin:3vw}}main{{display:grid;grid-template-columns:3fr 2fr;gap:24px}}svg{{width:100%;max-height:72vh;background:#102b38}}button{{display:block;width:100%;padding:8px;text-align:left;background:white;border:0;border-bottom:1px solid #ccd5dd;overflow-wrap:anywhere}}button:hover,button.active{{background:#ffd7cd}}g{{opacity:.28}}g.hit{{opacity:1}}g.active>*{{stroke:#ff412e;stroke-width:.45;fill:#ff674c;fill-opacity:.6}}#list{{max-height:60vh;overflow:auto}}select{{padding:8px}}@media(max-width:720px){{main{{display:block}}}}</style>
-<h1>PCB edge review · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · {depth} mm inspection strip</p><main><div><svg viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>Teal tracks · amber vias and pads · blue component bounds · pink restricted areas</p></div><div><select id="edge">{opts}</select> <select id="layers"><option value="all">All layers</option><option value="1">Top</option><option value="2">Bottom</option></select> <b id="count"></b><p>Select a row to highlight the object.</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}
+<h1>PCB edge review · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · {depth} mm inspection strip</p><main><div><svg viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>Teal tracks · amber vias and pads · blue component bounds · pink restricted areas</p></div><div><select id="edge">{opts}</select> <select id="layers"><option value="all">All layers</option><option value="1">Top</option><option value="2">Bottom</option></select> <b id="count"></b><p>Select a row to highlight the object.</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}<p>{escape(str(data.get("interface_check", "")))}</p>
 <p>Screening only. Component envelopes, pour boundaries and curved outlines are approximate. Unresolved items: {data["unresolved"]}. No clearance certification or PCB edits.</p>
 <script>const $=id=>document.getElementById(id),w={w},h={h},d={depth};function update(){{let e=$('edge').value,n=0;let box={{top:[0,0,w,d],bottom:[0,h-d,w,d],left:[0,0,d,h],right:[w-d,0,d,h]}}[e];['x','y','width','height'].forEach((k,i)=>$('strip').setAttribute(k,box[i]));document.querySelectorAll('.active').forEach(x=>x.classList.remove('active'));document.querySelectorAll('button').forEach(b=>{{let p=$(b.dataset.id),ok=p.dataset.edges.split(' ').includes(e)&&(['all',b.dataset.layer].includes($('layers').value)||!['1','2'].includes(b.dataset.layer));p.classList.toggle('hit',ok);b.style.display=ok?'block':'none';if(ok)n++;b.onclick=()=>{{document.querySelectorAll('.active').forEach(x=>x.classList.remove('active'));b.classList.add('active');p.classList.add('active')}}}});$('count').textContent=n+' overlapping objects'}}$('layers').onchange=$('edge').onchange=update;update()</script>"""
 
 
-def audit(source, out, depth=8, feed=None):
+def audit(source, out, depth=8, feed=None, profile=None):
     if not 0 < depth < 1000:
         raise ValueError("Invalid depth")
     if source.suffix.lower() == ".eprj3" and out.resolve().is_relative_to(
@@ -373,6 +374,13 @@ def audit(source, out, depth=8, feed=None):
     out.mkdir(parents=True)
     for idx, r in enumerate(pcbs, 1):
         data = analyze(r, lib, depth, feed)
+        if profile:
+            from rf_path import validate
+
+            data["interface_check"] = validate(data["rf_paths"], profile)
+            if not data["interface_check"]["ok"]:
+                for candidate in data["rf_paths"]:
+                    candidate["status"] = "blocked"
         data["title"] = next((v.get("title") for k, i, v in r if k == "META"), str(idx))
         save(out / f"board{idx}.json", data)
         (out / f"board{idx}.html").write_text(render(data), encoding="utf8")
@@ -392,12 +400,26 @@ if __name__ == "__main__":
     ap.add_argument("output", type=Path)
     ap.add_argument("--depth", type=float, default=8)
     ap.add_argument("--feed", help="Schematic-verified component.pin, e.g. U1.2")
+    ap.add_argument("--profile", type=Path, help="Reviewed schematic and package JSON")
     args = ap.parse_args()
     from outcome import outcome
 
     with outcome(args.output):
         try:
-            audit(args.source, args.output, args.depth, args.feed)
+            from antenna import read
+
+            profile = read(args.profile) if args.profile else None
+            if args.profile and not profile:
+                raise ValueError("Empty interface profile")
+            if profile and args.feed:
+                raise ValueError("Use the profile source, not a second pin override")
+            audit(
+                args.source,
+                args.output,
+                args.depth,
+                profile["source"] if profile else args.feed,
+                profile,
+            )
         except (
             ValueError,
             KeyError,

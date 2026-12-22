@@ -201,10 +201,12 @@ def search(config, root, solve=evaluate):
                 | {"air_wavelengths": round(p.get("air_wavelengths", 0.45) + 0.1, 6)},
             )
             worst = max(a["score"] for a in [best, check, boundary])
-            additional = {}
-            if p.get("verify_pml"):
-                from metrics import convergence
+            from metrics import convergence, loss
 
+            additional = dict(
+                stability=convergence([a["result"] for a in (best, check, boundary)])
+            )
+            if p.get("verify_pml"):
                 if p.get("boundary", "MUR") != "MUR":
                     raise ValueError("PML cross-check requires MUR baseline")
                 extra = measure(
@@ -228,6 +230,7 @@ def search(config, root, solve=evaluate):
                 boundary=boundary["case"],
                 worst_db=worst,
                 passed=worst <= limit,
+                mismatch_loss_db=loss(worst),
                 **additional,
             )
             checks.append(verification)

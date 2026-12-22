@@ -230,7 +230,10 @@ def run(config, root, plan_only=False):
         )
         row = [path.name, *ch.values()]
         if rf:
+            from metrics import loss
+
             row += [r[k] for k in ("min_mhz", "min_db", "target_db", "score")]
+            row.append(loss(r["score"]))
         else:
             row += [
                 r["history"][-1]["uH"],
@@ -240,7 +243,7 @@ def run(config, root, plan_only=False):
             ]
         rows.append(row)
     header = ["case", *scan] + (
-        ["dip_MHz", "dip_dB", "target_dB", "worst_band_dB"]
+        ["dip_MHz", "dip_dB", "target_dB", "worst_band_dB", "mismatch_loss_dB"]
         if rf
         else [
             "L_uH",
@@ -279,6 +282,8 @@ def run(config, root, plan_only=False):
         if rf
         else "按各寄生电容假设下最大频差排序，单位 MHz。电容是假设值，FastHenry 只提取导体阻抗。未计邻近金属、芯片动态负载和手机耦合，不能据此推断读距或取电功率。"
     )
+    if p.get("copper_model") == "sheet":
+        msg = msg.replace("理想导体", "有限电导率薄片")
     report = [
         f"# {title}\n",
         match_verdict(p, best[2]["score"]) + "\n" if rf else "",

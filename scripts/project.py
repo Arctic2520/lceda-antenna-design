@@ -28,7 +28,16 @@ def verify_run(root, config):
 
     with tempfile.TemporaryDirectory() as temp:
         replayed = search(config, Path(temp) / "run", replay)
-    if replayed != read(root / "optimization.json"):
+    archived = read(root / "optimization.json")
+    # Older three-run summaries predate the derived numerical diagnostics.
+    comparison = replayed.copy()
+    if (
+        not config.get("verify_pml")
+        and not {"stability", "mismatch_loss_db"} & archived.keys()
+    ):
+        comparison.pop("stability")
+        comparison.pop("mismatch_loss_db")
+    if comparison != archived:
         raise ValueError("原始扫频与复核结论不一致。")
     case, _, g, _ = verified_case(root)
     if case.name != replayed["fine"]:

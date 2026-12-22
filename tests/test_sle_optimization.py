@@ -82,7 +82,12 @@ class SleOptimization(unittest.TestCase):
         ):
             out = search(self.config, Path(d) / "run", replay)
         self.assertTrue(out["passed"])
-        for k in out:
+        # Archived replay supplies only in-band scores, without a full sweep minimum.
+        from metrics import loss
+        self.assertEqual(set(out), set(self.out) | {"stability", "mismatch_loss_db"})
+        self.assertFalse(out["stability"]["converged"])
+        self.assertAlmostEqual(out["mismatch_loss_db"], loss(self.out["worst_db"]))
+        for k in self.out:
             if k == "worst_db":
                 self.assertAlmostEqual(out[k], self.out[k])
             else:

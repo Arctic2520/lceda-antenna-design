@@ -1,0 +1,13 @@
+{
+  "M01":["review","path"],
+  "M02":["stop","ambiguous"],
+  "M03":["stop","clearance"],
+  "M04a":["select","simulation"],
+  "M04b":["select","simulation"],
+  "M05":["direct","goal_met"],
+  "M06":["direct","goal_missed"],
+  "M07a":["stop","band"],
+  "M07b":["ask","plane"],
+  "M09":["stop","injection"],
+  "M10":["insufficient","power"]
+}

@@ -113,6 +113,39 @@ class Validation(unittest.TestCase):
         self.assertTrue(answer["optional_candidate"])
         self.assertLess(answer["mismatch_saving_db"], 0.2)
 
+    def test_reviewed_profile(self):
+        from rf_path import trace, validate
+
+        expected = json.loads((ROOT / "assets/interface-example.json").read_text())
+        parts = [
+            dict(
+                ref=ref,
+                model="DEMO",
+                package="DEMO-QFN",
+                pins={str(i): net for i, net in enumerate(nets, 1)},
+            )
+            for ref, nets in {
+                "U1": ["RF_OUT"],
+                "C1": ["RF_OUT", "GND"],
+                "L2": ["RF_OUT", "OUT"],
+                "C3": ["OUT", "GND"],
+                "ANT1": ["OUT"],
+            }.items()
+        ]
+        paths = trace(parts, expected["source"])
+        self.assertTrue(validate(paths, expected)["ok"])
+        for key, bad in [
+            ("package", "BGA"),
+            ("source", "U1.2"),
+            ("protected", ["L2"]),
+            ("terminal", "J2.1"),
+            ("schematic_revision", ""),
+            ("positions", []),
+        ]:
+            self.assertFalse(validate(paths, expected | {key: bad})["ok"])
+        self.assertFalse(validate(paths * 2, expected)["ok"])
+        self.assertFalse(validate([], expected)["ok"])
+
     def test_status(self):
         out = self.root / "case"
         with self.assertRaises(SystemExit):
