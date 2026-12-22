@@ -77,6 +77,10 @@ def report(out, inspection, plan, opt=None, changes=None):
             "",
             f"共执行 {opt['solves']} 次全波计算。选中铜形在启用的仿真设置下的带内最差 S11 为 {opt['worst_db']:.2f} dB，门限为 {opt['limit_db']:g} dB。",
         ]
+    if opt and "stability" in opt:
+        lines.append(
+            f"失配损耗（dB）{opt.get('mismatch_loss_db')}。数值稳定性 {opt['stability']}。"
+        )
     if changes:
         lines += [
             "",
@@ -89,7 +93,17 @@ def report(out, inspection, plan, opt=None, changes=None):
     (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf8")
 
 
-def run(project, out, config, *, replace=False, edge=None, plan_only=False, reuse=None):
+def run(
+    project,
+    out,
+    config,
+    *,
+    replace=False,
+    edge=None,
+    plan_only=False,
+    reuse=None,
+    legacy=False,
+):
     source = project.resolve(strict=True)
     base = source.parent
     out = out.resolve()
@@ -129,8 +143,11 @@ def run(project, out, config, *, replace=False, edge=None, plan_only=False, reus
     save(out / "verification.json", opt)
     report(out, info, plan, opt)
     if not opt["passed"]:
-        print("三次直连复核未全部达标，未绘制副本。")
+        print("直连复核未全部达标，未绘制副本。")
         return 3
+    if not legacy and not opt.get("stability", {}).get("converged"):
+        print("复核结果不稳定，未绘制副本。")
+        return 4
     changes = apply(board, plan, g, out, before)
     from project_view import render
 
@@ -150,6 +167,11 @@ def main():
         default=Path(__file__).resolve().parents[1] / "assets/project_sle.json",
     )
     ap.add_argument("--edge", choices=EDGES)
+    ap.add_argument(
+        "--legacy-replay",
+        action="store_true",
+        help="Reproduce the historical band-only placement gate",
+    )
     ap.add_argument("--replace-known", action="store_true")
     group = ap.add_mutually_exclusive_group()
     group.add_argument("--plan-only", action="store_true")
@@ -178,6 +200,7 @@ def main():
                     edge=args.edge,
                     plan_only=args.plan_only,
                     reuse=args.reuse,
+                    legacy=args.legacy_replay,
                 )
             )
         except (

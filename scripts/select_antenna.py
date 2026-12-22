@@ -208,6 +208,7 @@ def compare(source, configs, out, reuse=None, draw=False, mode="robust"):
             out / "placement",
             next(c for c, p in models if c["type"] == kind),
             reuse=roots[kind],
+            legacy=mode == "legacy",
         )
         if status:
             return status

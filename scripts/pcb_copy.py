@@ -220,9 +220,7 @@ def confirm_geometry(board, plan, g, added):
 
 
 def apply(board, plan, g, out, before):
-    if not board.format_version and any(
-        v[1].get("docType") for v in board.raw.values() if v[0]["type"] == "DOCHEAD"
-    ):
+    if board.format_version != "4.1.128":
         raise ValueError("Missing PCB format version")
     origin = board.project.parent
     if out.resolve().is_relative_to(origin) or snapshot(origin) != before:

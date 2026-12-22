@@ -83,9 +83,11 @@ class Board:
         for key, (meta, r, _) in self.raw.items():
             k = meta["type"]
             if k == "DOCHEAD":
-                self.format_version=r.get("editVersion")
-                if self.format_version is not None and self.format_version!="4.1.128":
-                    raise ValueError("Unverified EDA format. Export using the supported version.")
+                self.format_version = r.get("editVersion")
+                if self.format_version != "4.1.128":
+                    raise ValueError(
+                        "Unverified EDA format. Export using the supported version."
+                    )
                 headers.append(r.get("uuid"))
             if (
                 k == "LAYER"

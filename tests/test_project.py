@@ -43,7 +43,7 @@ class Projects(unittest.TestCase):
         x1, y1 = local(4.5, y)
         x2, y2 = local(18.5, y)
         self.rows = []
-        self.append("DOCHEAD", {"uuid": "board"})
+        self.append("DOCHEAD", {"uuid": "board", "editVersion": "4.1.128"})
         self.append("POLY", dict(layerId=11, path=rect([0, 0, w, h])))
         self.append(
             "FILL",
@@ -179,6 +179,30 @@ class Projects(unittest.TestCase):
                 apply(b, plan, geometry(p), self.out, before)
         self.assertFalse((self.out / "project").exists())
         self.assertEqual(before, snapshot(self.src))
+
+    def test_format_fingerprint(self):
+        raw = self.pcb.read_bytes()
+        for other in [b"9.9.999", b""]:
+            self.pcb.write_bytes(raw.replace(b"4.1.128", other))
+            with self.assertRaisesRegex(ValueError, "Unverified"):
+                Board(self.project)
+
+    def test_unstable(self):
+        opt = dict(
+            passed=True,
+            solves=3,
+            worst_db=-15,
+            limit_db=-10,
+            stability={"converged": False},
+        )
+        with (
+            mock("project.verify_run", return_value=(opt, {})),
+            mock("project.apply") as writer,
+        ):
+            self.assertEqual(
+                run(self.project, self.out, self.config, reuse=self.src), 4
+            )
+            writer.assert_not_called()
 
     def test_gate_unmatched(self):
         with (
