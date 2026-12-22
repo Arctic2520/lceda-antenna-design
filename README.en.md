@@ -7,13 +7,13 @@ Trace an RF path on a populated board, compare antenna designs with openEMS, dra
 
 ## From a VNA sweep to a matching decision
 
-V1.5 reads complex S11 from a vector network analyzer. Try the [two public measurements](examples/v1.5/) with Python 3.13. This example needs no solver or EDA installation.
+V1.6 reads complex S11 from a vector network analyzer. Try the [two public measurements](examples/v1.5/) with Python 3.13. This example needs no solver or EDA installation.
 
 ```powershell
 python scripts/tune.py examples/v1.5/79AF-01-2.4ghz.s1p runs/bench --kind measurement --band 2402 2480 --plane "Published 79AF-01 input"
 ```
 
-Open `runs/bench/report.html`. The original antenna already meets the −10 dB goal. Its worst measured S11 is **−12.98 dB**. A 4.7 pF series capacitor followed by a 9.1 nH shunt inductor predicts **−14.78 dB** at the least favorable sampled tolerance corner. The report separates measurements, predictions and any follow-up sweep.
+Open `runs/bench/report.html`. The original antenna already meets the −10 dB goal. Its worst measured S11 is **−12.98 dB**. A 4.7 pF series capacitor followed by a 9.1 nH shunt inductor predicts **−14.93 dB** at the least favorable sampled tolerance corner. The saving in mismatch loss is only 0.083 dB. Keep the direct connection and reserve the footprints. The report separates measurements, predictions and any follow-up sweep.
 
 The [bench guide](references/tuning.md) covers calibration planes, reference impedance, simulation overlays, retests and part assignments for existing L, pi and T networks.
 
@@ -29,7 +29,7 @@ Three antennas shared the same 23 × 45 mm routed test board, 8 mm of edge clear
 | Meandered monopole | −8.33 | −8.44 | −7.96 | −7.96 dB |
 | Inverted F | −4.98 | −5.05 | −5.14 | −4.98 dB |
 
-Each cell shows the least favorable in-band S11 in dB before component matching. The search and verification runs produced [1,520 samples](examples/v1.4/ports.csv) across [16 simulations](examples/v1.4/runs.json). The worst simulated S11 of −16.56 dB leaves 6.56 dB of headroom and corresponds to about 0.097 dB of mismatch loss. The three checks differ by 1.83 dB, so [mesh and boundary convergence](ROADMAP.md) still needs review. Radiation efficiency requires separate verification.
+Each cell shows the least favorable in-band S11 in dB before component matching. The search and verification runs produced [1,520 samples](examples/v1.4/ports.csv) across [16 simulations](examples/v1.4/runs.json). The worst simulated S11 of −16.56 dB leaves 6.56 dB of headroom and corresponds to about 0.097 dB of mismatch loss. The three checks differ by 1.83 dB, so [mesh and boundary convergence](ROADMAP.md) still needs review. The default ranking compares the smaller of the two frequency margins and then simulated total efficiency. The historical demo uses `--rank legacy` to reproduce the layout. Default placement stops when the dip shift reaches 0.5% or the S11 spread reaches 1 dB. See the [PML and sheet results](examples/v1.6/solver-check/report.md), [TI reference models](examples/v1.6/golden/report.md) and [U.FL board procedure](references/measurement.md).
 
 The winning layout passed JLCEDA design rule checks. [Readback](examples/v1.4/readback.json) and the [project diff](examples/v1.4/diff.json) confirmed that all 155 original records were preserved.
 
@@ -57,7 +57,7 @@ $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
 & $py scripts/doctor.py --profile eda
 & $py scripts/demo_project.py runs/source
 $src = 'runs/source/project/Antenna.eprj3'
-& $py scripts/select_antenna.py $src runs/compared --draw
+& $py scripts/select_antenna.py $src runs/compared --rank legacy --draw
 ```
 
 Open `runs/compared/design.html` for a printable design review with the ranking, copper changes after placement and an optional matching study. Use `runs/compared/curves.html` to compare the traces and `report.md` to see the ranking. Edit a copy of the [candidate settings](assets/nearlink_candidates.json) and pass it with `--candidates` to include a straight monopole or an inverted L.

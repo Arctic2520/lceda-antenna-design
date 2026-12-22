@@ -51,3 +51,27 @@ make -f Makefile.mingw -j6 CC=gcc 'CFLAGS=-O2 -DOTHER -DNO_GETHOSTNAME -std=gnu8
 & $py -m pip install --no-index --find-links "$env:OPENEMS_INSTALL_PATH/python" openEMS
 ```
 - CLI 可通过 LCEDA_CLI 指定。完整绘图验证使用 HALF_OFFLINE。ONLINE 仅验证过打开本地空白项目并核对路径与项目 ID，尚未验证完整保存回读。脚本不主动切换模式，仅操作自建本地工程。检查客户端 --help 和 doc api、doc format 后再适配不同版本。4.1.128 原生保存可能省略 PREFERENCE.preferenceConfig 和 PRIMITIVE.display，脚本仅在自建工程关闭后补齐缺失字段并校验。保持记录流末尾无多余换行，否则该版本重开可能漏读最后一个图元。不得对用户的现有工程批量改写。打开项目后等待目标 PCB 出现在工程树，操作前等待文档 ready，避免复用其他窗口。
+
+## Portable entry points
+
+Set ANTENNA_SKILL_HOME to the directory containing SKILL.md and ANTENNA_PY to an absolute interpreter path. By default the tools use the package containing the script and the running Python interpreter. Run doctor.py with that interpreter. Use --profile rf, nfc or eda. Set LCEDA_CLI if the desktop executable cannot be discovered.
+
+Main workflows record status.json in a newly created output directory. Fields are status, exit_code, message and evidence. Check stderr for diagnostics if validation fails before directory creation. Never reuse an output tree.
+
+| Code | Meaning |
+|---|---|
+| 0 | Operation completed. Check the design metrics separately. |
+| 2 | Invalid arguments, missing input or failed preflight. Inspect the message. |
+| 3 | No direct candidate passes the band gate. |
+| 4 | The feed or numerical stability needs review before placement. |
+| Other nonzero | Inspect the tool error and any partial results. |
+
+Status values are ok, missing_input, conflict and tool_error. An existing directory is never updated just to record a failure.
+
+## Local MCP service
+
+Install the optional Python package `mcp` in the server environment. Start `python mcp/server.py` using a stdio client with ANTENNA_WORKSPACE set to an existing dedicated directory containing only authorized inputs. Use relative paths inside that directory. Keep the source project in a subdirectory. Configure ANTENNA_PY if the solver uses a separate environment.
+
+- inspect and trace read a project. screen checks a JSON geometry. sweep checks S1P coverage.
+- solve, place and tune require explicit confirmation via `confirm=true` and create a fresh results directory. Only call them after authorization. For tune, supply the measurement plane and band in MHz. Use a new workspace for the next write.
+- Run locally with trusted clients. A confirmation flag does not authenticate callers. Preserve the audit files outside the working directory.

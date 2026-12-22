@@ -27,3 +27,11 @@ For an isolated antenna measured **after removing or de-embedding the existing n
 The standalone search compares direct, single-part and both L orientations. Board mode also evaluates three-site pi and T networks. It enumerates the full part grid for one or two parts and every third library entry for three parts. The score is the highest in-band S11 across nominal values and all tolerance corners. A tie favors fewer parts. The predictions use ideal lumped elements. Retest the assembled solution before accepting it.
 
 The output directory contains a printable `report.html`, source fingerprints and metrics in `tuning.json`, and aligned traces in `curves.csv`. Keep board exports and private sweeps local.
+
+## Matching benefit and component tolerances
+
+The CLI defaults to `--absolute 0.05 0.1 0.1`. The first two limits apply to capacitors up to 1 pF and above 1 through 10 pF respectively. The third applies to inductors below 3 nH. Other values use --tol. Use --relative-only for the earlier uniform percentage model. Compare the worst mismatch loss before and after matching. If the baseline passes and the predicted saving is below 0.2 dB, reserve the footprints and keep the direct connection.
+
+Use `--reference continuous` with SciPy installed to search ideal L and pi networks over continuous values. This numerical reference has no guarantee of global optimality. The sweep minimum and its offset are separate from the in-band minimum. Check the operating mode and repeat the simulation before trimming copper.
+
+Run product.py with --profile pointing to a JSON file reviewed against the schematic. See assets/interface-example.json for a synthetic example. The source, terminal, model, package, ordered nets and ordered positions must agree. Use an explicit single-ended interface and a schematic revision. A protected stage blocks the assignment. A profile checks the supplied facts and does not parse an electrical schematic.

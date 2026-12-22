@@ -1,10 +1,21 @@
-# 嘉立创 PCB 天线设计与仿真 · V1.5.0
+# 嘉立创 PCB 天线设计与仿真 · V1.6.0
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 
 [功能与版本计划](ROADMAP.md)　·　[已有工程使用说明](references/project.md)　·　[验收记录](ACCEPTANCE.md)
 
-## V1.5 实测调谐与设计报告
+## V1.6 数值复核与样板
+
+| 项目 | 复现方法与判据 | 当前结果 |
+|---|---|---|
+| 边界与铜损 | [三种结构、两种边界及导电薄片](examples/v1.6/solver-check/report.md) | 蛇形倒 F 加密网格切换边界后相差 1.81 dB，超过 1 dB |
+| 选型保护 | 在下文测试板命令中省略 `--rank legacy` | 历史三次谷点偏移 0.217%，最差值相差 1.83 dB。默认停止落图，返回 4。保留历史选项可复现原副本 |
+| 公开参考设计 | [独立建模与曲线对照](examples/v1.6/golden/report.md)，谷点偏差目标 2% 以内 | AN043 约 −1.26%，DN007 约 +12.29%。后者需重建过渡和参考地 |
+| 射频接口 | 用 `product.py --profile` 对照[接口示例](assets/interface-example.json)，运行 test_v16.py | 合成单端路径通过，错误封装、引脚和保护区段阻止位号分配。真实产品板尚需原理图确认 |
+| 测试板 | 按[装配与测量说明](references/measurement.md)生成三种结构和一块负载板 | 四板均完成工程回读和 DRC，等待制板与测量 |
+| 工具集成 | [环境检查和 MCP](references/runtime.md)、[独立任务回放](eval/README.md) | 通过标准客户端列出 7 个工具并运行调谐。离线用例与模型调用分开记录 |
+
+## 实测调谐与设计报告
 
 运行以下三个案例，使用 Python 3.13，并为每次运行选择新目录。
 
@@ -14,7 +25,7 @@ python scripts/tune.py examples/v1.5/Dart-01-2.4ghz.s1p runs/b --kind measuremen
 python -m unittest discover -s tests -p test_v15.py -v
 ```
 
-1. 79AF 实测最差 −12.98 dB。串联 4.7 pF 后并联 9.1 nH，±5% 容差角点预测最差 −14.78 dB。
+1. 79AF 实测最差 −12.98 dB。备选网络先串联 4.7 pF，再并联 9.1 nH。默认容差下预测最差 −14.93 dB，失配损耗仅减少 0.083 dB，建议保持直连。
 2. Dart 实测最差 −4.50 dB。候选未改善全带结果，保留直连并报告未达标。
 3. 合成网络测试验证 π、T、L 型识别、未知引脚、歧义分支、校准阻抗换算与缺失频段拦截。详见[验证用例](tests/test_v15.py)。
 
@@ -24,7 +35,7 @@ python -m unittest discover -s tests -p test_v15.py -v
 
 用 `python scripts/product.py device.epro2 runs/edges --depth 8` 检查距板边 8 mm 的区域。也可传入旧版 `.epro` 或本地 `.eprj3`。打开每块板的 `boardN.html`，切换板边和铜层，点击列表定位占用空间的图元。两个真实工程均识别到 BMH63。板边预览按几何包围盒筛查，异形边界与器件外形需复核。两个工程都没有确认外接馈点，保留原板。
 
-在下文的 `demo_project.py` 生成测试板后，运行 `& $py scripts/select_antenna.py $src runs/selection --draw`。程序在同一块板上比较三种结构，用常规网格、加密网格和扩大空气域三次仿真中最差的频带内 S11 排名。蛇形倒 F 为 −16.56 dB，蛇形单极子为 −7.96 dB，倒 F 为 −4.98 dB。仅蛇形倒 F 通过 −10 dB 门限，工程副本通过 DRC，原有 155 条记录全部保留。[查看仿真与回读数据](examples/v1.4/)
+在下文的 `demo_project.py` 生成测试板后，运行 `& $py scripts/select_antenna.py $src runs/selection --rank legacy --draw`。程序在同一块板上比较三种结构，用常规网格、加密网格和扩大空气域三次仿真中最差的频带内 S11 排名。蛇形倒 F 为 −16.56 dB，蛇形单极子为 −7.96 dB，倒 F 为 −4.98 dB。仅蛇形倒 F 通过 −10 dB 门限，工程副本通过 DRC，原有 155 条记录全部保留。[查看仿真与回读数据](examples/v1.4/)
 
 ## 板上已经有走线，天线还能放在哪里？
 

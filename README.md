@@ -3,9 +3,17 @@
 [![自动测试](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
 [中文使用手册](README.zh-CN.md) · [目标验收表](ACCEPTANCE.md) · [版本计划](ROADMAP.md) · [English](README.en.md)
 
-作者 [Arctic2520](https://github.com/Arctic2520) · V1.5.0 · #嘉立创EDA AI生态热身赛
+作者 [Arctic2520](https://github.com/Arctic2520) · V1.6.0 · #嘉立创EDA AI生态热身赛
 
 在一块已经布好走线的 PCB 上，哪条板边能放天线？哪种结构能在整个工作频段内达标？这套 Codex Skill 可以读取嘉立创 EDA 专业版工程，标出板边冲突，调用 openEMS 比较候选天线，并在满足绘制条件的工程副本中落图。打样后，你还可以导入矢量网络分析仪的测量文件，比较直连和匹配方案。
+
+## V1.6 如何判断结果能否用于改板？
+
+- **查原工程。** 沿焊盘网络核对芯片引脚、串并联位号和天线端。用原理图确认的[接口表](assets/interface-example.json)能拦截封装、网络或保护区段不一致的候选。
+- **查仿真。** 先看各次直连结果是否达标，再按双向频偏余量的较小值和总效率排序。网格或边界变化使结果不稳定时，保留报告并停止自动落图。查看[边界与导体复核](examples/v1.6/solver-check/report.md)和[两款 TI 参考天线对照](examples/v1.6/golden/report.md)。
+- **查副本与实板。** 对照原记录、回读和 DRC 后再生产。可生成三款 U.FL 天线测试板和一款负载板，按[测量规程](references/measurement.md)导入两次扫频，查看失配损耗和调谐建议。
+
+[版本记录](CHANGELOG.md) · [命令行与 MCP](references/runtime.md) · [离线任务回放](eval/README.md)
 
 ## 23 mm 宽的星闪测试板选哪种天线？
 
@@ -19,7 +27,7 @@
 | 蛇形单极子 | −8.33 dB | −8.44 dB | −7.96 dB | −7.96 dB |
 | 倒 F | −4.98 dB | −5.05 dB | −5.14 dB | −4.98 dB |
 
-三次直连仿真中，蛇形倒 F 的最差 S11 为 −16.56 dB，比 −10 dB 门槛低 6.56 dB，对应约 0.097 dB 的失配损耗。三次结果相差 1.83 dB，仍需[复核网格和边界条件](ROADMAP.md)。辐射效率需另行验证。
+三次直连仿真中，蛇形倒 F 的最差 S11 为 −16.56 dB，比 −10 dB 门槛低 6.56 dB，对应约 0.097 dB 的失配损耗。整条曲线向低频和高频平移的保守余量分别为 196.8 和 212.2 MHz。三次结果相差 1.83 dB，超过新版 1 dB 的稳定性要求。该板用于比较结构和验证测量方法。
 
 工程副本通过嘉立创 EDA 设计规则检查（DRC），回读确认原有 155 条记录全部保留。可查看 [16 次仿真记录](examples/v1.4/runs.json)、[端口数据](examples/v1.4/ports.csv)和[工程差异](examples/v1.4/diff.json)。
 
@@ -33,7 +41,7 @@
 python scripts/tune.py examples/v1.5/79AF-01-2.4ghz.s1p runs/a --kind measurement --band 2402 2480 --plane "Published 79AF-01 input"
 ```
 
-打开 `runs/a/report.html`。79AF 天线原始实测全带最差 S11 为 −12.98 dB。程序建议从信号源向负载先串联 4.7 pF 电容，再并联 9.1 nH 电感到地。考虑 ±5% 元件容差后，预测最差值为 −14.78 dB。
+打开 `runs/a/report.html`。79AF 天线原始实测全带最差 S11 为 −12.98 dB。备选网络先串联 4.7 pF 电容，再并联 9.1 nH 电感到地。计入元件容差后，预测最差值为 −14.93 dB。失配损耗只减少 0.083 dB，程序建议**保持直连，预留位号**。
 
 ### 案例二　匹配元件没有带来改善时怎么办？
 
@@ -61,8 +69,10 @@ $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
 & $py scripts/doctor.py --profile eda
 & $py scripts/demo_project.py runs/source
 $src = 'runs/source/project/Antenna.eprj3'
-& $py scripts/select_antenna.py $src runs/compared --draw
+& $py scripts/select_antenna.py $src runs/compared --rank legacy --draw
 ```
+
+上例用 `--rank legacy` 重现原有测试板。新设计省略此参数。默认模式要求谷点频移小于 0.5% 且最差 S11 的差值小于 1 dB，未通过时返回 4，保留选型报告。
 
 打开 `runs/compared/design.html` 查看选型、铜形变化与匹配预测。在 `placement/project` 中打开工程副本，核对新增铜形。符合条件的矩形双层板支持倒 F 和蛇形倒 F 自动绘制。需要隔离馈电的结构会先停在选型阶段。
 
