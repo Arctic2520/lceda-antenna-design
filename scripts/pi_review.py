@@ -14,6 +14,41 @@ def points(data, operation):
     ]
 
 
+def check_bottom_text(data, legend):
+    """The Pro stroke font plots bottom words in descending Gerber X order.
+
+    This check is specific to the six horizontal rows on the 23 mm fixture.
+    A positive mirror flag in the editor would reverse them a second time.
+    """
+    expected = {
+        "P2": 26,
+        "S1": 24,
+        "P1": 16,
+        "J1": 14,
+        "MIFA  23  PI": 65,
+        "0603  V1.7": 89,
+    }
+    vertices = points(data, "[12]")
+    if (
+        len(legend) != len(expected)
+        or {s[-1] for s in legend} != set(expected)
+        or len(vertices) != sum(expected.values())
+    ):
+        raise ValueError("Incomplete bottom legend or unfamiliar stroke font")
+    for layer, x, y, label in legend:
+        row = [(a, b) for a, b in vertices if abs(b - y * 1e5) < 60000]
+        if layer != 4 or len(row) != expected[label]:
+            raise ValueError("Unexpected legend strokes at " + label)
+        xs, ys = zip(*row)
+        if (
+            xs[0] - xs[-1] < 30000
+            or abs((max(xs) + min(xs)) / 2 - x * 1e5) > 1000
+            or not 53000 <= max(ys) - min(ys) <= 57000
+        ):
+            raise ValueError("Reversed or displaced bottom legend at " + label)
+    return len(legend)
+
+
 def check_gerber(archive, g):
     with ZipFile(archive) as z:
         if z.testzip():
@@ -56,8 +91,7 @@ def check_gerber(archive, g):
         xy(x, y) for x in (0, 23) for y in (0, 45)
     }:
         raise ValueError("Outline mismatch")
-    if not points(layers[".GBO"], "1"):
-        raise ValueError("Missing legend")
+    labels = check_bottom_text(layers[".GBO"], g["legend"])
     top = []
     for region in re.findall(r"G36\*(.*?)G37\*", layers[".GTL"], re.S):
         corners = points(region, "[12]")
@@ -93,6 +127,7 @@ def check_gerber(archive, g):
         plated_holes=len(vias),
         bottom_segments=len(edges),
         top_regions=len(top),
+        bottom_labels=labels,
         sha256=sha256(archive.read_bytes()).hexdigest(),
     )
 

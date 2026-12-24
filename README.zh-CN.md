@@ -1,4 +1,4 @@
-# 嘉立创 PCB 天线设计与仿真 · V1.8.0
+# 嘉立创 PCB 天线设计与仿真 · V1.8.1
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 

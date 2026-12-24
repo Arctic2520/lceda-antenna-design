@@ -21,6 +21,26 @@ from batch import freeze, summarize, schedule  # noqa: E402
 
 
 class TestRelease(unittest.TestCase):
+    def test_exported_bottom_legend(self):
+        from pi_review import check_bottom_text
+        import re
+
+        labels = layout()["legend"]
+        layer = (ROOT / "examples/v1.7/pi/legend.gbo").read_text(encoding="ascii")
+        self.assertEqual(check_bottom_text(layer, labels), 6)
+
+        def reflect(m):
+            y = int(m[2]) / 1e5
+            _, x, _, _ = min(labels, key=lambda row: abs(y - row[2]))
+            return f"X{round(x * 2e5) - int(m[1])}Y-{m[2]}"
+
+        reversed_text = re.sub(r"X(\d+)Y-(\d+)", reflect, layer)
+        with self.assertRaisesRegex(ValueError, "Reversed"):
+            check_bottom_text(reversed_text, labels)
+        missing = re.sub(r"G01X.+?D01\*", "", layer, count=1)
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            check_bottom_text(missing, labels)
+
     def setUp(self):
         self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.cfg = read(ROOT / "assets/joint_23mm.json")

@@ -13,7 +13,7 @@ SPDX-FileCopyrightText = "2026 Arctic2520"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = ["assets/ifa.json", "assets/inverted_l.json", "assets/dipole.json", "assets/meander.json", "assets/mifa.json", "assets/monopole.json", "assets/nfc.json", "assets/patch.json", "assets/sle_16mm.json", "assets/sle_23mm.json", "assets/sle_23mm_opt.json", "examples/v1.7/pi/assembly.csv", "examples/v1.7/pi/assembly.svg", "examples/v1.7/pi/geometry.json", "examples/v1.7/pi/bench.json", "examples/v1.7/pi/fabrication.json"]
+path = ["assets/ifa.json", "assets/inverted_l.json", "assets/dipole.json", "assets/meander.json", "assets/mifa.json", "assets/monopole.json", "assets/nfc.json", "assets/patch.json", "assets/sle_16mm.json", "assets/sle_23mm.json", "assets/sle_23mm_opt.json", "examples/v1.7/pi/assembly.csv", "examples/v1.7/pi/assembly.svg", "examples/v1.7/pi/geometry.json", "examples/v1.7/pi/bench.json", "examples/v1.7/pi/fabrication.json", "examples/v1.7/pi/legend.gbo"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Arctic2520"
 SPDX-License-Identifier = "CERN-OHL-P-2.0"

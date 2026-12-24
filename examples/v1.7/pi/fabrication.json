@@ -3,5 +3,6 @@
   "plated_holes": 5,
   "bottom_segments": 8,
   "top_regions": 13,
-  "sha256": "b355fcd7b1d21b6c4bbec908a93ceecd93011ed20eeb540d4e6fec8c8b54854b"
+  "bottom_labels": 6,
+  "sha256": "f79af80ce937795dc0a7d8affb2f4a49edd60cce3783d017ce956926f6c29652"
 }
