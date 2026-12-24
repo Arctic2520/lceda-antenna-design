@@ -103,9 +103,9 @@ def sweep_quality(file: str) -> dict:
 
 
 @server.tool(annotations=READ)
-def pi_sites(file: str) -> dict:
-    """Compare P1, S1 and P2 with nine line assumptions. Requires a copy of the published 23 mm direct J1 simulation. Returns screening data only."""
-    return execute(root, "pi_sites", file)
+def pi_sites(file: str, include_four_port: bool = False) -> dict:
+    """Screen only the bundled 23 mm J1 simulation. Optional four-port controls replay separate public solver traces. No hardware assignment or new solve."""
+    return execute(root, "pi_compare" if include_four_port else "pi_sites", file)
 
 
 @server.tool(annotations=WRITE)

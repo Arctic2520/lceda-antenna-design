@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 403" role="img" aria-labelledby="title desc">
+<title id="title">23 mm π 型板带内最差 S11</title>
+<desc id="desc">四种理想装配的独立全波和四端口重建对照。右侧为数值，单位 dB。</desc>
+<rect width="1024" height="403" rx="16" fill="#f3f7f6"/>
+<g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<text x="30.00" y="45" fill="#163442" font-size="25" font-weight="700" text-anchor="start">23 mm π 型板  ·  带内最差 S11</text>
+<text x="30.00" y="75" fill="#506a70" font-size="15" font-weight="400" text-anchor="start">2402–2480 MHz    /    0.8 mm 面端口    /    网格参数 36    /    数值仿真</text>
+<text x="31.00" y="116" fill="#506a70" font-size="15" font-weight="600" text-anchor="start">装配</text>
+<text x="785.00" y="116" fill="#006756" font-size="15" font-weight="600" text-anchor="end">逐案全波</text>
+<text x="886.00" y="116" fill="#285bb6" font-size="15" font-weight="600" text-anchor="end">四端口</text>
+<text x="982.00" y="116" fill="#506a70" font-size="15" font-weight="600" text-anchor="end">绝对误差</text>
+<text x="220.00" y="116" fill="#506a70" font-size="14" font-weight="400" text-anchor="middle">0</text>
+<path d="M220.0,128 V340" stroke="#d3dfde" stroke-dasharray="4 4"/>
+<text x="313.80" y="116" fill="#506a70" font-size="14" font-weight="400" text-anchor="middle">-5</text>
+<path d="M313.8,128 V340" stroke="#d3dfde" stroke-dasharray="4 4"/>
+<text x="407.60" y="116" fill="#506a70" font-size="14" font-weight="400" text-anchor="middle">-10</text>
+<path d="M407.6,128 V340" stroke="#b16222" stroke-dasharray="4 4"/>
+<text x="501.40" y="116" fill="#506a70" font-size="14" font-weight="400" text-anchor="middle">-15</text>
+<path d="M501.40000000000003,128 V340" stroke="#d3dfde" stroke-dasharray="4 4"/>
+<text x="595.20" y="116" fill="#506a70" font-size="14" font-weight="400" text-anchor="middle">-20</text>
+<path d="M595.2,128 V340" stroke="#d3dfde" stroke-dasharray="4 4"/>
+<text x="689.00" y="116" fill="#506a70" font-size="14" font-weight="400" text-anchor="middle">-25</text>
+<path d="M689.0,128 V340" stroke="#d3dfde" stroke-dasharray="4 4"/>
+<text x="31.00" y="158" fill="#163442" font-size="17" font-weight="600" text-anchor="start">直连</text>
+<rect x="220" y="141" width="119.84" height="8" rx="4" fill="#007866"/>
+<rect x="220" y="153" width="119.96" height="8" rx="4" fill="#416fca"/>
+<text x="785.00" y="157" fill="#006756" font-size="18" font-weight="600" text-anchor="end">-6.388</text>
+<text x="886.00" y="157" fill="#285bb6" font-size="18" font-weight="600" text-anchor="end">-6.395</text>
+<text x="982.00" y="157" fill="#163442" font-size="17" font-weight="400" text-anchor="end">0.007</text>
+<text x="31.00" y="212" fill="#163442" font-size="17" font-weight="600" text-anchor="start">S1 串 1.5 pF</text>
+<rect x="220" y="195" width="263.68" height="8" rx="4" fill="#007866"/>
+<rect x="220" y="207" width="265.79" height="8" rx="4" fill="#416fca"/>
+<text x="785.00" y="211" fill="#006756" font-size="18" font-weight="600" text-anchor="end">-14.055</text>
+<text x="886.00" y="211" fill="#285bb6" font-size="18" font-weight="600" text-anchor="end">-14.168</text>
+<text x="982.00" y="211" fill="#163442" font-size="17" font-weight="400" text-anchor="end">0.113</text>
+<text x="31.00" y="266" fill="#163442" font-size="17" font-weight="600" text-anchor="start">P1 并 0.8 pF</text>
+<rect x="220" y="249" width="183.14" height="8" rx="4" fill="#007866"/>
+<rect x="220" y="261" width="182.04" height="8" rx="4" fill="#416fca"/>
+<text x="785.00" y="265" fill="#006756" font-size="18" font-weight="600" text-anchor="end">-9.762</text>
+<text x="886.00" y="265" fill="#285bb6" font-size="18" font-weight="600" text-anchor="end">-9.704</text>
+<text x="982.00" y="265" fill="#163442" font-size="17" font-weight="400" text-anchor="end">0.058</text>
+<text x="31.00" y="320" fill="#163442" font-size="17" font-weight="600" text-anchor="start">P2 并 0.8 pF</text>
+<rect x="220" y="303" width="226.62" height="8" rx="4" fill="#007866"/>
+<rect x="220" y="315" width="226.26" height="8" rx="4" fill="#416fca"/>
+<text x="785.00" y="319" fill="#006756" font-size="18" font-weight="600" text-anchor="end">-12.080</text>
+<text x="886.00" y="319" fill="#285bb6" font-size="18" font-weight="600" text-anchor="end">-12.061</text>
+<text x="982.00" y="319" fill="#163442" font-size="17" font-weight="400" text-anchor="end">0.019</text>
+<path d="M30,348 H994" stroke="#ccd9d7"/>
+<text x="31.00" y="380" fill="#506a70" font-size="15" font-weight="400" text-anchor="start">横轴单位为 dB，向右表示反射更小。橙色虚线为 −10 dB 门槛。</text>
+</g></svg>

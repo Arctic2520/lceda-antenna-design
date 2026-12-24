@@ -1,0 +1,590 @@
+{
+  "kind": "simulation",
+  "measured": false,
+  "sheet_controls_pass": true,
+  "sheet_mesh_within_budget": false,
+  "sheet_width_mm": 0.8,
+  "max_sheet_error_db": 0.11290731269075671,
+  "max_holdout_error_db": 0.0018403555913044656,
+  "sensitive_verdicts": [
+    "input"
+  ],
+  "mesh_sensitive": [
+    "direct",
+    "input",
+    "series"
+  ],
+  "comparison": {
+    "sheet_refinement": {
+      "fullwave": {
+        "cases": {
+          "direct": {
+            "delta_db": 1.0611584960627276,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 4.451203277191576,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.3386668990367916,
+            "same_verdict": true
+          },
+          "output": {
+            "delta_db": 0.4850398838754799,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 4.451203277191576,
+        "same_order": true,
+        "changed_verdicts": []
+      },
+      "circuit": {
+        "cases": {
+          "direct": {
+            "delta_db": 1.0348831093911306,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 4.415273956148031,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.3344660153650967,
+            "same_verdict": true
+          },
+          "output": {
+            "delta_db": 0.4916495200657902,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 4.415273956148031,
+        "same_order": true,
+        "changed_verdicts": []
+      }
+    },
+    "narrow_refinement": {
+      "fullwave": {
+        "cases": {
+          "direct": {
+            "delta_db": 1.0611584960627276,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 4.532963732261601,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.48220830202840403,
+            "same_verdict": true
+          },
+          "output": {
+            "delta_db": 0.5347586982383454,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 4.532963732261601,
+        "same_order": true,
+        "changed_verdicts": []
+      },
+      "circuit": {
+        "cases": {
+          "direct": {
+            "delta_db": 1.1811166987244297,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 4.523495272334774,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.7450886225932702,
+            "same_verdict": true
+          },
+          "output": {
+            "delta_db": 0.8338470728988874,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 4.523495272334774,
+        "same_order": true,
+        "changed_verdicts": []
+      }
+    },
+    "width_base": {
+      "fullwave": {
+        "cases": {
+          "direct": {
+            "delta_db": 0.0,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": -1.4520986726249134,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": -0.5903170092626482,
+            "same_verdict": false
+          },
+          "output": {
+            "delta_db": -0.5966360072235393,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 1.4520986726249134,
+        "same_order": true,
+        "changed_verdicts": [
+          "input"
+        ]
+      },
+      "circuit": {
+        "cases": {
+          "direct": {
+            "delta_db": -0.3677964232543882,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": -1.5074332917313455,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": -1.0480289622112426,
+            "same_verdict": false
+          },
+          "output": {
+            "delta_db": -0.8402057094405535,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 1.5074332917313455,
+        "same_order": true,
+        "changed_verdicts": [
+          "input"
+        ]
+      }
+    },
+    "width_fine": {
+      "fullwave": {
+        "cases": {
+          "direct": {
+            "delta_db": 0.0,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": -1.5338591276949387,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": -0.7338584122542606,
+            "same_verdict": false
+          },
+          "output": {
+            "delta_db": -0.6463548215864048,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 1.5338591276949387,
+        "same_order": true,
+        "changed_verdicts": [
+          "input"
+        ]
+      },
+      "circuit": {
+        "cases": {
+          "direct": {
+            "delta_db": -0.5140300125876873,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": -1.6156546079180885,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": -1.4586515694394162,
+            "same_verdict": false
+          },
+          "output": {
+            "delta_db": -1.1824032622736507,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 1.6156546079180885,
+        "same_order": true,
+        "changed_verdicts": [
+          "input"
+        ]
+      }
+    },
+    "sheet_confirmation": {
+      "fullwave": {
+        "cases": {
+          "direct": {
+            "delta_db": 0.35917694430089764,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 1.236915322344199,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.44836717378026236,
+            "same_verdict": false
+          },
+          "output": {
+            "delta_db": -0.15342091935646174,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 1.236915322344199,
+        "same_order": true,
+        "changed_verdicts": [
+          "input"
+        ]
+      },
+      "circuit": {
+        "cases": {
+          "direct": {
+            "delta_db": 0.3473755347292675,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 1.2240902057960419,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.4384700141994493,
+            "same_verdict": false
+          },
+          "output": {
+            "delta_db": -0.15685995250007956,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 1.2240902057960419,
+        "same_order": true,
+        "changed_verdicts": [
+          "input"
+        ]
+      }
+    },
+    "sheet_span": {
+      "fullwave": {
+        "cases": {
+          "direct": {
+            "delta_db": 1.4203354403636252,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 5.688118599535775,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.787034072817054,
+            "same_verdict": false
+          },
+          "output": {
+            "delta_db": 0.3316189645190182,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 5.688118599535775,
+        "same_order": true,
+        "changed_verdicts": [
+          "input"
+        ]
+      },
+      "circuit": {
+        "cases": {
+          "direct": {
+            "delta_db": 1.3822586441203981,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 5.639364161944073,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.772936029564546,
+            "same_verdict": false
+          },
+          "output": {
+            "delta_db": 0.33478956756571066,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 5.639364161944073,
+        "same_order": true,
+        "changed_verdicts": [
+          "input"
+        ]
+      }
+    }
+  },
+  "use": "per_assembly_fullwave",
+  "runs": {
+    "sheet-base": {
+      "batch_sha256": "a0813ed88ba895db6962b5191275cbeb0e69aa0f78397badf9c091138ffaa798",
+      "mesh": 24,
+      "grid": [
+        97,
+        98,
+        57
+      ],
+      "method": "circuit",
+      "quality": {
+        "max_reciprocity_error": 7.125127840463335e-06,
+        "worst_pair": [
+          "J1",
+          "P2"
+        ],
+        "reciprocity_mhz": 2402.0,
+        "max_singular_value": 0.9996122149296919,
+        "passivity_mhz": 2402.0,
+        "reciprocity_ok": true,
+        "passivity_ok": true
+      },
+      "gates": {
+        "reciprocal": true,
+        "passive": true,
+        "order": true,
+        "verdicts": true,
+        "worst_error": true,
+        "sheet": true,
+        "holdout": true
+      },
+      "max_error_db": 0.0725339213700007
+    },
+    "sheet-fine": {
+      "batch_sha256": "569f55a8d262aa6f285511bdf68eabea21a715e56431b2068526c06a0183154c",
+      "mesh": 30,
+      "grid": [
+        112,
+        116,
+        71
+      ],
+      "method": "circuit",
+      "quality": {
+        "max_reciprocity_error": 8.771421709687662e-06,
+        "worst_pair": [
+          "P1",
+          "P2"
+        ],
+        "reciprocity_mhz": 2402.0,
+        "max_singular_value": 0.9995948526919675,
+        "passivity_mhz": 2402.0,
+        "reciprocity_ok": true,
+        "passivity_ok": true
+      },
+      "gates": {
+        "reciprocal": true,
+        "passive": true,
+        "order": true,
+        "verdicts": true,
+        "worst_error": true,
+        "sheet": true,
+        "holdout": true
+      },
+      "max_error_db": 0.1000821961425995
+    },
+    "narrow-base": {
+      "batch_sha256": "5dae6b5c892298308b2b416f860bcff811ff395dd3358f825d34d2555decff42",
+      "mesh": 24,
+      "grid": [
+        97,
+        98,
+        57
+      ],
+      "method": "per_assembly_fullwave",
+      "quality": {
+        "max_reciprocity_error": 7.194167247389526e-06,
+        "worst_pair": [
+          "P1",
+          "P2"
+        ],
+        "reciprocity_mhz": 2402.0,
+        "max_singular_value": 0.9997988390441753,
+        "passivity_mhz": 2402.0,
+        "reciprocity_ok": true,
+        "passivity_ok": true
+      },
+      "gates": {
+        "reciprocal": true,
+        "passive": true,
+        "order": true,
+        "verdicts": true,
+        "worst_error": true,
+        "sheet": false
+      },
+      "max_error_db": 0.5302458743185952
+    },
+    "narrow-fine": {
+      "batch_sha256": "0e5a7aaf38d465d4ca9121922649b83bf4386a8493f495641c147154bc2a06fe",
+      "mesh": 30,
+      "grid": [
+        112,
+        116,
+        71
+      ],
+      "method": "per_assembly_fullwave",
+      "quality": {
+        "max_reciprocity_error": 1.1875286367838484e-05,
+        "worst_pair": [
+          "P1",
+          "P2"
+        ],
+        "reciprocity_mhz": 2402.0,
+        "max_singular_value": 0.9998132177012773,
+        "passivity_mhz": 2402.0,
+        "reciprocity_ok": true,
+        "passivity_ok": true
+      },
+      "gates": {
+        "reciprocal": true,
+        "passive": true,
+        "order": true,
+        "verdicts": true,
+        "worst_error": true,
+        "sheet": false
+      },
+      "max_error_db": 0.7931261948834614
+    },
+    "sheet-confirm": {
+      "batch_sha256": "63f3555d73a262e0d7f9e6ec7e679608eb34dd8f1fe821926ad3d2be38765488",
+      "mesh": 36,
+      "grid": [
+        125,
+        132,
+        84
+      ],
+      "method": "circuit",
+      "quality": {
+        "max_reciprocity_error": 9.944668158414525e-06,
+        "worst_pair": [
+          "P1",
+          "P2"
+        ],
+        "reciprocity_mhz": 2402.0,
+        "max_singular_value": 0.9995855007932791,
+        "passivity_mhz": 2402.0,
+        "reciprocity_ok": true,
+        "passivity_ok": true
+      },
+      "gates": {
+        "reciprocal": true,
+        "passive": true,
+        "order": true,
+        "verdicts": true,
+        "worst_error": true,
+        "sheet": true,
+        "holdout": true
+      },
+      "max_error_db": 0.11290731269075671
+    }
+  },
+  "component": {
+    "predictions": {
+      "sheet-base": {
+        "kind": "component_simulation",
+        "site": "S1",
+        "model": "GRM1885C1H1R5BA01",
+        "ordering_code": "GRM1885C1H1R5BA01D",
+        "input_sha256": "30187f79ee6ec37124e92d667f55161940d88ee7043ce9bf5c09583aa02b775e",
+        "source": "https://www.murata.com/en-global/tool/data/sparameterdata/sparameter-mlcc",
+        "reference": "https://www.murata.com/en-global/tool/data/sparameterdata/sparameter-mlcc/condition",
+        "model_conditions": {
+          "temp_C": 25,
+          "bias_V": 0
+        },
+        "data_grid": {
+          "points": 401,
+          "start_mhz": 100,
+          "end_mhz": 8500,
+          "step_mhz": 21
+        },
+        "reference_ohm_per_port": 50,
+        "mode": "series_through",
+        "package_in_model": true,
+        "p1": "DNP",
+        "p2": "DNP",
+        "measured": false,
+        "independent_assembly_validation": false,
+        "board_worst_db": -16.09941673674672,
+        "worst_mhz": 2480.0,
+        "center_db": -18.75035084271469,
+        "circuit_check": {
+          "max_delta_gamma": 3.663841114510704e-16,
+          "max_condition": 1.847657716797486
+        }
+      },
+      "sheet-fine": {
+        "kind": "component_simulation",
+        "site": "S1",
+        "model": "GRM1885C1H1R5BA01",
+        "ordering_code": "GRM1885C1H1R5BA01D",
+        "input_sha256": "30187f79ee6ec37124e92d667f55161940d88ee7043ce9bf5c09583aa02b775e",
+        "source": "https://www.murata.com/en-global/tool/data/sparameterdata/sparameter-mlcc",
+        "reference": "https://www.murata.com/en-global/tool/data/sparameterdata/sparameter-mlcc/condition",
+        "model_conditions": {
+          "temp_C": 25,
+          "bias_V": 0
+        },
+        "data_grid": {
+          "points": 401,
+          "start_mhz": 100,
+          "end_mhz": 8500,
+          "step_mhz": 21
+        },
+        "reference_ohm_per_port": 50,
+        "mode": "series_through",
+        "package_in_model": true,
+        "p1": "DNP",
+        "p2": "DNP",
+        "measured": false,
+        "independent_assembly_validation": false,
+        "board_worst_db": -12.937508094061789,
+        "worst_mhz": 2480.0,
+        "center_db": -14.803712409145781,
+        "circuit_check": {
+          "max_delta_gamma": 3.885780586188048e-16,
+          "max_condition": 1.8503101510064979
+        }
+      },
+      "sheet-confirm": {
+        "kind": "component_simulation",
+        "site": "S1",
+        "model": "GRM1885C1H1R5BA01",
+        "ordering_code": "GRM1885C1H1R5BA01D",
+        "input_sha256": "30187f79ee6ec37124e92d667f55161940d88ee7043ce9bf5c09583aa02b775e",
+        "source": "https://www.murata.com/en-global/tool/data/sparameterdata/sparameter-mlcc",
+        "reference": "https://www.murata.com/en-global/tool/data/sparameterdata/sparameter-mlcc/condition",
+        "model_conditions": {
+          "temp_C": 25,
+          "bias_V": 0
+        },
+        "data_grid": {
+          "points": 401,
+          "start_mhz": 100,
+          "end_mhz": 8500,
+          "step_mhz": 21
+        },
+        "reference_ohm_per_port": 50,
+        "mode": "series_through",
+        "package_in_model": true,
+        "p1": "DNP",
+        "p2": "DNP",
+        "measured": false,
+        "independent_assembly_validation": false,
+        "board_worst_db": -11.989343958578555,
+        "worst_mhz": 2480.0,
+        "center_db": -13.686752888292835,
+        "circuit_check": {
+          "max_delta_gamma": 3.554447978966673e-16,
+          "max_condition": 1.8624870530559512
+        }
+      }
+    },
+    "kind": "component_simulation",
+    "measured": false,
+    "mesh_delta_db": 3.1619086426849297
+  }
+}

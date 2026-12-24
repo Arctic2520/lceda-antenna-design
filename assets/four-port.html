@@ -74,7 +74,10 @@ td button span{display:block;font-size:12px;color:var(--soft);font-weight:400}
 #callout{font-size:14px;color:#135346;background:#e5f5f0;border-radius:10px;padding:12px 15px;margin:10px 0}
 #callout.caution{background:#fff3e5;color:#813c10}
 #why{font-size:13px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+#limitRows .pass{background:#edf8f3}#limitRows .fail{background:#fff3e6}
+#limitRows .flipped td:first-child{box-shadow:inset 3px 0 #a45813;padding-left:10px;font-weight:600}
+@media(max-width:480px){#limitRows td,#bandLimits th{font-size:12px;padding:7px 3px}}
 #part p,#scan p,#width p,#drift p{font-size:14px}
 .highlight{font-size:20px;line-height:1.5;margin-top:8px;font-weight:600;letter-spacing:-.02em}
 #widthValues{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:13px}
@@ -201,6 +204,12 @@ footer{border-top:1px solid #cbd8d6;color:var(--soft);padding:12px 0;margin:22px
 <p id="robust"></p>
 <table><thead><tr><th>装配</th><th>面端口 Δ dB</th><th>窄端口 Δ dB</th><th hidden id="thirdDelta">复核 Δ dB</th></tr></thead><tbody id="deltas"></tbody></table>
 <p>前两列为加密减去常规网格的全波最差 S11。<span hidden id="thirdText">末列为面端口复核网格减去加密网格。</span>正值表示反射变大。</p>
+</section>
+<section class="panel" id="bandLimits" hidden>
+<h2>换网格后，哪些装配会跨过门槛？</h2>
+<p>比较 0.80 mm 面端口的独立全波。下表为带内最差 S11，单位 dB。</p>
+<table><thead><tr><th>装配</th><th>常规</th><th>加密</th><th id="limitThird" hidden>复核</th></tr></thead><tbody id="limitRows"></tbody></table>
+<p id="bandVerdicts"></p>
 </section>
 </div>
 <section class="panel" id="refinement" hidden>
@@ -455,7 +464,7 @@ function show(){
   const td=text('td',''), btn=text('button',c.name)
   btn.append(text('span',c.worst<=-10?'通过':'未通过',allowed(c.worst)))
   td.append(btn)
-  tr.append(td,text('td',fmt(c.worst),allowed(c.worst)),text('td',fmt(c.predicted)),text('td',fmt(c.error,3)))
+  tr.append(td,text('td',fmt(c.worst,3),allowed(c.worst)),text('td',fmt(c.predicted,3)),text('td',fmt(c.error,3)))
   tr.onclick=()=>change(k,true)
   el('cases').append(tr)
  }
@@ -649,6 +658,28 @@ if(data.study){
   if(extra)values.push(fmt(extra.fullwave.cases[k].delta_db,3))
   row('deltas',values)
  }
+ el('bandLimits').hidden=false
+ el('limitThird').hidden=!extra
+ const changed=[]
+ const ordered=['sheet-base','sheet-fine',...(extra?['sheet-confirm']:[])]
+ for(const k of primary){
+  const values=ordered.map(key=>data.groups[key].cases[k].worst)
+  const tr=document.createElement('tr')
+  tr.append(text('td',labels[k]))
+  for(const v of values){
+   const td=text('td',fmt(v,3),allowed(v))
+   td.setAttribute('aria-label',fmt(v,3)+' dB，'+(v<=-10?'达到门槛':'未达到门槛'))
+   tr.append(td)
+  }
+  if(new Set(values.map(v=>v<=-10)).size>1){
+   changed.push(labels[k])
+   tr.className='flipped'
+  }
+  el('limitRows').append(tr)
+ }
+ put('bandVerdicts',changed.length?changed.join('、')+' 在不同网格下跨过 −10 dB。带内最差值的变化即便不到 1 dB，判断也可能改变。':'四种装配的达标判断均未改变。还要核对误差及排序。')
+ const panels=[...document.querySelectorAll('.two > section:not([hidden])')]
+ if(panels.length%2===1)panels[panels.length-1].style.gridColumn='1/-1'
 }
 show()
 new ResizeObserver(()=>draw()).observe(svg)

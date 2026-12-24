@@ -196,8 +196,8 @@ def overview(data):
                 label(31, y + 7, TITLES[key], 17, weight=600),
                 f'<rect x="{x0}" y="{y - 10}" width="{at(v) - x0:.2f}" height="8" rx="4" fill="#007866"/>',
                 f'<rect x="{x0}" y="{y + 2}" width="{at(w) - x0:.2f}" height="8" rx="4" fill="#416fca"/>',
-                label(785, y + 6, f"{v:.2f}", 18, "#006756", 600, "end"),
-                label(886, y + 6, f"{w:.2f}", 18, "#285bb6", 600, "end"),
+                label(785, y + 6, f"{v:.3f}", 18, "#006756", 600, "end"),
+                label(886, y + 6, f"{w:.3f}", 18, "#285bb6", 600, "end"),
                 label(982, y + 6, f"{row['error']:.3f}", 17, anchor="end"),
             ]
         )

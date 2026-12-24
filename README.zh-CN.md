@@ -1,4 +1,4 @@
-# 嘉立创 PCB 天线设计与仿真 · V1.8.1
+# 嘉立创 PCB 天线设计与仿真 · V1.9
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 
@@ -6,9 +6,29 @@
 
 ## 先看芯片侧，再看天线端
 
-[射频保护指南](references/rf-protection.md)提供 WS63 和 ESP32-C3 两套原理图核对示例，涵盖双引脚天线、独立短接符、额外支路和净空冲突。只有审核结果允许调整的三个天线端位号会参与匹配。另可在空白工程试放原生 0603 并核对回读。
+[射频保护指南](references/rf-protection.md)提供 WS63 和 ESP32-C3 两套原理图核对示例，涵盖双引脚天线、独立短接符、额外支路和净空冲突。只有审核结果允许调整的三个天线端位号会参与匹配。独立试验工程将底面 R1、C1、C2 分别对应到 S1、P1、P2。原理图同步和铺铜后，检查六个引脚、短路臂、BOM、坐标文件和 Gerber。
 
 [离线采集表](assets/bench.html)可以填写记录和导出 session.json。[复测台账](references/session.md)支持整组导入、摘要校验和原始数据复算。[对照记录](examples/v1.8/README.md)区分公开数据、合成测试与实机验证。
+
+## 在 23 mm π 型板上比较装配
+
+用 `python scripts/pi_workflow.py plan` 查看 64 次求解的安排。已有原始波形时，可直接[复核整组记录](references/four-port.md)并生成时间窗、网格和装配对照。
+
+| 要做的事 | 选择 | 需要核对 |
+|---|---|---|
+| 查看已有结果 | [四端口对照](examples/v1.9/README.md) | 只需 Python 和 NumPy。可切换常规、加密和复核网格，查看全波和电路曲线 |
+| 重新求解 | [求解与复算步骤](references/four-port.md) | openEMS、CSXCAD 和 scikit-rf。接入厂商器件时另备核实过的 S2P |
+| 打样、焊接和换件 | [独立焊盘手焊板](references/pi.md) | 1 mm 双层板，三个间隙均为 0.80 mm。S1 先装 0603 的 0 Ω，P1、P2 留空 |
+| 核对原生器件 | [独立工程回读](examples/v1.9/native/verified.json) | 封装间隙和手焊板不同。两个空置位仍有坐标和焊膏开口，工程用于检查 |
+
+```sh
+python scripts/pi_dashboard.py examples/v1.9 runs/compare
+python scripts/pi_screen.py examples/v1.9 runs/screen
+```
+
+打开 `runs/compare/index.html`，选 S1 串联 1.5 pF。先比较同一网格内的两条曲线，再查看三档网格各自的全波结果。前一项检查四端口重建的误差，后一项检查数值随网格的变化。点击“史密斯图”并放大轨迹，可逐频读取 J1 的复阻抗。随附示例的 `runs/screen/screen.json` 返回 `per_assembly_fullwave`，保留各装配的全波结果，不输出自动选值表。
+
+在同一块实板上按直连、换件、恢复直连的顺序各测至少两次，再按[复测说明](references/session.md)核对记录。同一 J1 参考面、相同工程铜形且换件料号相符时，`pi_bench.py` 分别列出测量与各档整板预测的差值。在 SMA 端校准的记录包含转接线，仍可比较同板换件前后。
 
 ## 区分匹配位号与参考面
 

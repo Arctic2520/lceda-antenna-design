@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from antenna import save, read  # noqa: E402
 from pi_extract import digest  # noqa: E402
 from pi_time import FREQ, window, EXTRA as WINDOW_EXTRA  # noqa: E402
-from pi_workflow import plan, solve, review, inventory, EXTRA  # noqa: E402
+from pi_workflow import plan, solve, review, inventory, EXTRA, run_table  # noqa: E402
 
 
 class Workflow(unittest.TestCase):
@@ -70,6 +70,31 @@ class Workflow(unittest.TestCase):
             with self.assertRaises(ValueError):
                 solve(out, source=self.src)
         self.assertFalse((self.src / "inside").exists())
+
+    def test_field_timing_requires_consistent_log(self):
+        d = self.src / "h24/holdout"
+        sha = self.add("h24/holdout")
+        save(d / "probe.json", {"grid": [5, 6, 7]})
+        header = (
+            "RunFDTD: end-criteria of -80.00dB reached after 500 timesteps (-82.00dB)\n"
+        )
+        (d / "run.log").write_text(header, encoding="utf8")
+        rows = {"h24/holdout": sha}
+        self.assertIsNone(
+            run_table(self.src, rows, self.base / "no-time.csv")["sum_run_seconds"]
+        )
+        for cells in (210, 211):
+            (d / "run.log").write_text(
+                header + f"Time for 500 iterations with {cells}.00 cells : 2.45 sec",
+                encoding="utf8",
+            )
+            if cells == 210:
+                result = run_table(self.src, rows, self.base / "log.csv")
+                self.assertEqual(result["sum_run_seconds"], 2.45)
+                self.assertEqual(result["maximum_cells"], 210)
+            else:
+                with self.assertRaisesRegex(ValueError, "disagrees"):
+                    run_table(self.src, rows, self.base / "wrong.csv")
 
     def test_inventory_binds_group_to_case(self):
         sha = self.add("h24/holdout")

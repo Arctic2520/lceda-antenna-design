@@ -86,7 +86,7 @@ def execute(root, op, file, *, profile=None):
         if p.suffix.lower() != ".s1p":
             raise ValueError("Expected S1P")
         return inspect(p)
-    if op == "pi_sites":
+    if op in ("pi_sites", "pi_compare"):
         from line_screen import screen
         from tune import window
 
@@ -96,12 +96,29 @@ def execute(root, op, file, *, profile=None):
         ) != reference.read_bytes().replace(b"\r\n", b"\n"):
             raise ValueError("Use only the bundled 23 mm J1 simulation")
         _, rows = window(p, 2402, 2480)
-        return dict(
+        data = dict(
             kind="simulation",
             model="uniform_lossless_line",
             assignment={},
             candidates=screen(rows, -10),
         )
+        if op == "pi_compare":
+            from pi_stability import reference_summary
+
+            four_port = reference_summary(reference.parents[2] / "v1.9")
+            # A transmission-line estimate and an independent loaded solve use
+            # different launch models. Never merge their rankings.
+            return dict(
+                kind="simulation",
+                model="fixture_comparison",
+                use=four_port["use"],
+                measured=False,
+                assignment={},
+                candidates=[],
+                line_reference=data,
+                four_port=four_port,
+            )
+        return data
     if op == "sweep":
         if p.suffix.lower() != ".s1p":
             raise ValueError("Expected s1p")

@@ -3,9 +3,25 @@
 [![自动测试](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
 [中文使用手册](README.zh-CN.md) · [目标验收表](ACCEPTANCE.md) · [版本计划](ROADMAP.md) · [English](README.en.md)
 
-作者 [Arctic2520](https://github.com/Arctic2520) · V1.8.1 · #嘉立创EDA AI生态热身赛
+作者 [Arctic2520](https://github.com/Arctic2520) · V1.9 · #嘉立创EDA AI生态热身赛
 
 在一块已经布好走线的 PCB 上，哪条板边能放天线？哪种结构能在整个工作频段内达标？这套 Codex Skill 可以读取嘉立创 EDA 专业版工程，标出板边冲突，调用 openEMS 比较候选天线，并在满足绘制条件的工程副本中落图。打样后，你还可以导入矢量网络分析仪的测量文件，比较直连和匹配方案。
+
+## 换一颗电容，反射会改善多少？
+
+在 23 × 45 mm 的[π 型手焊板](references/pi.md)上，先把 J1、P1、S1 和 P2 做成四个端口。用一组端口数据算出四种装配的反射，再把每种装配分别交给 openEMS 求解。下图给出 2402–2480 MHz 内最差的 S11，数值越负，反射越小。
+
+![四种装配的全波结果与四端口重建对比](examples/v1.9/overview.svg)
+
+以接口侧 P1 并联 0.8 pF 为例，复核网格上的电路预测为 −9.70 dB，独立全波为 −9.76 dB。两者都未达到 −10 dB，前一档网格的全波结果却是 −10.21 dB。S1 串联 1.5 pF 时，首次加密网格又让最差 S11 变化了 4.45 dB。程序因此保留逐案全波，暂停自动选值。[查看网格、焊端宽度与真实料号对照](examples/v1.9/README.md)。
+
+安装 NumPy，在仓库根目录运行以下命令，打开 `runs/compare/index.html` 即可切换装配和网格。
+
+```sh
+python scripts/pi_dashboard.py examples/v1.9 runs/compare
+```
+
+打样仍用独立焊盘的手焊板。已有 V1.7 π 型板可直接复用。[原生 0603 工程](references/rf-protection.md)用于检查原理图同步、短路臂回流和生产图层。
 
 ## 先确认哪些器件可以调整
 
@@ -19,7 +35,7 @@ python scripts/bench_ledger.py runs/bench --demo
 
 打开 runs/ws/review/board1.html 查看保留和可调位号，打开 runs/bench/comparison/report.html 查看直连、换件和恢复的差异。在第二条命令中换用新目录并加上 `--mode keepout`，可复现接地过孔占用净空时的停止流程。
 
-## 同一颗电容，焊在哪一端？
+## 如何用传输线模型初筛并联位置？
 
 在 23 mm π 型板上，两个并联焊盘相距 4.8 mm。用相同的 0.8 pF 电容试算，靠连接器的 P1 和靠天线的 P2 在理想零线长模型中并列。加入走线长度后，两处的带内反射出现明显差异。程序会保留两个位置，输出九组线参数下的预测范围和史密斯圆图。
 
@@ -27,7 +43,7 @@ python scripts/bench_ledger.py runs/bench --demo
 python scripts/tune.py examples/v1.7/pi/direct.s1p runs/line --kind simulation --plane J1 --band 2402 2480 --layout-line
 ```
 
-在 runs/line/report.html 查看仿真初筛。V1.8.1 修正了 [23 × 45 mm 手焊板](references/pi.md)的底层丝印方向。已有 V1.7 π 型板可继续使用。用本地[采集表](assets/bench.html)导出清单，按[同板复测](references/session.md)保存直连、换件和恢复直连三种状态。另见 [DN007 四组板框与参考地对照](examples/v1.8/dn007-ablation/report.md)和[端口数据复算](examples/v1.8/README.md)。
+在 runs/line/report.html 查看仿真初筛。V1.8.1 修正了 [23 × 45 mm 手焊板](references/pi.md)的底层丝印方向。用本地[采集表](assets/bench.html)导出清单，按[同板复测](references/session.md)保存直连、换件和恢复直连三种状态。另见 [DN007 四组板框与参考地对照](examples/v1.8/dn007-ablation/report.md)和[端口数据复算](examples/v1.8/README.md)。
 
 ## V1.7 同一块板，天线放在哪里？
 

@@ -64,8 +64,6 @@ def as_floating(hz, s, z0):
 
 
 def component(path):
-    import skrf as rf
-
     if path.suffix.lower() != ".s2p" or path.stat().st_size > 1000000:
         raise ValueError("Expected a local series S2P file")
     raw = path.read_bytes()
@@ -73,6 +71,9 @@ def component(path):
         raise ValueError(
             "Expected the reviewed Murata GRM archive member, see references/four-port.md"
         )
+    # Check identity first, including in NumPy-only replay environments.
+    import skrf as rf
+
     stream = StringIO(raw.decode("ascii"))
     stream.name = PART + ".s2p"
     data = rf.Network()

@@ -19,6 +19,24 @@ $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
 - --root 可更换运行环境位置。后续会话须沿用安装结束时打印的 OPENEMS_INSTALL_PATH、FASTHENRY 和解释器路径。若环境损坏，改用新目录重装。
 - `& $py scripts/doctor.py --profile all --json` 输出结构化结果，成功退出码为 0，缺依赖为 1。缺 EDA 时仍能用 rf 或 nfc。不要直接公开含个人目录的诊断记录。
 
+### 四端口与原生封装复核
+
+复算已保存的四端口数值只依赖 NumPy。重跑电磁分析和独立电路检查时添加 `--pi`，使用安装脚本准备的解释器。此选项同时加入原生试验所需的 Shapely 2。
+
+```powershell
+py -3.13 scripts/setup_windows.py --pi
+$py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
+& $py scripts/doctor.py --profile replay
+& $py scripts/doctor.py --profile four-port
+& $py scripts/doctor.py --profile native
+```
+
+- `replay` 检查离线数值复算环境。`four-port` 再检查 openEMS、CSXCAD、scikit-rf 与 Circuit。已有射频环境可安装 `scikit-rf==2.3.0`。
+- `native` 需要 Shapely 2 和嘉立创专业版 CLI。已复核版本为 `shapely==2.2.0`。原生器件试验单独使用 `--system-library`，会到系统库核对器件。
+- MCP 的 `pi_sites(file, include_four_port=True)` 只接受随包的 23 mm 直连仿真文件，用 `four_port` 给出独立的四端口数值对照和网格敏感装配。`line_reference` 保留均匀线估算，顶层候选与位号分配留空。默认调用仍使用均匀传输线初筛。两种输出都保留空位号分配，均不启动求解或改板。
+
+详见[四端口复核](four-port.md)和[原生器件检查](rf-protection.md)。
+
 ## 手动核查与构建细节
 
 ```powershell

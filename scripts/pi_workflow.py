@@ -1,7 +1,10 @@
 """Plan, solve or independently review the complete 23 mm four-port experiment."""
 
 import argparse
+import csv
 import json
+import math
+import re
 import shutil
 from pathlib import Path
 
@@ -176,6 +179,56 @@ def solve(out, jobs=1, source=None):
     return dict(reused=len(prior), solved=len(current) - len(prior))
 
 
+def run_table(root, manifests, output):
+    """Report solver time separately from elapsed time for a parallel workflow."""
+    rows = []
+    for name, sha in manifests.items():
+        directory = root / name
+        probe = read(directory / "probe.json")
+        log = (directory / "run.log").read_text(encoding="utf8", errors="replace")
+        matches = re.findall(
+            r"RunFDTD:\s+end-criteria of\s+(-?[\d.]+)\s*dB reached after (\d+) timesteps \((-?[\d.]+)dB\)",
+            log,
+            re.I,
+        )
+        if len(matches) != 1:
+            raise ValueError("Missing end criterion for " + name)
+        target, count, energy = matches[0]
+        cells = math.prod(probe["grid"])
+        elapsed = None
+        # Timing text may be absent in other solver builds.
+        times = re.findall(
+            r"Time for (\d+) iterations with ([\d.]+) cells\s*:\s*([\d.]+) sec", log
+        )
+        if len(times) == 1:
+            n, size, duration = times[0]
+            if int(n) != int(count) or float(size) != cells:
+                raise ValueError("Solver log disagrees with probe at " + name)
+            elapsed = float(duration)
+        rows.append(
+            dict(
+                case=name,
+                grid_cells=cells,
+                steps=int(count),
+                target_db=float(target),
+                end_db=float(energy),
+                solver_seconds=elapsed,
+                manifest_sha256=sha,
+            )
+        )
+    with output.open("x", encoding="ascii", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    timings = [r["solver_seconds"] for r in rows if r["solver_seconds"] is not None]
+    return dict(
+        recorded=len(timings),
+        sum_run_seconds=round(sum(timings), 3) if timings else None,
+        maximum_cells=max(r["grid_cells"] for r in rows),
+        table_sha256=digest(output),
+    )
+
+
 def review(root, out, part=None):
     """Rebuild the comparisons from field data without invoking openEMS."""
     from pi_dashboard import build
@@ -205,6 +258,7 @@ def review(root, out, part=None):
     build(data, out / "report", circuit_check=True, model=part if checked else None)
     screen = write_table(data, out / "screen", True)
     windows = check_windows(root, data, out / "time-window.csv")
+    timings = run_table(root, manifests, out / "fields.csv")
     if inventory(root) != manifests:
         raise ValueError("Field records changed during review")
     audit = dict(
@@ -217,6 +271,7 @@ def review(root, out, part=None):
         screened=screen["candidates"],
         component_checked=checked,
         time_windows=windows,
+        field_timings=timings,
         summary_sha256=digest(data / "study.json"),
         verification_sha256=digest(out / "report/verification.json"),
         time_window_sha256=digest(out / "time-window.csv"),

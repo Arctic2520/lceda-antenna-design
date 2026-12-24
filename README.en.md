@@ -5,6 +5,21 @@
 
 Trace an RF path on a populated board, compare antenna designs with openEMS, draw the winner on a JLCEDA Pro project copy, and tune the matching network from a calibrated sweep. Run the Python tools directly or install the Codex skill.
 
+## Compare four assemblies on one board
+
+Rebuild the J1 reflection of the [23 mm hand-soldering fixture](references/pi.md) from its four-port network. Compare each result with a separate openEMS run over 2402–2480 MHz. NumPy is sufficient to [replay the saved cases](examples/v1.9/README.md).
+
+```sh
+python scripts/pi_dashboard.py examples/v1.9 runs/compare
+python scripts/pi_screen.py examples/v1.9 runs/screen
+```
+
+Open `runs/compare/index.html`. Select the 1.5 pF series capacitor at S1 and compare the three meshes. The first refinement changes the worst in-band S11 from −19.74 to −15.29 dB, exceeding the 1 dB budget. At P1, the 0.8 pF shunt passes on the second mesh (−10.21 dB) and misses the target on the third (−9.76 dB). V1.9 keeps the individual simulations and reports `per_assembly_fullwave` in `runs/screen/screen.json`. The [four-port guide](references/four-port.md) covers the separate holdout assembly, terminal widths and the optional Murata S2P file.
+
+Run `python scripts/pi_workflow.py plan` to inspect all 64 field solves. `solve runs/fields` runs the plan locally. `review runs/fields runs/rebuilt-study` checks the recorded waves with NumPy and scikit-rf. The review also shows how dropping the last few samples affects the result.
+
+The [native component project](examples/v1.9/native/verified.json) checks schematic import, bottom-side footprint orientation, the return bridge, copper pours and manufacturing layers. The footprint gaps differ from the hand-soldering board. Use the manual board for bench work.
+
 ## Review the radio before tuning
 
 Use [the RF review guide](references/rf-protection.md) to check a board against a WS63 or ESP32-C3 schematic profile. Keep the chip-side filter separate from the three antenna matching sites. Run `python scripts/rf_example.py ws63 runs/ws` to see a synthetic board inspection. Open the [offline form](assets/bench.html) locally to record the actual fixture, calibration and file names. Run `python scripts/bench_ledger.py runs/bench --demo` to generate a synthetic six-sweep session with a Smith chart, component records and a comparison of the restored baseline.

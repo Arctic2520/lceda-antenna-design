@@ -1,8 +1,26 @@
-# V1.8.1 目标验收表
+# V1.9 目标验收表
 
 作者 [Arctic2520](https://github.com/Arctic2520) · [返回使用说明](README.md)
 
 下表列出各版本的测试条件、预期结果和复现步骤。首个提交导入了本地原型，后续变更见[提交历史](https://github.com/Arctic2520/lceda-antenna-design/commits/main/)。
+
+## V1.9 检查范围
+
+| 检查 | 复核方法 | 当前结果 |
+|---|---|---|
+| 四端口重建 | 逐频检查互易误差 < 0.001、最大奇异值 ≤ 1.005，分别以矩阵消元和 scikit-rf Circuit 端接。四组带内最差 S11 与对应全波相差 ≤ 1 dB，排序、达标判断一致 | [逐项结果](examples/v1.9/README.md)列出三档面端口网格的误差和独立留出组。中心采样的反例保留在同一目录 |
+| 网格与焊端 | 面端口任意两档网格间最差值之差也须 ≤ 1 dB，排序和达标判断不变 | 直连与 S1 的变化超过 1 dB，P1 从 −10.21 dB 变为 −9.76 dB，保留逐案全波。另查 [S1 十组网格](examples/v1.9/refine/refinement.json)与 [P1 固定其他焊端](examples/v1.9/widths/widths.json) |
+| 厂商器件 | 核对 S2P 来源、文件摘要、参考面、差模阻抗和频率插值 | [GRM1885C1H1R5BA01D 整板预测](examples/v1.9/study.json)。待同板实测 |
+| 实测对照 | [同板台账](references/session.md)中每组至少两次，核对原始 S1P、工程文件与装配 | 合成数据、SMA 校准和其他换件只保留同板比较。校准面在 J1 且料号、铜形一致时，分网格显示差值 |
+| 原生 0603 | [独立工程](examples/v1.9/native/verified.json)重开并从原理图重新导入，检查六个引脚、双面铺铜与 DRC | 三颗器件的引脚映射保留，原理图与 PCB 通过 DRC。C1、C2 未列入 BOM，仍有钢网开口与贴装坐标 |
+| 回流与隔离 | 检查 J1 开路、天线侧经短路臂回流，在内存中切断短路臂并检查 P2，再在独立副本故意跨接 C2 | [核对流程](references/rf-protection.md)识别多余短接。其他含桥接铜的产品板仍需单独检查 |
+
+```sh
+python scripts/pi_dashboard.py examples/v1.9 runs/compare
+python scripts/pi_screen.py examples/v1.9 runs/screen
+```
+
+查看 `runs/compare/index.html`。随附数据应在 `screen.json` 中返回 `per_assembly_fullwave`，候选数为 0。工程生产文件只采用[独立焊盘的手焊版](references/pi.md)。
 
 ## 底层丝印与焊盘方向
 
