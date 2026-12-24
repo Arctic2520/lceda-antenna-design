@@ -81,6 +81,7 @@ VARIANTS = ("DN007-feed", "DN007-wide", "DN007-stack", "DN007-ear")
 
 
 def solve(name, out):
+    out = out.resolve()
     from patch import openEMS, ContinuousStructure, np, finish, setup
 
     if not out.is_dir() or any(p.name != "run.log" for p in out.iterdir()):
@@ -217,6 +218,7 @@ def solve(name, out):
 
 
 def run(name, out):
+    out = out.absolute()
     out.mkdir(parents=True)
     with (out / "run.log").open("wb") as log:
         proc = subprocess.run(

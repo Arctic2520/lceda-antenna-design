@@ -122,7 +122,12 @@ def finish(p, path, fd, cs, grid, step, port, geom, center):
     path = path.resolve()
     cs.Write2XML(str(path / "model.xml"))
     folder = str(path / "solver")
-    fd.Run(folder, cleanup=False, numThreads=4)
+    # Some Windows openEMS builds change the process working directory.
+    original = Path.cwd()
+    try:
+        fd.Run(folder, cleanup=False, numThreads=4)
+    finally:
+        os.chdir(original)
     band = p.get("band_mhz", [p["target_mhz"]] * 2)
     if not f0 * (1 - delta) <= band[0] * 1e6 <= band[1] * 1e6 <= f0 * (1 + delta):
         raise ValueError("Band outside sweep")
