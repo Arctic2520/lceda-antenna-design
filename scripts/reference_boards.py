@@ -80,8 +80,14 @@ def mesh_lines(values, anchors):
 VARIANTS = ("DN007-feed", "DN007-wide", "DN007-stack", "DN007-ear")
 
 
-def solve(name, out):
+CHECKS = {"baseline": (3.3, 50), "mesh": (2.8, 50), "air": (3.3, 60)}
+
+
+def solve(name, out, check="baseline"):
     out = out.resolve()
+    step, air = CHECKS[check]
+    if check != "baseline" and name != "DN007-ear":
+        raise ValueError("Sensitivity checks are defined only for DN007-ear")
     from patch import openEMS, ContinuousStructure, np, finish, setup
 
     if not out.is_dir() or any(p.name != "run.log" for p in out.iterdir()):
@@ -117,7 +123,13 @@ def solve(name, out):
         )
     h = p["height_mm"]
     ref = -p["dielectric_mm"][0] if stacked else -h
-    fd = openEMS(NrTS=90000, EndCriteria=1e-4)
+    p.update(
+        check=check,
+        max_step_mm=step,
+        air_mm=air,
+        max_steps=90000 if check == "baseline" else 130000,
+    )
+    fd = openEMS(NrTS=p["max_steps"], EndCriteria=1e-4)
     fd.SetGaussExcite(p["target_mhz"] * 1e6, p["target_mhz"] * 1e6 * p["span_fraction"])
     setup(fd, p)
     cs = ContinuousStructure()
@@ -202,22 +214,22 @@ def solve(name, out):
     for i, dim in enumerate((w, d)):
         anchors = ({x, x + a}, {y, y + port_depth})[i]
         lines = mesh_lines(axes[i], anchors)
-        grid.AddLine(i, [-50, *lines, dim + 50])
+        grid.AddLine(i, [-air, *lines, dim + air])
     zs = (
         np.linspace(-h, 0, 5)
         if not stacked
         else [-h, ref - 0.340, ref - 0.170, ref, ref / 2, 0]
     )
-    grid.AddLine(2, [-50 - h, *zs, 50])
+    grid.AddLine(2, [-air - h, *zs, air])
     port = fd.AddLumpedPort(
         1, 50, [x, y, ref], [x + a, y + port_depth, 0], "z", 1.0, priority=5
     )
     save(out / "input.json", dict(p, board_mm=[w, d], bars=bars))
-    r, _ = finish(p, out, fd, cs, grid, 3.3, port, {}, [w / 2000, d / 2000, -h / 2000])
+    r, _ = finish(p, out, fd, cs, grid, step, port, {}, [w / 2000, d / 2000, -h / 2000])
     save(out / "candidate.json", r)
 
 
-def run(name, out):
+def run(name, out, check="baseline"):
     out = out.absolute()
     out.mkdir(parents=True)
     with (out / "run.log").open("wb") as log:
@@ -229,6 +241,8 @@ def run(name, out):
                 name,
                 str(out),
                 "--worker",
+                "--check",
+                check,
             ],
             stdout=log,
             stderr=subprocess.STDOUT,
@@ -245,11 +259,12 @@ if __name__ == "__main__":
     ap.add_argument("design", choices=["AN043", "DN007", *VARIANTS])
     ap.add_argument("out", type=Path)
     ap.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--check", choices=list(CHECKS), default="baseline")
     a = ap.parse_args()
     if a.worker:
-        solve(a.design, a.out)
+        solve(a.design, a.out, a.check)
         raise SystemExit(0)
     from outcome import outcome
 
     with outcome(a.out):
-        run(a.design, a.out)
+        run(a.design, a.out, a.check)

@@ -15,7 +15,7 @@ from rf_path import summary
 from html import escape
 
 
-def touchstone(path):
+def touchstone(path, *, diagnostic=False):
     points = []
     scale = {"HZ": 1e-6, "KHZ": 1e-3, "MHZ": 1, "GHZ": 1e3}
     ref = None
@@ -77,10 +77,12 @@ def touchstone(path):
         if fmt == "RI":
             g = complex(x, y)
         else:
-            if (fmt == "MA" and x < 0) or (fmt == "DB" and x >= 0):
+            if (fmt == "MA" and x < 0) or (fmt == "DB" and x >= 0 and not diagnostic):
                 raise ValueError("Invalid magnitude")
             g = cmath.rect(x if fmt == "MA" else 10 ** (x / 20), math.radians(y))
-        if abs(g) >= 1:
+        if not math.isfinite(abs(g)):
+            raise ValueError("Non-finite reflection")
+        if not diagnostic and abs(g) >= 1:
             raise ValueError("Passive load required, check calibration")
         points.append((f, g))
     if len(points) < 3:
@@ -258,6 +260,7 @@ def run(
         measurement = validate(manifest, src)
         if (
             kind != "measurement"
+            or measurement.get("kind", "measurement") != "measurement"
             or plane != measurement["plane"]
             or simulation
             or retest
@@ -319,6 +322,9 @@ def run(
                 "Confirm one unambiguous bare-load path with --confirm-load REF.PIN"
             )
         slots = footprints(selected[0])
+        from rf_guard import check_slots
+
+        check_slots(document, selected[0], slots, measurement)
         if len(set(ref for side, ref in slots)) != len(slots):
             raise ValueError("Duplicate reference")
     elif confirm_load:

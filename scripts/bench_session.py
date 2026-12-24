@@ -23,15 +23,33 @@ def validate(manifest, path):
     if not isinstance(m, dict):
         raise ValueError("Expected a measurement object")
     for key in ("board_id", "calibration_id", "fixture", "posture", "assembly_id"):
-        if not isinstance(m.get(key), str) or not m[key].strip():
+        if (
+            not isinstance(m.get(key), str)
+            or not m[key].strip()
+            or m[key].strip().startswith(("RECORD_", "REPLACE_"))
+        ):
             raise ValueError("Missing " + key)
     if m.get("plane") not in ("SMA", "J1", "bare_load"):
         raise ValueError("Unknown calibration plane")
-    if (
-        m.get("plane") == "bare_load"
-        and not str(m.get("deembedding_record") or "").strip()
+    if m.get("plane") == "bare_load":
+        record = m.get("deembedding_record")
+        if (
+            not isinstance(record, str)
+            or not record.strip()
+            or record.strip().startswith(("RECORD_", "REPLACE_"))
+        ):
+            raise ValueError("Supply the verified load plane record")
+    if m.get("kind", "unclassified") not in (
+        "synthetic",
+        "measurement",
+        "unclassified",
     ):
-        raise ValueError("Supply the verified load plane record")
+        raise ValueError("Invalid provenance")
+    if (
+        m.get("kind") != "synthetic"
+        and "SYNTHETIC" in path.read_text("utf-8-sig").upper()
+    ):
+        raise ValueError("Synthetic samples cannot be marked as measurements")
     if not re.fullmatch("[0-9a-f]{64}", str(m.get("project_sha256", ""))) or m.get(
         "sha256"
     ) != digest(path):
@@ -70,11 +88,24 @@ def distinguish(a, b, restored):
     )
 
 
+def normalized_assembly(record):
+    """Keep original labels in the evidence, compare equivalent baseline labels."""
+    result = {k: v.strip() for k, v in record.items()}
+    for k in ("P1", "S1", "P2"):
+        value = "".join(result[k].lower().split())
+        if value in {"dnp", "dnf", "dni", "nc", "open", "未装", "不贴"}:
+            result[k] = "DNP"
+        elif value == "link" or re.fullmatch(r"0+(?:\.0+)?(?:ohms?|ω|r0*)?", value):
+            result[k] = "0 ohm"
+    return result
+
+
 def compare(manifests, out, lo=2402, hi=2480):
     groups = {"A": [], "B": [], "A2": []}
     identity = None
     states = {}
     seen = set()
+    in_band = set()
     evidence = []
     traces = {}
     replacements = set()
@@ -94,6 +125,15 @@ def compare(manifests, out, lo=2402, hi=2480):
         phase = index
         seen.add(m["sha256"])
         ref, rows = window(path, lo, hi)
+        # Comments and out-of-band changes cannot establish independent repeats.
+        signature = tuple(
+            (round(f, 8), round(z.real, 9), round(z.imag, 9)) for f, z in rows
+        )
+        if signature in in_band:
+            raise ValueError(
+                "Repeated complex samples in band, acquire independent sweeps"
+            )
+        in_band.add(signature)
         frequencies = [f for f, _ in rows]
         if grid is not None and frequencies != grid:
             raise ValueError("Use the same sweep grid across all states")
@@ -109,11 +149,17 @@ def compare(manifests, out, lo=2402, hi=2480):
                 "posture",
                 "ufl_mating_count",
             )
-        ] + [ref, m.get("deembedding_record")]
+        ] + [
+            ref,
+            m.get("deembedding_record"),
+            m.get("instrument"),
+            m.get("kind", "unclassified"),
+        ]
+
         if state == "B" and any(
             not isinstance(m.get(k), str)
             or not m[k].strip()
-            or m[k].startswith("RECORD_")
+            or m[k].strip().startswith(("RECORD_", "REPLACE_"))
             for k in ("part_number", "tolerance", "lot")
         ):
             raise ValueError("Record replacement part, tolerance and lot")
@@ -123,7 +169,8 @@ def compare(manifests, out, lo=2402, hi=2480):
                 raise ValueError("Mixed replacement components")
         if identity is None:
             identity = key
-        if identity != key or states.setdefault(state, m["assembly"]) != m["assembly"]:
+        assembly = normalized_assembly(m["assembly"])
+        if identity != key or states.setdefault(state, assembly) != assembly:
             raise ValueError("Mixed assembly, reference plane, board or setup")
         worst = max(db(z, 50) for _, z in rows)
         traces.setdefault(state, []).append([z for _, z in rows])
@@ -131,11 +178,23 @@ def compare(manifests, out, lo=2402, hi=2480):
         evidence.append(dict(manifest=m, manifest_sha256=digest(file), worst_db=worst))
     result = distinguish(*groups.values())
     if (
-        states["A"] != states["A2"]
+        states["A"]["S1"] != "0 ohm"
+        or any(states["A"][k] != "DNP" for k in ("P1", "P2"))
+        or states["A"] != states["A2"]
         or states["A"]["J1"] != states["B"]["J1"]
         or sum(states["A"][k] != states["B"][k] for k in states["A"]) != 1
     ):
         raise ValueError("Restore baseline and change one matching position")
+    changed = next(k for k in states["A"] if states["A"][k] != states["B"][k])
+    part, tolerance, lot = next(iter(replacements))
+    result["change"] = dict(
+        site=changed,
+        before=states["A"][changed],
+        after=states["B"][changed],
+        part_number=part,
+        tolerance=tolerance,
+        lot=lot,
+    )
     result["warnings"] = []
     if identity[4] == "SMA":
         result["warnings"].append("includes_adapter")
@@ -143,6 +202,8 @@ def compare(manifests, out, lo=2402, hi=2480):
         result["warnings"].append("review_connector_wear")
     result.update(
         band_mhz=[lo, hi],
+        kind=identity[-1],
+        passes_all={s: max(values) <= -10 for s, values in groups.items()},
         reference_ohm=50,
         grid_mhz=grid,
         groups=groups,
@@ -168,15 +229,32 @@ def compare(manifests, out, lo=2402, hi=2480):
         f"<tr><td>{k}</td><td>{len(v)}</td><td>{median(v):.2f}</td><td>{max(v) - min(v):.2f}</td><td>{'通过' if max(v) <= -10 else '未全部通过'}</td></tr>"
         for k, v in groups.items()
     )
+    label = {
+        "synthetic": "合成演示 · 不作为实测",
+        "measurement": "实测导入 · 由操作员声明",
+        "unclassified": "来源未分类",
+    }[identity[-1]]
+
+    def show(v):
+        return escape(str(v))
+
+    trace_table = "".join(
+        f"<tr><td>{i:02d}</td><td>{show(e['manifest']['assembly_id'])}</td><td>{show(e['manifest'].get('original_file', '—'))}</td><td>{e['worst_db']:.3f}</td><td><code>{e['manifest']['sha256'][:12]}</code></td></tr>"
+        for i, e in enumerate(evidence, 1)
+    )
     page = f"""<!doctype html><meta charset="utf-8"><title>同板复测</title>
-<style>body{{max-width:840px;margin:4% auto;color:#173351;font:16px/1.6 system-ui}}td,th{{padding:8px 12px;text-align:left;border-bottom:1px solid #d5e3e8}}svg{{width:100%}}</style>
-<h1>同板复测 · {title}</h1><p>{escape(identity[0])} · {identity[4]} · {lo:g}–{hi:g} MHz · 50 Ω</p>
+<style>body{{max-width:840px;margin:4% auto;color:#173351;font:16px/1.6 system-ui}}td,th{{padding:8px 12px;text-align:left;border-bottom:1px solid #d5e3e8}}svg{{width:100%}}code,td{{overflow-wrap:anywhere}}body{{padding:0 14px}}h1,h2{{line-height:1.25}}h2{{margin-top:2em}}th{{background:#eaf2f7}}</style>
+<p>{label}</p><h1>同板复测 · {title}</h1><p>{escape(identity[0])} · {identity[4]} · {lo:g}–{hi:g} MHz · 50 Ω</p>
+<p>更换 {show(changed)}　{show(states["A"][changed])} → {show(states["B"][changed])} · {show(part)} · {show(tolerance)} · 批次 {show(lot)}</p>
 <p>改善量 {result["improvement_db"]:.3f} dB，判定门槛 ±{result["threshold_db"]:.3f} dB。恢复漂移 {result["recovery_drift_db"]:.3f} dB。</p>
 <table><tr><th>状态</th><th>次数</th><th>最差值中位数 / dB</th><th>极差 / dB</th><th>全组 ≤ −10 dB</th></tr>{table}</table>
 <p>A2 为恢复直连。每组绘制最差值最接近组中位数的一条原始轨迹，等距时取较早记录。完整记录见 comparison.json。</p>
 <p>{"测量包含转接线。" if identity[4] == "SMA" else ""}{"请复核连接器磨损。" if identity[6] > 20 else ""}</p>
 <h2>带内 S11 · dB</h2>{chart(grid, lines, -10)}
-<h2>史密斯圆图</h2>{smith_chart(curves)}"""
+<h2>史密斯圆图</h2>{smith_chart(curves)}
+<h2>采集记录</h2><p>仪器 {show(identity[9] or "未登记")} · 校准 {show(identity[2])} · 夹具 {show(identity[3])} · 姿态 {show(identity[5])} · 插拔 {identity[6]} 次</p>
+<table><tr><th>顺序</th><th>状态</th><th>原文件</th><th>最差值 / dB</th><th>摘要前 12 位</th></tr>{trace_table}</table>
+<p>工程摘要 <code>{show(identity[1])}</code></p>"""
     (out / "report.html").write_text(page, encoding="utf8")
     return result
 

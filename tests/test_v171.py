@@ -195,6 +195,7 @@ class Tests(unittest.TestCase):
                 if state == "B"
                 else self.src.read_text()
             ) + f"! run{i}\n"
+            raw = raw.replace(".35 .2", f"{0.35 + i * 0.0001:.5f} .2")
             f.with_suffix(".s1p").write_bytes(raw.encode())
             m = self.m | dict(
                 assembly_id=state, sha256=hashlib.sha256(raw.encode()).hexdigest()
@@ -238,12 +239,21 @@ class Tests(unittest.TestCase):
 
         async def check():
             tools = await api.server.list_tools()
-            self.assertEqual(len(tools), 9)
+            self.assertEqual(len(tools), 12)
             for t in tools:
                 self.assertNotIn("confirm", t.inputSchema["properties"])
                 self.assertEqual(
                     t.annotations.readOnlyHint,
-                    t.name in ("sweep", "screen", "inspect", "trace"),
+                    t.name
+                    in (
+                        "sweep",
+                        "screen",
+                        "inspect",
+                        "trace",
+                        "sweep_quality",
+                        "rf_review",
+                        "pi_sites",
+                    ),
                 )
 
             async def deny(**kw):

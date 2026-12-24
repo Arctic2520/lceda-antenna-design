@@ -1,0 +1,43 @@
+{
+  "kind": "measurement",
+  "board_id": "RECORD_BOARD",
+  "instrument": "RECORD_VNA",
+  "calibration_id": "RECORD_CALIBRATION",
+  "plane": "RECORD_PLANE",
+  "fixture": "RECORD_ADAPTER",
+  "posture": "RECORD_CABLE_POSITION",
+  "ufl_mating_count": null,
+  "replacement": {
+    "site": "S1",
+    "value": "1.5 pF",
+    "part_number": "RECORD_PART",
+    "lot": "RECORD_LOT",
+    "tolerance": "RECORD_ABSOLUTE_TOLERANCE"
+  },
+  "sweeps": [
+    {
+      "state": "A",
+      "file": "A1.s1p"
+    },
+    {
+      "state": "A",
+      "file": "A2.s1p"
+    },
+    {
+      "state": "B",
+      "file": "B1.s1p"
+    },
+    {
+      "state": "B",
+      "file": "B2.s1p"
+    },
+    {
+      "state": "A2",
+      "file": "R1.s1p"
+    },
+    {
+      "state": "A2",
+      "file": "R2.s1p"
+    }
+  ]
+}

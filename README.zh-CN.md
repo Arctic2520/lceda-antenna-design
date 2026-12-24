@@ -1,8 +1,14 @@
-# 嘉立创 PCB 天线设计与仿真 · V1.7.1
+# 嘉立创 PCB 天线设计与仿真 · V1.8 开发版
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 
 [功能与版本计划](ROADMAP.md)　·　[已有工程使用说明](references/project.md)　·　[验收记录](ACCEPTANCE.md)
+
+## 先看芯片侧，再看天线端
+
+[射频保护指南](references/rf-protection.md)提供 WS63 和 ESP32-C3 两套原理图核对示例，涵盖双引脚天线、独立短接符、额外支路和净空冲突。只有审核结果允许调整的三个天线端位号会参与匹配。另可在空白工程试放原生 0603 并核对回读。
+
+[复测台账](references/session.md)支持整组导入、摘要校验和原始数据复算。[对照记录](examples/v1.8/README.md)区分公开数据、合成测试与实机验证。
 
 ## 区分匹配位号与参考面
 
@@ -31,7 +37,7 @@ python scripts/pi_board.py runs/pi
 | 公开参考设计 | [独立建模与曲线对照](examples/v1.6/golden/report.md)，谷点偏差目标 2% 以内 | AN043 约 −1.26%，DN007 约 +12.29%。后者需重建过渡和参考地 |
 | 射频接口 | 用 `product.py --profile` 对照[接口示例](assets/interface-example.json)，运行 test_v16.py | 合成单端路径通过，错误封装、引脚和保护区段阻止位号分配。真实产品板尚需原理图确认 |
 | 测试板 | 按[装配与测量说明](references/measurement.md)生成三种结构和一块负载板 | 四板均完成工程回读和 DRC，等待制板与测量 |
-| 工具集成 | [环境检查和 MCP](references/runtime.md)、[独立任务回放](eval/README.md) | 通过标准客户端列出 9 个工具，分别核对拒绝和批准调谐的结果。离线用例与模型调用分开记录 |
+| 工具集成 | [环境检查和 MCP](references/runtime.md)、[独立任务回放](eval/README.md) | 通过标准客户端列出 12 个工具，分别核对拒绝和批准调谐的结果。离线用例与模型调用分开记录 |
 
 ## 实测调谐与设计报告
 

@@ -1,0 +1,34 @@
+{
+  "scope": "isolated_footprints_only",
+  "connected": false,
+  "components": [
+    {
+      "ref": "R1",
+      "footprint": "R0603",
+      "x_mm": 7.5,
+      "y_mm": 11.9,
+      "rotation_deg": 90,
+      "bom": true,
+      "layer": 2
+    },
+    {
+      "ref": "C1",
+      "footprint": "C0603",
+      "x_mm": 8.4,
+      "y_mm": 14.3,
+      "rotation_deg": 0,
+      "bom": false,
+      "layer": 2
+    },
+    {
+      "ref": "C2",
+      "footprint": "C0603",
+      "x_mm": 8.4,
+      "y_mm": 9.5,
+      "rotation_deg": 0,
+      "bom": false,
+      "layer": 2
+    }
+  ],
+  "drc": true
+}

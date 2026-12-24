@@ -3,9 +3,21 @@
 [![自动测试](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
 [中文使用手册](README.zh-CN.md) · [目标验收表](ACCEPTANCE.md) · [版本计划](ROADMAP.md) · [English](README.en.md)
 
-作者 [Arctic2520](https://github.com/Arctic2520) · V1.7.1 · #嘉立创EDA AI生态热身赛
+作者 [Arctic2520](https://github.com/Arctic2520) · V1.8 开发版 · #嘉立创EDA AI生态热身赛
 
 在一块已经布好走线的 PCB 上，哪条板边能放天线？哪种结构能在整个工作频段内达标？这套 Codex Skill 可以读取嘉立创 EDA 专业版工程，标出板边冲突，调用 openEMS 比较候选天线，并在满足绘制条件的工程副本中落图。打样后，你还可以导入矢量网络分析仪的测量文件，比较直连和匹配方案。
+
+## 先确认哪些器件可以调整
+
+以 WS63 和 ESP32-C3 为例，工具会根据操作者从原理图核实的配置，检查芯片引脚、滤波器、天线端匹配位和净空。用以下命令生成两个[射频检查案例](references/rf-protection.md)和一份[合成复测报告](references/session.md)。
+
+```sh
+python scripts/rf_example.py ws63 runs/ws
+python scripts/rf_example.py esp32-c3 runs/esp
+python scripts/bench_ledger.py runs/bench --demo
+```
+
+打开 runs/ws/review/board1.html 查看保留和可调位号，打开 runs/bench/comparison/report.html 查看直连、换件和恢复的差异。在第二条命令中换用新目录并加上 `--mode keepout`，可复现接地过孔占用净空时的停止流程。
 
 ## 同一颗电容，焊在哪一端？
 
@@ -15,7 +27,7 @@
 python scripts/tune.py examples/v1.7/pi/direct.s1p runs/line --kind simulation --plane J1 --band 2402 2480 --layout-line
 ```
 
-打开 runs/line/report.html 查看仿真初筛。实板换件按[同板复测](references/session.md)保存直连、换件和恢复直连三种状态。另见 [DN007 四组板框与参考地对照](examples/v1.8/dn007-ablation/report.md)。
+打开 runs/line/report.html 查看仿真初筛。实板换件按[同板复测](references/session.md)保存直连、换件和恢复直连三种状态。另见 [DN007 四组板框与参考地对照](examples/v1.8/dn007-ablation/report.md)和[端口数据复算](examples/v1.8/README.md)。
 
 ## V1.7 同一块板，天线放在哪里？
 

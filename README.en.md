@@ -5,6 +5,10 @@
 
 Trace an RF path on a populated board, compare antenna designs with openEMS, draw the winner on a JLCEDA Pro project copy, and tune the matching network from a calibrated sweep. Run the Python tools directly or install the Codex skill.
 
+## Review the radio before tuning
+
+Use [the RF review guide](references/rf-protection.md) to check a board against a WS63 or ESP32-C3 schematic profile. Keep the chip-side filter separate from the three antenna matching sites. Run `python scripts/rf_example.py ws63 runs/ws` to see a synthetic board inspection. Run `python scripts/bench_ledger.py runs/bench --demo` to generate a synthetic six-sweep session with a Smith chart, component records and a comparison of the restored baseline.
+
 ## Check the physical matching site
 
 Run `python scripts/tune.py examples/v1.7/pi/direct.s1p runs/line --kind simulation --plane J1 --band 2402 2480 --layout-line` for the 23 mm fixture. Open runs/line/report.html to inspect the Smith chart and nine line assumptions. Equivalent ideal shunt positions remain tied until there is independent evidence. For bench data, record each sweep and compare the baseline, a single change and the restored baseline. See the [session guide](references/session.md) and [DN007 comparison](examples/v1.8/dn007-ablation/report.md).

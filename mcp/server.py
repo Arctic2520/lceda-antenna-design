@@ -90,6 +90,24 @@ def sweep(file: str) -> dict:
     return execute(root, "sweep", file)
 
 
+@server.tool(annotations=READ)
+def rf_review(file: str, profile: str) -> dict:
+    """Check a single PCB and an independently reviewed WS63 or ESP32-C3 schematic profile. Protected radio parts must never be tuned. An ok result only identifies adjustable sites."""
+    return execute(root, "rf_review", file, profile=profile)
+
+
+@server.tool(annotations=READ)
+def sweep_quality(file: str) -> dict:
+    """Check the raw S1P range, units and passivity for 2402–2480 MHz. Do not infer the calibration plane or assign components from this check."""
+    return execute(root, "sweep_quality", file)
+
+
+@server.tool(annotations=READ)
+def pi_sites(file: str) -> dict:
+    """Compare P1, S1 and P2 with nine line assumptions. Requires a copy of the published 23 mm direct J1 simulation. Returns screening data only."""
+    return execute(root, "pi_sites", file)
+
+
 @server.tool(annotations=WRITE)
 async def solve(file: str, ctx: Context) -> dict:
     """Solve a planar JSON after host approval. Requires an unused results folder. Inspect status and convergence before use."""

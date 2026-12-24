@@ -253,6 +253,7 @@ def snapshot_id():
         "scripts/*.py",
         "scripts/*.js",
         "assets/*.json",
+        "assets/rf/*.json",
         "examples/v1.4/ports.csv",
         "examples/v1.4/runs.json",
         "examples/v1.5/*.s1p",

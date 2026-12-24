@@ -1,0 +1,47 @@
+{
+  "rule": "WS63",
+  "model": "WS63V100",
+  "package": "QFN40",
+  "source": "U1.1",
+  "terminal": "ANT1.1",
+  "interface": "single-ended",
+  "schematic_revision": "synthetic-1",
+  "nets": [
+    "RFIO",
+    "RF_FILTERED",
+    "ANT_FEED"
+  ],
+  "protected": [
+    "C1",
+    "L1",
+    "C2"
+  ],
+  "positions": [
+    "shunt:C3",
+    "series:L2",
+    "shunt:C4"
+  ],
+  "keepout_mm": [
+    1,
+    1,
+    21,
+    6
+  ],
+  "return_path": "two_pin_antenna",
+  "ground": "GND",
+  "protected_packages": [
+    "0201",
+    "0201",
+    "0201"
+  ],
+  "editable_packages": [
+    "0603",
+    "0603",
+    "0603"
+  ],
+  "antenna_model": "MIFA",
+  "antenna_package": "Antenna",
+  "allowed_trace_ids": [
+    "ant_feed_1"
+  ]
+}

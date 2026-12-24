@@ -18,13 +18,36 @@ python scripts/tune.py examples/v1.7/pi/direct.s1p runs/line --kind simulation -
 
 直连基线为 −7.41 dB。P1、P2 在零线长模型中并列，考虑位置后只有 P2 在这九组并联试算中全部达到 −10 dB。范围反映参数敏感性，不能解释成置信区间。接地回路、焊盘和器件寄生仍需独立复核。程序保留空的 assignment，避免自动出换件单。
 
+## 一次整理整组扫频
+
+先用合成数据熟悉目录结构。第一条命令生成六份曲线和复测报告。第二条重算指标并核对文件清单。
+
+```sh
+python scripts/bench_ledger.py runs/demo --demo
+python scripts/bench_ledger.py runs/demo --verify --project assets/session-example.json
+```
+
+实际测量时把[台账模板](../assets/session-example.json)复制到原始 S1P 目录，命名为 session.json。填写板号、仪器、校准记录、实际参考面、夹具、姿态和插拔次数。按采集顺序填写文件名，状态依次为 A、B、A2，各至少两次。每条记录只接受 file 和 state。重复条件变化时另开一组。填写本次变更位号、容值、料号、实际绝对容差及批次。
+
+```sh
+python scripts/sweep_check.py runs/quality raw/A1.s1p raw/B1.s1p
+python scripts/bench_ledger.py runs/board01 --plan raw/session.json --project board.epro2
+python scripts/bench_ledger.py runs/board01 --verify --project board.epro2
+```
+
+目录工程用同一份 .eprj3 及相邻 pcb/*.epcb2。程序依文件相对路径及内容摘要绑定这两类输入。归档工程按原文件的 SHA-256 绑定。请勿重新打包后再核对。原始数据、工程和新输出目录分开存放。不要将样例板号或合成曲线改为实测。
+
+先查看 sweeps.json，检查频率覆盖和反射系数模长。|Γ| ≥ 1 时保留原值并提示复核，严禁直接截断后用于无源负载匹配。通过文件检查后还需确认参考面、实际装配与校准的有效性。
+
+导入后查看 comparison/report.html、comparison/comparison.json 和 index.csv。程序保留原始复数曲线、各次清单和摘要。修改文件、增加未知扫频、只换注释或更改带外数据，均无法据此增加有效的重复次数。校验用于发现混档和意外改动，不能单凭摘要证明真实测量或独立性。
+
 ## 从网分保存原始记录
 
 每次扫频保存一对同名文件，例如 A1.s1p 和 A1.json。复制[清单模板](../assets/measurement-example.json)，替换占位值。用 `Get-FileHash A1.s1p -Algorithm SHA256` 读取文件摘要，转为小写。project_sha256 填制板所用工程快照的 SHA-256，所有记录使用同一份快照。程序核验曲线摘要和工程摘要的一致性，工程与实物的对应关系由操作者核对。
 
 - SMA 校准面之后的转接线及板上网络均包含在测量中。只有校准到 J1 才填 J1。两种输入均只评价整板，不能直接分配位号。
 - 只有经过核对的裸负载面才填 bare_load，并填写 deembedding_record 指向校准或去嵌记录。软件不从曲线猜测校准面。
-- A 为 S1 装 0 Ω，P1、P2 空置。B 只改变一个位置，填写实际料号、绝对容差和批次。A2 表示恢复 A。每种状态独立扫频至少两次，保留相同频点、线缆、姿态、校准号和插拔计数。重新插拔或移动线缆后另开一组。
+- A 为 S1 装 0 Ω，P1、P2 空置。0 Ω 与 0R 等写法按同一装配处理，DNP 改写为小写也不算换件。B 只改变一个位置，填写实际料号、绝对容差和批次。A2 表示恢复 A。每种状态独立扫频至少两次，保留相同频点、线缆、姿态、校准号和插拔计数。重新插拔或移动线缆后另开一组。
 - 现场保留原始 S1P 和装配照片。文件摘要能识别直接复用，不能证明重复测量彼此独立。
 
 ```sh

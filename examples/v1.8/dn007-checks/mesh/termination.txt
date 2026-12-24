@@ -1,0 +1,4 @@
+| openEMS 64bit -- version v0.37.0
+CSXCAD -- Version: v0.7.0
+RunFDTD: end-criteria of -40.00dB reached after 85050 timesteps (-40.70dB)
+Time for 85050 iterations with 589560.00 cells : 658.98 sec

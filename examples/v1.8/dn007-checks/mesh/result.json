@@ -1,0 +1,21 @@
+{
+  "min_mhz": 2456.6,
+  "min_db": -26.06349469273109,
+  "edge_min": false,
+  "target_db": -24.147722200065346,
+  "target_R": 55.90731347049799,
+  "target_X": -2.8801724756689904,
+  "grid": [
+    85,
+    102,
+    68
+  ],
+  "band_edges_db": [
+    -17.00534436636444,
+    -22.554232079174334
+  ],
+  "score": -17.00534436636444,
+  "radiation_efficiency": null,
+  "total_efficiency": null,
+  "efficiency_note": "Requires sheet copper and far_field"
+}

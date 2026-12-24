@@ -14,7 +14,7 @@ from screening import plan
 from product import load, analyze
 
 
-def inspect_data(path):
+def inspect_data(path, profile=None):
     docs = load(path)
     library = {
         d["uuid"]: (
@@ -24,15 +24,17 @@ def inspect_data(path):
         for d, rows in docs
         if d["docType"] in ("DEVICE", "FOOTPRINT")
     }
-    return [analyze(rows, library, 8) for d, rows in docs if d["docType"] == "PCB"]
+    return [
+        analyze(rows, library, 8, profile.get("source") if profile else None, profile)
+        for d, rows in docs
+        if d["docType"] == "PCB"
+    ]
 
 
-def execute(root, op, file):
+def execute(root, op, file, *, profile=None):
     root = Path(root).resolve(strict=True)
-    p = (root / file).resolve(strict=True)
-    if not p.is_relative_to(root) or not p.is_file():
-        raise ValueError("Outside workspace")
-    if op in ("inspect", "trace"):
+    p = checked(root, file)
+    if op in ("inspect", "trace", "rf_review"):
         if p.suffix.lower() not in (".epro", ".epro2", ".eprj3"):
             raise ValueError("Unsupported board")
         if p.suffix.lower() == ".eprj3" and any(
@@ -40,6 +42,17 @@ def execute(root, op, file):
             for q in p.parent.rglob("*")
         ):
             raise ValueError("Linked project")
+        if op == "rf_review":
+            from product import project_digest
+
+            cfg = read(checked(root, profile))
+            if not isinstance(cfg, dict) or not cfg.get("rule"):
+                raise ValueError("Expected a reviewed radio rule")
+            before = project_digest(p)
+            boards = inspect_data(p, cfg)
+            if len(boards) != 1 or project_digest(p) != before:
+                raise ValueError("Expected one stable PCB")
+            return dict(project_sha256=before, **boards[0]["interface_check"])
         boards = inspect_data(p)
         if not boards:
             raise ValueError("Empty project")
@@ -60,6 +73,28 @@ def execute(root, op, file):
         if cfg.get("type") == "nfc":
             raise ValueError("RF only")
         return plan(cfg, cfg.pop("scan", {}))
+    if op == "sweep_quality":
+        from sweep_check import inspect
+
+        if p.suffix.lower() != ".s1p":
+            raise ValueError("Expected S1P")
+        return inspect(p)
+    if op == "pi_sites":
+        from line_screen import screen
+        from tune import window
+
+        reference = Path(__file__).resolve().parents[1] / "examples/v1.7/pi/direct.s1p"
+        if p.suffix.lower() != ".s1p" or p.read_bytes().replace(
+            b"\r\n", b"\n"
+        ) != reference.read_bytes().replace(b"\r\n", b"\n"):
+            raise ValueError("Use only the bundled 23 mm J1 simulation")
+        _, rows = window(p, 2402, 2480)
+        return dict(
+            kind="simulation",
+            model="uniform_lossless_line",
+            assignment={},
+            candidates=screen(rows, -10),
+        )
     if op == "sweep":
         if p.suffix.lower() != ".s1p":
             raise ValueError("Expected s1p")

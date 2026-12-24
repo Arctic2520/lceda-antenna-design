@@ -1,6 +1,8 @@
 """Read-only placement diagnostics for JLCEDA Pro archives and folder projects."""
 
 import argparse
+import hashlib
+from rf_guard import review, panel, needs_review
 import collections
 import json
 import math
@@ -150,7 +152,7 @@ def bounds(path):
     return min(x), min(y), max(x), max(y)
 
 
-def analyze(rows, lib, depth, feed=None):
+def analyze(rows, lib, depth, feed=None, profile=None):
     outline = [v["path"] for k, i, v in rows if k == "POLY" and v.get("layerId") == 11]
     if len(outline) != 1:
         raise ValueError("Expected one board contour")
@@ -166,6 +168,8 @@ def analyze(rows, lib, depth, feed=None):
         if k == "PAD_NET":
             _, parent, pin, *_ = json.loads(i)
             if v.get("padNet"):
+                if str(pin) in nets[parent] and nets[parent][str(pin)] != v["padNet"]:
+                    raise ValueError("Conflicting net assignments for one pad")
                 nets[parent][str(pin)] = v["padNet"]
     items = []
     parts = []
@@ -267,6 +271,7 @@ def analyze(rows, lib, depth, feed=None):
                 ):
                     feeds.append(dict(ref=ref, pin=pin, net=n))
             boxes = []
+            contacts = []
             for p in pads:
                 dx, dy = p["centerX"], p["centerY"]
                 if layer == 2:
@@ -274,20 +279,66 @@ def analyze(rows, lib, depth, feed=None):
                 X = x + dx * math.cos(angle) - dy * math.sin(angle)
                 Y = -(y + dx * math.sin(angle) + dy * math.cos(angle))
                 pad = p["defaultPad"]
+                # A rotated rectangle or ellipse always contains its inscribed disk.
+                if (
+                    layer == 1
+                    and p.get("layerId") == 1
+                    and p.get("num") is not None
+                    and pad.get("padType") in ("RECT", "ELLIPSE")
+                    and not any(
+                        p.get(k)
+                        for k in ("hole", "padOffsetX", "padOffsetY", "specialPad")
+                    )
+                    and min(pad.get("width", 0), pad.get("height", 0)) > 0
+                ):
+                    contacts.append(
+                        dict(
+                            pin=str(p["num"]),
+                            x=(X - left) * UNIT,
+                            y=(Y - top) * UNIT,
+                            radius=min(pad["width"], pad["height"]) * UNIT / 2,
+                        )
+                    )
                 r = math.hypot(pad.get("width", 0), pad.get("height", 0)) / 2
                 if r:
                     boxes.append((X - r, Y - r, X + r, Y + r))
                 else:
                     unknown += 1
+            if profile and "rule" in profile:
+                parts[-1]["contacts"] = contacts
             if boxes:
                 lefts, t, r, b = zip(*boxes)
                 add(k, ref, (min(lefts), min(t), max(r), max(b)), layer, model)
             else:
                 unknown += 1
                 add("ANCHOR", ref, (x - 4, -y - 4, x + 4, -y + 4), layer, model)
+        elif (
+            profile
+            and "rule" in profile
+            and k
+            not in (
+                "META",
+                "ATTR",
+                "LAYER",
+                "LAYER_PHYS",
+                "CANVAS",
+                "PREFERENCE",
+                "ACTIVE_LAYER",
+                "PRIMITIVE",
+                "RULE",
+                "RULE_TEMPLATE",
+                "NET",
+                "PAD_NET",
+                "SILK_OPTS",
+                "D3_ATTRIBUTE",
+                "PANELIZE",
+            )
+            and not (k == "POLY" and layer == 11)
+        ):
+            unknown += 1
         elif k in ("UNMAPPED", "ARC", "TEARDROP"):
             unknown += 1
-    return dict(
+    data = dict(
         size_mm=[round(w, 3), round(h, 3)],
         frame="rectangle" if outline[0][0] == "R" else "endpoint envelope",
         depth_mm=depth,
@@ -298,6 +349,25 @@ def analyze(rows, lib, depth, feed=None):
         unresolved=unknown,
         items=items,
     )
+
+    if profile and "rule" in profile:
+        check, path = review(parts, profile, data)
+        data["interface_check"] = check
+        data["rf_paths"] = [path] if path else data["rf_paths"]
+    elif profile:
+        from rf_path import validate
+
+        data["interface_check"] = validate(data["rf_paths"], profile)
+    if not (profile and "rule" in profile) and any(
+        needs_review(p["model"]) for p in data["rf_paths"]
+    ):
+        data["interface_check"] = dict(
+            ok=False, reason="chip_profile_required", editable=[]
+        )
+    if not data.get("interface_check", {}).get("ok", True):
+        for p in data["rf_paths"]:
+            p["status"] = "blocked"
+    return data
 
 
 def render(data):
@@ -324,6 +394,14 @@ def render(data):
         x, y, u, v = item["box"]
         label = escape(f"{k} · {item['id']} · L{item['layer']} · {item['net']}")
         color = colors[k]
+        if k == "COMPONENT" and item["id"] in data.get("interface_check", {}).get(
+            "protected", []
+        ):
+            color = "#ff944d"
+        if k == "COMPONENT" and item["id"] in data.get("interface_check", {}).get(
+            "editable", []
+        ):
+            color = "#47e0a4"
         if item["line"]:
             a, b, c, d, t = item["line"]
             shape = f'<path d="M{a} {b} L{c} {d}" stroke="{color}" stroke-width="{t}" stroke-linecap="round"/>'
@@ -340,6 +418,12 @@ def render(data):
             listing.append(
                 f'<button data-id="p{j}" data-layer="{int(item["layer"])}">{label}</button>'
             )
+    check = data.get("interface_check", {})
+    if check.get("ok") and check.get("keepout_mm"):
+        x, y, u, v = check["keepout_mm"]
+        body.append(
+            f'<rect x="{x}" y="{y}" width="{u - x}" height="{v - y}" fill="#59ceb1" fill-opacity=".14" stroke="#59ceb1" stroke-dasharray=".6 .2" stroke-width=".12"><title>Antenna keepout</title></rect>'
+        )
     opts = "".join(f"<option>{e}</option>" for e in ["top", "right", "bottom", "left"])
     labels = escape(
         ", ".join(f"{m['ref']} {m['model']}" for m in data["modules"])
@@ -347,9 +431,19 @@ def render(data):
     )
     return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PCB edge review</title>
 <style>body{{background:#f2f6fa;color:#163240;font:16px/1.5 system-ui;margin:3vw}}main{{display:grid;grid-template-columns:3fr 2fr;gap:24px}}svg{{width:100%;max-height:72vh;background:#102b38}}button{{display:block;width:100%;padding:8px;text-align:left;background:white;border:0;border-bottom:1px solid #ccd5dd;overflow-wrap:anywhere}}button:hover,button.active{{background:#ffd7cd}}g{{opacity:.28}}g.hit{{opacity:1}}g.active>*{{stroke:#ff412e;stroke-width:.45;fill:#ff674c;fill-opacity:.6}}#list{{max-height:60vh;overflow:auto}}select{{padding:8px}}@media(max-width:720px){{main{{display:block}}}}</style>
-<h1>PCB edge review · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · {depth} mm inspection strip</p><main><div><svg viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>Teal tracks · amber vias and pads · blue component bounds · pink restricted areas</p></div><div><select id="edge">{opts}</select> <select id="layers"><option value="all">All layers</option><option value="1">Top</option><option value="2">Bottom</option></select> <b id="count"></b><p>Select a row to highlight the object.</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}<p>{escape(str(data.get("interface_check", "")))}</p>
+<h1>PCB edge review · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · {depth} mm inspection strip</p>{panel(check)}<main><div><svg viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>Teal tracks · amber vias and pads · blue component bounds · pink restricted areas</p></div><div><select id="edge">{opts}</select> <select id="layers"><option value="all">All layers</option><option value="1">Top</option><option value="2">Bottom</option></select> <b id="count"></b><p>Select a row to highlight the object.</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}
 <p>Screening only. Component envelopes, pour boundaries and curved outlines are approximate. Unresolved items: {data["unresolved"]}. No clearance certification or PCB edits.</p>
 <script>const $=id=>document.getElementById(id),w={w},h={h},d={depth};function update(){{let e=$('edge').value,n=0;let box={{top:[0,0,w,d],bottom:[0,h-d,w,d],left:[0,0,d,h],right:[w-d,0,d,h]}}[e];['x','y','width','height'].forEach((k,i)=>$('strip').setAttribute(k,box[i]));document.querySelectorAll('.active').forEach(x=>x.classList.remove('active'));document.querySelectorAll('button').forEach(b=>{{let p=$(b.dataset.id),ok=p.dataset.edges.split(' ').includes(e)&&(['all',b.dataset.layer].includes($('layers').value)||!['1','2'].includes(b.dataset.layer));p.classList.toggle('hit',ok);b.style.display=ok?'block':'none';if(ok)n++;b.onclick=()=>{{document.querySelectorAll('.active').forEach(x=>x.classList.remove('active'));b.classList.add('active');p.classList.add('active')}}}});$('count').textContent=n+' overlapping objects'}}$('layers').onchange=$('edge').onchange=update;update()</script>"""
+
+
+def project_digest(source):
+    if source.suffix.lower() != ".eprj3":
+        return hashlib.sha256(source.read_bytes()).hexdigest()
+    h = hashlib.sha256()
+    for f in [source, *sorted((source.parent / "pcb").glob("*.epcb2"))]:
+        h.update(f.relative_to(source.parent).as_posix().encode() + b"\0")
+        h.update(hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()
 
 
 def audit(source, out, depth=8, feed=None, profile=None):
@@ -359,7 +453,10 @@ def audit(source, out, depth=8, feed=None, profile=None):
         source.resolve().parent
     ):
         raise ValueError("Use an external output")
+    snapshot = project_digest(source)
     docs = load(source)
+    if project_digest(source) != snapshot:
+        raise ValueError("Project changed during inspection")
     lib = {
         d["uuid"]: (
             next((v.get("title", "") for k, i, v in r if k == "META"), ""),
@@ -372,15 +469,11 @@ def audit(source, out, depth=8, feed=None, profile=None):
     if not pcbs:
         raise ValueError("No PCB document")
     out.mkdir(parents=True)
+    if profile and "rule" in profile and len(pcbs) != 1:
+        raise ValueError("Select one PCB for the RF profile")
     for idx, r in enumerate(pcbs, 1):
-        data = analyze(r, lib, depth, feed)
-        if profile:
-            from rf_path import validate
-
-            data["interface_check"] = validate(data["rf_paths"], profile)
-            if not data["interface_check"]["ok"]:
-                for candidate in data["rf_paths"]:
-                    candidate["status"] = "blocked"
+        data = analyze(r, lib, depth, feed, profile)
+        data["project_sha256"] = snapshot
         data["title"] = next((v.get("title") for k, i, v in r if k == "META"), str(idx))
         save(out / f"board{idx}.json", data)
         (out / f"board{idx}.html").write_text(render(data), encoding="utf8")
