@@ -11,21 +11,20 @@ from bench_session import validate
 from antenna import read
 from tune import touchstone
 from screening import plan
-from product import load, analyze
+from product import load, analyze, library
 
 
 def inspect_data(path, profile=None):
     docs = load(path)
-    library = {
-        d["uuid"]: (
-            next((v.get("title", "") for k, i, v in rows if k == "META"), ""),
-            [v for k, i, v in rows if k == "PAD"],
-        )
-        for d, rows in docs
-        if d["docType"] in ("DEVICE", "FOOTPRINT")
-    }
+    catalog = library(docs)
     return [
-        analyze(rows, library, 8, profile.get("source") if profile else None, profile)
+        analyze(
+            rows,
+            d.get("local_library", catalog),
+            8,
+            profile.get("source") if profile else None,
+            profile,
+        )
         for d, rows in docs
         if d["docType"] == "PCB"
     ]
@@ -61,6 +60,14 @@ def execute(root, op, file, *, profile=None):
         return [
             dict(
                 size_mm=d["size_mm"],
+                **(
+                    {
+                        "bridges": d["bridges"],
+                        "interface_check": d.get("interface_check"),
+                    }
+                    if d.get("bridges")
+                    else {}
+                ),
                 modules=d["modules"],
                 conflicts=[x["id"] for x in d["items"] if "top" in x["edges"]],
             )

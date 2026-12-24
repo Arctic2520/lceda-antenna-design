@@ -395,6 +395,7 @@ def check_slots(document, path, slots, measurement):
 
 
 NOTES = {
+    "review_copper_bridge": "桥接铜涉及射频网络或网络信息不全。请先复核原理图与铺铜后的导通路径。",
     "signal_gap_or_loop": "该信号网有断点或回路。核对相邻线段端点，不能仅凭相同网名认为导通。",
     "signal_pad_mismatch": "走线端点与信号焊盘不匹配。检查焊盘编号、器件方向和线段终点。",
     "extra_rf_branch": "射频网上有未列入原理图配置的器件。核实分支用途后再判断。",

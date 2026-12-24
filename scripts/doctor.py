@@ -67,10 +67,16 @@ def check(profile):
         sys.version.split()[0] + " " + sys.executable,
         "Use Python 3.13 x64 for the Windows bundle.",
     )
-    if profile in ("rf", "nfc", "all"):
-        mods = ["matplotlib", "numpy"]
-        if profile != "nfc":
+    if profile in ("rf", "nfc", "all", "four-port", "native", "replay"):
+        mods = ["numpy"]
+        if profile in ("rf", "nfc", "all", "four-port"):
+            mods += ["matplotlib"]
+        if profile in ("rf", "all", "four-port"):
             mods += ["h5py", "openEMS", "CSXCAD"]
+        if profile == "four-port":
+            mods += ["skrf", "skrf.circuit"]
+        if profile == "native":
+            mods += ["shapely"]
         probe = """import sys,os
 from pathlib import Path
 if os.name=='nt':
@@ -81,6 +87,10 @@ if os.name=='nt':
 import importlib
 for name in sys.argv[1:]:
     m=importlib.import_module(name)
+    if name=="shapely" and not hasattr(m,"get_parts"):
+        raise ImportError("Need Shapely 2")
+    if name=="skrf.circuit" and not hasattr(m,"Circuit"):
+        raise ImportError("Need scikit-rf Circuit")
     print(name,getattr(m,'__version__','loaded'))
 """
         try:
@@ -93,7 +103,9 @@ for name in sys.argv[1:]:
                 else msg.splitlines()[-1]
                 if msg
                 else str(rc),
-                "Run the setup command, then use its Python. Check OPENEMS_INSTALL_PATH and matching wheels.",
+                "Use scripts/setup_windows.py --pi or install the optional packages in references/four-port.md."
+                if profile in ("native", "four-port")
+                else "Run the setup command, then use its Python. Check OPENEMS_INSTALL_PATH and matching wheels.",
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             add(
@@ -121,7 +133,7 @@ for name in sys.argv[1:]:
                 f"{exe} {exc}",
                 "Set FASTHENRY to a working executable. See references/runtime.md.",
             )
-    if profile in ("eda", "all"):
+    if profile in ("eda", "native", "all"):
         exe = locate_eda()
         try:
             if not exe:
@@ -166,7 +178,11 @@ for name in sys.argv[1:]:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", choices=["rf", "nfc", "eda", "all"], default="all")
+    parser.add_argument(
+        "--profile",
+        choices=["rf", "nfc", "eda", "native", "replay", "four-port", "all"],
+        default="all",
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     report = check(args.profile)

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>23 mm π 型天线板 · 下单与手焊</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#122c39;--muted:#536973;--green:#006957;--edge:#d4dfdf}
+body{background:#eef3f3;color:var(--ink);margin:0;font:15px/1.64 "Microsoft YaHei",system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:32px clamp(14px,4vw,42px)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,3.2vw,39px);letter-spacing:-.035em;line-height:1.25;margin:8px 0 12px}
+h2{font-size:21px;line-height:1.4}
+h3{font-size:16px}
+header{margin:0 0 24px}
+header p{color:var(--muted)}
+label,button{cursor:pointer}
+button{font:inherit;color:inherit;border:none;border-radius:7px;padding:7px 14px;background:transparent}
+small,.kicker{font:600 12px/1.45 "Cascadia Mono",Consolas,monospace;letter-spacing:.08em}
+.kicker{color:var(--green)}
+.wrap{display:grid;grid-template-columns:minmax(325px,.92fr) 1.25fr;align-items:start;gap:22px}
+.panel,figure{margin:0;border-radius:18px;overflow:hidden}
+.panel{background:white;border:1px solid var(--edge);padding:22px 24px}
+figure{background:#0a2731;color:#f5fdfd;padding:18px 18px 15px;position:sticky;top:12px}
+figure .row{font-size:14px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tabs{display:flex;padding:3px;border-radius:10px;background:#eaf0ef}
+figure .tabs{background:#143e49}
+button[aria-pressed=true],.link{background:var(--green);color:#fff}
+figure button[aria-pressed=true]{background:#d1f6ed;color:#183c43}
+button:hover{box-shadow:0 0 0 1px #66baac}
+svg{display:block;width:100%;height:auto;max-height:64vh;min-height:380px;margin:10px auto}
+.board{fill:#09675e;stroke:#83ccbb;stroke-width:.09}
+.GBO{fill:#fff}body[data-face="top"] .GBO{display:none}
+.GBL,.GTL{fill:#238477}.GTL{display:none}.gold{fill:#ffd276}.holes{fill:#041820;stroke:#f7d57c;stroke-width:.095}
+.labels{font-size:1.25px;font-weight:bold;fill:#f3ffff}
+.fine{font-size:.98px;fill:#bcdbdc;font-weight:400}
+.line{stroke:#bad4d5;stroke-width:.07;fill:none}
+.call{fill:none;stroke:#6ceae2;stroke-width:.09;stroke-dasharray:.26 .18}
+.chip{fill:#192f3b;stroke:#e3ecef;stroke-width:.07}
+#cap{fill:#d7944c}
+#front,#cap,#link,#socket{display:none}
+body[data-step="1"] #socket,body[data-step="2"] #socket,body[data-step="1"] #link,body[data-step="2"] #cap{display:block}
+body[data-face="top"] .GBL,body[data-face="top"] .gold,body[data-face="top"] #back{display:none}
+body[data-face="top"] .GTL,body[data-face="top"] #front{display:block}
+figcaption{font-size:12.5px;color:#c4d8db;padding:14px 0 0;border-top:1px solid #32515a}
+.stack{display:grid;gap:16px;min-width:0}
+.num{color:var(--green);padding-right:10px;font:600 16px "Cascadia Mono",monospace}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:15px 0}
+.opt{border-bottom:1px solid var(--edge);padding-bottom:8px}
+.opt span{display:block;color:var(--muted);font-size:12px}
+.opt strong{font-size:16px}
+.note{font-size:14px;color:var(--muted);margin:10px 0}
+.link{display:block;padding:10px 14px;text-align:center;text-decoration:none;border-radius:9px;font:600 14px/1.7 "Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere}
+.link:hover{background:#004938}
+details{color:var(--muted);font-size:13px;margin-top:10px}
+summary{cursor:pointer}
+code{display:block;overflow-wrap:anywhere;letter-spacing:.02em;font-size:12px;padding:6px 0}
+#steps{margin:16px 0;font-size:14px;display:grid;grid-template-columns:repeat(3,1fr)}
+#steps button{padding:8px 3px;font-weight:600}
+#state{font-size:15px}
+#state p{margin-top:6px}
+#meter{padding:10px 12px;background:#e5f5ef;color:#095748;border-radius:9px;font-size:14px}
+table{border-collapse:collapse;width:100%;margin-top:13px;font-size:14px;text-align:left}
+td,th{padding:8px 3px;border-bottom:1px solid #e4ebec}
+th{color:#546b76;font-size:12px;font-weight:500}
+td:first-child{font-weight:700;font-family:monospace;color:var(--green);width:14%}
+td:last-child{font-weight:600;text-align:right}
+th:last-child{text-align:right}
+footer{font-size:13px;color:var(--muted);padding:19px 0 0}
+@media(max-width:820px){.wrap{grid-template-columns:1fr;gap:14px}figure{position:static}svg{min-height:300px;max-height:465px}.panel{padding:18px}main{padding-top:20px}.stack{gap:14px}.opt strong{font-size:14px}.note{font-size:13px}header{margin-bottom:16px}h2{font-size:19px}}
+@media print{body{background:#fff;font-size:12px;print-color-adjust:exact}main{padding:0}.wrap{grid-template-columns:38% 1fr;gap:10px}figure{position:static;padding:10px}.panel{padding:12px}svg{max-height:435px}#steps{font-size:12px}td,th{padding:4px}#state p{font-size:12px}.panel p,footer,.note{font-size:12px}header{margin-bottom:8px}h1{font-size:23px}h2{font-size:15px}.stack{gap:8px}.opts{margin:8px 0;gap:5px}.tabs{font-size:11px}}
+</style>
+</head>
+<body data-face="bottom" data-step="0">
+<main>
+<header><div class="kicker">MIFA &nbsp; / &nbsp; π MATCH &nbsp; / &nbsp; 2402–2480 MHz</div>
+<h1>23 mm 蛇形倒 F 天线手焊板</h1>
+<p>RevB 修正了底层丝印方向。V1.7.1 沿用 V1.7 的铜形。已有这块 π 型板可以直接复用。仅有 V1.6 直连板时，准备做同板换件再打这一款。</p></header>
+<div class="wrap">
+<figure>
+<div class="row"><strong id="side">底面 · 面向焊盘</strong><div class="tabs" aria-label="观察方向"><button id="bottom" aria-pressed="true">底面</button><button id="top" aria-pressed="false">顶面</button></div></div>
+<svg id="pcb" viewBox="-7 -3.7 37 52" role="img" aria-labelledby="diagram">
+<title id="diagram">底面焊盘与器件位置，上方为天线端</title>
+<defs><pattern id="grid" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".045" fill="#396168"/></pattern></defs>
+<rect x="-7" y="-3.7" width="37" height="52" fill="url(#grid)"/>
+<path class="line" d="M0,-.5 V-2 M23,-.5 V-2 M0,-1.45 H7.8 M15.2,-1.45 H23 M0,45.6 V47 M23,45.6 V47 M0,46.5 H7.8 M15.2,46.5 H23"/>
+<text class="fine" x="11.5" y="-1.1" text-anchor="middle">23 mm</text>
+<text class="fine" x="11.5" y="46.8" text-anchor="middle">长 45 mm</text>
+<rect class="board" width="23" height="45" rx=".04"/>
+<g id="art" transform="translate(23,0) scale(-1,1)"><!--COPPER--></g>
+<g id="back" class="labels">
+<g class="call"><rect x="12.94" y="8.75" width="3.32" height="1.5" rx=".24"/><rect x="14.75" y="10.25" width="1.5" height="3.3" rx=".24"/><rect x="12.94" y="13.55" width="3.32" height="1.5" rx=".24"/></g>
+<path class="line" d="M16.32,9.5 H19 L22,7.5 H24 M16.28,11.9 H24 M16.34,14.3 H19 L22,16.3 H24 M17.55,17.5 H19 L22,21 H24"/>
+<text x="24.5" y="7.9">P2</text><text x="24.5" y="12.3">S1</text><text x="24.5" y="16.7">P1</text><text x="24.5" y="21.4">J1</text>
+<path class="line" d="M15.5,15.85 H2"/>
+<text x="2" y="17.1" class="fine">J1 信号脚</text>
+<g id="socket"><rect class="chip" x="13.92" y="16.05" width="3.16" height="2.45" rx=".16"/><circle cx="15.5" cy="17.3" r="1.12" fill="#dbedf0"/><circle cx="15.5" cy="17.3" r=".8" fill="#152f35"/><circle cx="15.5" cy="17.3" r=".21" fill="#ffd276"/></g>
+<rect class="chip" id="link" x="15.08" y="11.07" width=".84" height="1.66" rx=".1"/>
+<rect class="chip" id="cap" x="15.08" y="11.07" width=".84" height="1.66" rx=".1"/>
+<text x="11.5" y="3.4" text-anchor="middle">↑ 天线端</text>
+<text id="stageLabel" text-anchor="middle" x="11.5" y="33.5">裸板 · 9 个焊盘</text>
+<text x="11.5" y="35.4" class="fine" text-anchor="middle">三个匹配位均为英制 0603</text>
+</g>
+<g id="front" class="labels">
+<path class="line" d="M3.5,7.35 L4.9,12 H9 M7.5,6.5 L10,9.7 H15"/>
+<text x="9.6" y="12.4">短路臂</text><text x="15.6" y="10.1">馈电孔</text>
+<text x="11.5" y="26" text-anchor="middle">顶层参考地</text><text x="11.5" y="28.2" text-anchor="middle" class="fine">器件均在另一面</text>
+</g>
+</svg>
+<figcaption id="legend">由打样包的铜层与阻焊开窗绘制。底面已左右翻转，天线端朝上。金色为焊盘，虚线为器件位置，文字是装配标注。</figcaption>
+</figure>
+<div class="stack">
+<section class="panel">
+<h2><span class="num">01</span>只下单这一份 Gerber</h2>
+<div class="opts">
+<div class="opt"><span>板材与层数</span><strong>双层 FR-4</strong></div>
+<div class="opt"><span>成品厚度与铜厚</span><strong>1.0 mm · 外层 1 oz</strong></div>
+<div class="opt"><span>板框与装配</span><strong>23 × 45 mm · 裸板手焊</strong></div>
+<div class="opt"><span>预览核对</span><strong>9 个底面焊盘 · 5 个过孔</strong></div>
+</div>
+<a class="link" href="@ARCHIVE@" download>@NAME@</a>
+<p class="note">点文件名可取用本地压缩包。下单预览应有 5 个孔径 0.30 mm 的金属化孔。板厂编号避开天线端，保持顶端净空。无需贴片。</p>
+<details><summary>核对打样包的 SHA-256</summary><code>@SHA@</code></details>
+</section>
+<section class="panel">
+<h2><span class="num">02</span>按顺序手焊和测通断</h2>
+<div class="tabs" id="steps" aria-label="装配步骤">
+<button aria-pressed="true" data-k="0">空板检查</button><button aria-pressed="false" data-k="1">直连基线</button><button aria-pressed="false" data-k="2">换件复测</button>
+</div>
+<div id="state" aria-live="polite">
+<h3 id="task">先测 J1 信号焊盘到地</h3>
+<p id="how">S1、P1、P2 全部空置。断开仪器，检查 S1 两端之间和相邻焊盘间有无锡桥。</p>
+<p id="meter">J1 信号焊盘对地应开路。S1 靠天线端对地应导通。P2 两端可经顶部短路臂导通。</p>
+</div>
+<table>
+<thead><tr><th>位号</th><th>位置与用途</th><th>本步装配</th></tr></thead>
+<tbody>
+<tr><td>J1</td><td>一代 U.FL 接口</td><td id="j1">空焊盘</td></tr>
+<tr><td>P1</td><td>接口侧对地</td><td>留空</td></tr>
+<tr><td>S1</td><td>馈线串联</td><td id="s1">留空</td></tr>
+<tr><td>P2</td><td>天线侧对地</td><td>留空</td></tr>
+</tbody></table>
+<p class="note">每块备一只 U.FL-R-SMT-1(01) 或已核对焊盘的同型座子，一颗英制 0603 的 0 Ω 电阻。按需另备同封装 1.5 pF C0G。三个匹配位的铜间隙均为 0.80 mm。</p>
+</section>
+<section class="panel">
+<h2><span class="num">03</span>把两次扫频留在同一块板上</h2>
+<p class="note">先保存 0 Ω 的原始 S1P。固定板、线缆和参考面，建议扫 2.30–2.60 GHz，至少 401 点，保留相位和校准记录。换件后按相同条件复测，比较 2402–2480 MHz 带内最差 S11 是否 ≤ −10 dB。</p>
+</section>
+</div>
+</div>
+<footer>这是一块无源测试板。图中铜层、阻焊与钻孔位置来自已核对的打样包，器件轮廓仅示意安装位置。直流通断可以帮助发现焊接问题，射频匹配需要扫频确认。</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const steps=[
+{label:'裸板 · 9 个焊盘',title:el('task').textContent,how:el('how').textContent,meter:el('meter').textContent,j1:'空焊盘',s1:'留空'},
+{label:'直连基线 · S1 装 0 Ω',title:'先焊 J1，再焊 S1 的 0 Ω',how:'J1 的独立信号脚朝向 P1。焊好座子后先测中心针对地仍开路，再装 0 Ω。P1 和 P2 都留空。',meter:'装上 0 Ω 后，J1 中心针可通过短路臂对地导通。保留这次扫频作为同板基线。',j1:'已焊 U.FL',s1:'0 Ω'},
+{label:'换件试验 · S1 串 1.5 pF',title:'直连未达标时再尝试换件',how:'断开仪器并移除 0 Ω，清理焊锡。只在 S1 装一颗 1.5 pF 高频 C0G 电容。P1 和 P2 继续留空。',meter:'装电容后，J1 中心针对地稳态应开路。1.5 pF 是试验值，若实测变差可恢复 0 Ω。',j1:'保留 U.FL',s1:'1.5 pF'}
+]
+const legend=el('legend').textContent
+function view(top){
+document.body.dataset.face=top?'top':'bottom'
+el('art').setAttribute('transform',top?'translate(0,0)':'translate(23,0) scale(-1,1)')
+el('top').setAttribute('aria-pressed',String(top))
+el('bottom').setAttribute('aria-pressed',String(!top))
+el('side').textContent=top?'顶面 · 辐射臂':'底面 · 面向焊盘'
+el('diagram').textContent=el('side').textContent+'，上方为天线端'
+el('legend').textContent=top?'顶层蛇形辐射臂和参考地通过左侧短路臂连接。沿长边翻转 PCB 看底面，保持天线端朝上。':legend
+}
+el('top').onclick=()=>view(true)
+el('bottom').onclick=()=>view(false)
+const buttons=[...document.querySelectorAll('[data-k]')]
+buttons.forEach((button,i)=>button.onclick=()=>{
+const s=steps[i]
+document.body.dataset.step=String(i)
+buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+el('stageLabel').textContent=s.label
+el('task').textContent=s.title
+for(const k of ['how','meter','j1','s1']) el(k).textContent=s[k]
+view(false)
+if(matchMedia('(max-width:820px)').matches) el('side').scrollIntoView({block:'nearest'})
+})
+</script>
+</body>
+</html>

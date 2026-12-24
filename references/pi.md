@@ -16,6 +16,16 @@ python scripts/pi_board.py runs/pi
 
 板厂预览选择从底面观察，保持天线端朝上。P2、S1、P1、J1 自上而下正向可读，板身标有 MIFA 23 PI 与 0603 V1.7。程序对照[底层丝印样本](../examples/v1.7/pi/legend.gbo)的笔画特征检查六行文字。导出时间和未使用的光圈编号可能变化，每次用本次导出的 fabrication.json 核对摘要。
 
+### 核对打样包和底面焊接方向
+
+安装 Shapely 2 后可以从刚导出的 Gerber 生成离线手焊图。保留同目录下的 `fabrication.json`、`geometry.json` 和 `readback.json`。图上可以切换顶底面、空板、直连和换件状态。
+
+```sh
+python scripts/fixture_view.py runs/pi/geometry-only.zip runs/pi/assembly.html
+```
+
+图中焊盘来自铜层与阻焊开口的交集，底面丝印来自 GBO。页面显示的摘要对应实际选择的压缩包。重导出改变 ZIP 摘要时，脚本还会核对工程回读与 DRC、板图、元件间隙、铜形、钢网、钻孔和六行文字。少任意一项请重新生成。检查按本板的专业版导出格式编写。
+
 ## 从底面看焊接位置
 
 ![底面装配方向与位号](../examples/v1.7/pi/assembly.svg)

@@ -37,12 +37,43 @@ python scripts/product.py board.epro2 runs/review --profile reviewed.json
 
 三段信号网分别检查芯片到滤波电感、滤波电感到天线侧串联器件、串联器件到天线。线段须在顶层显式相接，平面顶点要落在对应信号焊盘内。程序对带脚号的顶层实心矩形和椭圆焊盘使用内切圆，检查端点并筛查异网走线或焊盘接触。signal_routes 列出每段的网络、引脚和图元 ID。遇到跨层、断点、环路、未核明的短截线或缺少焊盘数据时停止。地回流、实际铜形和间距仍需查看铺铜后 DRC。
 
-部分目录工程的 PCB 文档没有库中封装详情，遇到 incomplete_geometry 应使用带完整封装与器件信息的归档复核。平面包围框检查不能替代 DRC 或电磁求解。
+工具按每份 .epcb2 自带的封装库解析引脚。底层封装先镜像局部 Y 坐标，再按器件角度旋转。缺少引脚几何或同一库内存在冲突时，改用附带完整封装的工程归档复核。平面包围框检查不能替代 DRC 或电磁求解。
 
-## 单独验证 0603 原生器件
+## 在独立工程里验证原生 0603 器件
+
+### 先检查封装和方向
 
 ```sh
 python scripts/native_probe.py runs/native --system-library
 ```
 
 命令会通过嘉立创专业版访问系统库，创建独立试验工程，保存并重新打开。系统库匹配到 [C21189](https://jlcpcb.com/partdetail/C21189) 和 [C77029](https://jlcpcb.com/partdetail/MurataElectronics-GRM1885C1H1R5BA01D/C77029) 后，在底面试放一只电阻和两只电容。核对封装、坐标、角度、位号和加入 BOM 的标志。R1 对应 S1，C1、C2 对应 P1、P2。该试验不连线，也不生成生产文件，详见[本地回读结果](../examples/v1.8/native-readback.json)。
+
+### 复核原理图更新、铺铜和生产图层
+
+下面的试验使用嘉立创 EDA 专业版 4.1.128、系统库和 Shapely 2。它只创建独立工程。选择空的输出路径，在工程目录外运行检查。输出路径已经存在时程序退出。
+
+```sh
+python scripts/doctor.py --profile native
+python scripts/native_fixture.py runs/native-pi --system-library
+python scripts/fixture_copper.py runs/native-pi/checks/review-only.zip --native
+```
+
+打开 `verified.json` 中的 `project` 所指工程。原理图给出了装配顺序，`checks/schematic.png` 是同一页的导出图。R1 跨接 RF 与 ANT_FEED，初装 0 Ω。C1、C2 是两处预留位。库中显示的 1.5 pF 只给符号和封装定型，BOM 应仅包含 R1。
+
+| 位置 | 原生位号 | 引脚 1 | 引脚 2 | 底面中心 mm | 旋转 |
+|---|---|---|---|---|---|
+| S1 | R1 | RF | ANT_FEED | 7.5，11.9 | 90° |
+| P1 | C1 | GND | RF | 8.2，14.3 | 180° |
+| P2 | C2 | GND | ANT_FEED | 8.2，9.5 | 180° |
+
+坐标以顶视图左上角为原点，向下为正。坐标表中的 Y 轴方向相反。J1 使用独立手焊焊盘。
+
+1. 通过 `pcb_PrimitiveComponent.create` 放好三颗器件，逐脚核对供应商编码、封装、坐标、方向和网络。重开后再次从原理图导入，检查器件及封装标识和六条 PAD_NET 记录。
+2. 顶层短路臂使用一处[桥接铜](https://prodocs.lceda.cn/cn/pcb/place-fill-region/)连接 ANT_FEED 和 GND。程序先检查这段铜两端的预期接触，再关闭自己的工程，在指定矩形上写入桥接网络。它也在关闭后调整三处位号和新建文字的缺省显示字段。任一多余短接、位置不符或格式检查失败都会终止流程。
+3. 重建两层铺铜，核对原理图和 PCB 的 DRC，以及 BOM、坐标表、钻孔、阻焊、焊膏和底面丝印。底面图层由 Gerber 重新解析。三个位号需形成三个独立的文字行。
+4. 检查裸板 J1 信号到地断开、天线端经短路臂回到地。再在内存里切去一小段短路臂，确认 P2 两端随之分开。另在故障副本加一条跨接 C2 的走线，要求 DRC 指出与这条走线相关的焊盘接触。
+
+[检查记录](../examples/v1.9/native/verified.json)中的 `orderable: false` 有实际原因。C1、C2 没有加入 BOM，但两处仍出现在坐标文件和钢网中。三处间隙依次为 0.55、0.60、0.55 mm，和[手焊板](pi.md)的 0.80 mm 不同。不要把这份生产图层直接用于代贴或套用手焊板四端口结果。
+
+遇到未核实的桥接网络时，通用产品板检查会返回 `review_copper_bridge`，保留只读报告。这个专用试验的检查结果仅对应这一块板。

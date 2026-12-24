@@ -65,14 +65,43 @@ def legacy(text):
     return rows
 
 
+def library(docs):
+    lib = {}
+    for d, rows in docs:
+        if d["docType"] not in ("DEVICE", "FOOTPRINT"):
+            continue
+        entry = (
+            next((v.get("title", "") for k, i, v in rows if k == "META"), ""),
+            [v for k, i, v in rows if k == "PAD"],
+        )
+        if d["uuid"] in lib and lib[d["uuid"]] != entry:
+            raise ValueError("Ambiguous library identity")
+        lib[d["uuid"]] = entry
+    return lib
+
+
+def pad_position(x, y, layer, angle, dx, dy):
+    """Pro mirrors local Y before in-plane rotation on bottom-side packages."""
+    if layer == 2:
+        dy = -dy
+    return (
+        x + dx * math.cos(angle) - dy * math.sin(angle),
+        -(y + dx * math.sin(angle) + dy * math.cos(angle)),
+    )
+
+
 def load(path):
     if path.suffix.lower() == ".eprj3":
-        return [
-            (dict(docType="PCB", uuid=p.stem), r)
-            for p in sorted((path.parent / "pcb").glob("*.epcb2"))
-            for d, r in documents(p.read_text(encoding="utf-8-sig"))
-            if d["docType"] == "PCB"
-        ]
+        docs = []
+        for p in sorted((path.parent / "pcb").glob("*.epcb2")):
+            embedded = list(documents(p.read_text(encoding="utf-8-sig")))
+            local = library(embedded)
+            docs.extend(
+                (dict(d, local_library=local), rows)
+                for d, rows in embedded
+                if d["docType"] == "PCB"
+            )
+        return docs
     docs = []
     with zipfile.ZipFile(path) as z:
         files = [
@@ -172,6 +201,8 @@ def analyze(rows, lib, depth, feed=None, profile=None):
                     raise ValueError("Conflicting net assignments for one pad")
                 nets[parent][str(pin)] = v["padNet"]
     items = []
+    bridges = []
+    pad_centers = []
     parts = []
     modules = []
     feeds = []
@@ -234,6 +265,29 @@ def analyze(rows, lib, depth, feed=None, profile=None):
             else:
                 unknown += 1
         elif k in ("POUR", "FILL", "REGION"):
+            if k == "FILL" and (v.get("isBridgingCopper") or v.get("networkList")):
+                networks = v.get("networkList")
+                valid = (
+                    v.get("isBridgingCopper") is True
+                    and isinstance(networks, list)
+                    and all(isinstance(n, str) and n.strip() for n in networks)
+                    and len(set(networks)) == len(networks) >= 2
+                    and layer in (1, 2)
+                    and v.get("fillStyle") == "SOLID"
+                    and not net
+                )
+                bridges.append(
+                    dict(
+                        id=str(i),
+                        layer=layer,
+                        networks=networks if valid else [],
+                        valid=bool(valid),
+                    )
+                )
+                if not valid:
+                    unknown += 1
+                net = " ↔ ".join(networks) if valid else "待核对"
+                k = "BRIDGE"
             for path in v["path"]:
                 try:
                     add(k, i, bounds(path), layer, net)
@@ -274,10 +328,19 @@ def analyze(rows, lib, depth, feed=None, profile=None):
             contacts = []
             for p in pads:
                 dx, dy = p["centerX"], p["centerY"]
-                if layer == 2:
-                    dx = -dx
-                X = x + dx * math.cos(angle) - dy * math.sin(angle)
-                Y = -(y + dx * math.sin(angle) + dy * math.cos(angle))
+                X, Y = pad_position(x, y, layer, angle, dx, dy)
+                if p.get("num") is not None:
+                    number = str(p["num"])
+                    pad_centers.append(
+                        dict(
+                            ref=ref,
+                            pin=number,
+                            layer=layer,
+                            net=nets[i].get(number, ""),
+                            x_mm=round((X - left) * UNIT, 5),
+                            y_mm=round((Y - top) * UNIT, 5),
+                        )
+                    )
                 pad = p["defaultPad"]
                 # A rotated rectangle or ellipse always contains its inscribed disk.
                 if (
@@ -344,6 +407,8 @@ def analyze(rows, lib, depth, feed=None, profile=None):
         depth_mm=depth,
         counts=dict(collections.Counter(k for k, i, v in rows)),
         modules=modules,
+        bridges=bridges,
+        pad_centers=pad_centers,
         rf_paths=trace(parts, feed),
         feed_candidates=feeds,
         unresolved=unknown,
@@ -380,6 +445,23 @@ def analyze(rows, lib, depth, feed=None, profile=None):
         data["interface_check"] = dict(
             ok=False, reason="chip_profile_required", editable=[]
         )
+    signal_nets = {
+        step["net"] for row in data["rf_paths"] for step in row.get("steps", [])
+    }
+    signal_nets.update(data.get("rf_overlay", {}).get("nets", []))
+    signal_nets.update(p["net"] for p in feeds)
+    # Unknown bridges and any bridge touching the RF path need an independent
+    # physical review. A net list cannot establish local isolation after pours.
+    for bridge in bridges:
+        if (
+            not bridge["valid"]
+            or signal_nets.intersection(bridge["networks"])
+            or any(re.match(r"^(?:RF|ANT)(?:_|$)", n, re.I) for n in bridge["networks"])
+        ):
+            data["interface_check"] = dict(
+                ok=False, reason="review_copper_bridge " + bridge["id"], editable=[]
+            )
+            break
     if not data.get("interface_check", {}).get("ok", True):
         for p in data["rf_paths"]:
             p["status"] = "blocked"
@@ -397,6 +479,7 @@ def render(data):
         "ANCHOR": "#a4adff",
         "REGION": "#ff8898",
         "FILL": "#6879a3",
+        "BRIDGE": "#ffc873",
         "POUR": "#446e84",
     }
     modules = {m["ref"] for m in data["modules"]}
@@ -424,11 +507,20 @@ def render(data):
             "editable", []
         ):
             color = "#47e0a4"
-        signal = (k == "COMPONENT" and item["id"] in radio) or (
-            k == "LINE" and item["net"] in signals
+        signal = (
+            k == "BRIDGE"
+            or (k == "COMPONENT" and item["id"] in radio)
+            or (k == "LINE" and item["net"] in signals)
         )
         alert = (
-            (k == "LINE" and reason == "signal_gap_or_loop" and item["net"] == target)
+            (
+                k == "BRIDGE"
+                and reason == "review_copper_bridge"
+                and item["id"] == target
+            )
+            or (
+                k == "LINE" and reason == "signal_gap_or_loop" and item["net"] == target
+            )
             or (
                 reason in ("signal_pad_mismatch", "unexpected_pad_contact")
                 and item["id"] == target.split(".")[0]
@@ -481,9 +573,21 @@ def render(data):
         ", ".join(f"{m['ref']} {m['model']}" for m in data["modules"])
         or "No confirmed module label"
     )
+    bridge_note = (
+        (
+            "<p>桥接铜连接 "
+            + "、".join(
+                escape(" ↔ ".join(b["networks"]) or "待核对")
+                for b in data.get("bridges", [])
+            )
+            + "。请在铺铜后核对短路臂与焊盘隔离。</p>"
+        )
+        if data.get("bridges")
+        else ""
+    )
     return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>板边与射频路径检查</title>
 <style>body{{background:#f2f6fa;color:#163240;font:16px/1.5 system-ui;margin:3vw}}main{{display:grid;grid-template-columns:3fr 2fr;gap:24px}}svg{{width:100%;max-height:72vh;background:#102b38}}button{{display:block;width:100%;padding:8px;text-align:left;background:white;border:0;border-bottom:1px solid #ccd5dd;overflow-wrap:anywhere}}button:hover,button.active{{background:#ffd7cd}}g{{opacity:.28}}g.hit{{opacity:1}}summary{{cursor:pointer;color:#15577d}}code{{overflow-wrap:anywhere}}g.active>*{{stroke:#ff412e;stroke-width:.45;fill:#ff674c;fill-opacity:.6}}#list{{max-height:60vh;overflow:auto}}select{{padding:8px}}@media(max-width:720px){{main{{display:block}}}}</style>
-<h1>板边与射频路径检查 · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · 板边检查深度 {depth} mm</p>{panel(check)}<main><div><svg id="board" viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>青色走线 · 黄色过孔和焊盘 · 蓝色器件包围框 · 粉色限制区</p><p>橙色器件为保留位，绿色器件为可调位。红色标出已定位的异常对象。</p></div><div><select id="edge" aria-label="检查区域">{opts}</select> <select id="layers" aria-label="铜层"><option value="all">全部铜层</option><option value="1">顶层</option><option value="2">底层</option></select> <b id="count"></b><p>单击列表可在板图中高亮对应图元。</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}
+<h1>板边与射频路径检查 · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · 板边检查深度 {depth} mm</p>{bridge_note}{panel(check)}<main><div><svg id="board" viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>青色走线 · 黄色过孔和焊盘 · 蓝色器件包围框 · 粉色限制区</p><p>橙色器件为保留位，绿色器件为可调位。红色标出已定位的异常对象。</p></div><div><select id="edge" aria-label="检查区域">{opts}</select> <select id="layers" aria-label="铜层"><option value="all">全部铜层</option><option value="1">顶层</option><option value="2">底层</option></select> <b id="count"></b><p>单击列表可在板图中高亮对应图元。</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}
 <p>采用器件包围框和近似边界初筛，未解析图元共 {data["unresolved"]} 个。结果仅供复核，原工程保持不变。</p>
 <script>
 const $=id=>document.getElementById(id),w={w},h={h},d={depth}
@@ -535,22 +639,15 @@ def audit(source, out, depth=8, feed=None, profile=None):
     docs = load(source)
     if project_digest(source) != snapshot:
         raise ValueError("Project changed during inspection")
-    lib = {
-        d["uuid"]: (
-            next((v.get("title", "") for k, i, v in r if k == "META"), ""),
-            [v for k, i, v in r if k == "PAD"],
-        )
-        for d, r in docs
-        if d["docType"] in ("DEVICE", "FOOTPRINT")
-    }
-    pcbs = [r for d, r in docs if d["docType"] == "PCB"]
+    lib = library(docs)
+    pcbs = [(d.get("local_library", lib), r) for d, r in docs if d["docType"] == "PCB"]
     if not pcbs:
         raise ValueError("No PCB document")
     out.mkdir(parents=True)
     if profile and "rule" in profile and len(pcbs) != 1:
         raise ValueError("Select one PCB for the RF profile")
-    for idx, r in enumerate(pcbs, 1):
-        data = analyze(r, lib, depth, feed, profile)
+    for idx, (catalog, r) in enumerate(pcbs, 1):
+        data = analyze(r, catalog, depth, feed, profile)
         data["project_sha256"] = snapshot
         data["title"] = next((v.get("title") for k, i, v in r if k == "META"), str(idx))
         save(out / f"board{idx}.json", data)

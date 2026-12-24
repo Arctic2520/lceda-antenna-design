@@ -22,13 +22,22 @@ def install_skill(dest):
     if dest.exists():
         raise FileExistsError(f"{dest} exists. Back up and update deliberately.")
     dest.mkdir(parents=True)
-    for folder in ["assets", "references", "agents", "scripts", "mcp"]:
+    for folder in [
+        "assets",
+        "references",
+        "agents",
+        "scripts",
+        "mcp",
+        "examples",
+        "LICENSES",
+    ]:
         shutil.copytree(
             ROOT / folder,
             dest / folder,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
-    shutil.copy2(ROOT / "SKILL.md", dest)
+    for name in ["SKILL.md", "LICENSE", "REUSE.toml"]:
+        shutil.copy2(ROOT / name, dest)
 
 
 def ems_bundle(base, archive):
@@ -133,6 +142,15 @@ def setup(args):
         "matplotlib>=3.9,<4",
         "h5py>=3.11,<4",
     )
+    if args.pi:
+        run(
+            "-m",
+            "pip",
+            "install",
+            "--only-binary=:all:",
+            "scikit-rf==2.3.0",
+            "shapely==2.2.0",
+        )
     if args.profile != "nfc":
         home = ems_bundle(base, args.archive)
         os.environ["OPENEMS_INSTALL_PATH"] = str(home)
@@ -153,6 +171,8 @@ def setup(args):
         os.environ["FASTHENRY"] = str(exe) if exe.is_file() else locate_fh()
     for profile in ["rf", "nfc"] if args.profile == "both" else [args.profile]:
         run(ROOT / "scripts/doctor.py", "--profile", profile)
+    if args.pi and args.profile != "nfc":
+        run(ROOT / "scripts/doctor.py", "--profile", "four-port")
     if args.skill:
         install_skill(args.skill.resolve())
     print(f"Python: {py}")
@@ -164,6 +184,9 @@ def setup(args):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument(
+        "--pi", action="store_true", help="Add scikit-rf and Shapely for the pi fixture"
+    )
     ap.add_argument("--root", type=Path, default=BASE)
     ap.add_argument("--archive", type=Path, help="Previously downloaded official ZIP")
     ap.add_argument("--profile", choices=["rf", "nfc", "both"], default="rf")

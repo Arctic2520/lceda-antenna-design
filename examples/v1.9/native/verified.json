@@ -1,0 +1,91 @@
+{
+  "kind": "native_bridge",
+  "assembly_notes": 5,
+  "project": "project/Antenna.eprj3",
+  "sync_attempts": 1,
+  "orderable": false,
+  "pcb_drc": true,
+  "schematic_drc": true,
+  "reimported": true,
+  "reopened": true,
+  "assigned_pins": 6,
+  "native_created": 3,
+  "offline": {
+    "pins": 6,
+    "editable": false,
+    "reason": "review_copper_bridge"
+  },
+  "networks": [
+    "RF",
+    "ANT_FEED",
+    "GND"
+  ],
+  "return_bridge": {
+    "layer": 1,
+    "networks": [
+      "ANT_FEED",
+      "GND"
+    ],
+    "bounds_mm": [
+      3,
+      6.25,
+      4,
+      8.5
+    ]
+  },
+  "pours": 2,
+  "assembly": {
+    "fitted": [
+      "R1"
+    ],
+    "dnp_in_placement": [
+      "C1",
+      "C2"
+    ],
+    "connector_manual": "J1"
+  },
+  "copper": {
+    "geometry": "native_bridge",
+    "outline_mm": [
+      23,
+      45
+    ],
+    "plated_vias": 5,
+    "pads": 9,
+    "bare_nets": 2,
+    "j1_isolated_s1_open": true,
+    "bare_antenna_dc_ground": true,
+    "p2_local_bridge": false,
+    "local_gap_mm": {
+      "P1": 0.55,
+      "S1": 0.6,
+      "P2": 0.55
+    },
+    "mask_openings": 9,
+    "paste_openings": 9,
+    "dnp_with_paste": [
+      "C1",
+      "C2"
+    ],
+    "nets_after_virtual_arm_cut": 3,
+    "isolation_after_virtual_arm_cut": true,
+    "separated_designators": [
+      "C2",
+      "R1",
+      "C1"
+    ]
+  },
+  "negative_control": {
+    "site": "P2",
+    "detected": true,
+    "violations": 3
+  },
+  "sha256": {
+    "PCB1.epcb2": "5efdfb88237b7bd5302427f51ecab5be0ee8ec82c0544e51a69589466b1b5537",
+    "P1.esch2": "7f4c5bd4539d791df2695817813ee2e3996edc2849f62c4c22492f211aa2da86",
+    "schematic.png": "179e746596572978023aeadd6b20011570d5f52decbf3aca1d49fe8a09c27be6",
+    "bom.tsv": "73e3118cb3a2ac885d4f98f8fc6bfe6ef4130dbd4d59097ddfef1288db6fec65",
+    "placement.tsv": "98c9fb7eb56f3d8a672f1eeff344fc0b42083b2c5d7c8e6df9dbffe8d4df11ba",
+    "review-only.zip": "6c524259454beb0c9a0966c257692b4f57c3d3081fa084504e482cf879e73348"
+  }
+}
