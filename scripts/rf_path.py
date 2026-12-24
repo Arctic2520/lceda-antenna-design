@@ -148,13 +148,13 @@ def summary(paths):
             + "</li>"
         )
     return (
-        "<h2>RF path review</h2>"
+        "<h2>射频网表路径</h2>"
         + (
             "<ul>" + "".join(rows) + "</ul>"
             if rows
-            else "<p>No labeled single-ended source found.</p>"
+            else "<p>未识别带标签的单端馈点。</p>"
         )
-        + "<p>Check pin functions, assembly options and the reference circuit before choosing a measurement plane.</p>"
+        + "<p>选择参考面前请核实引脚功能、实际装配与参考电路。网表路径仅用于追踪，若上方提示停止，请先排除冲突。</p>"
     )
 
 

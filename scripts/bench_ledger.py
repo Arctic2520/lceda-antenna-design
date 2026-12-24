@@ -9,7 +9,7 @@ import tempfile
 
 from antenna import read, save
 from bench_session import compare, digest
-from product import project_digest
+from product import documents, project_digest
 from tune import touchstone
 from outcome import outcome
 
@@ -25,6 +25,32 @@ def field(record, key):
     return value.strip()
 
 
+def snapshot(project, *, demo):
+    """Verify that a folder project includes its declared PCB documents."""
+    if not project.is_file() or not project.stat().st_size:
+        raise ValueError("Missing engineering snapshot")
+    if project.suffix.lower() == ".eprj3":
+        boards = read(project).get("profile", {}).get("pcbs")
+        if not isinstance(boards, dict) or not boards:
+            raise ValueError("Missing PCB list in folder project")
+        actual = []
+        for pcb in sorted((project.parent / "pcb").glob("*.epcb2")):
+            records = documents(pcb.read_text(encoding="utf-8-sig"))
+            ids = {
+                h.get("uuid")
+                for h, rows in records
+                if h.get("docType") == "PCB" and rows
+            }
+            if len(ids) != 1 or not next(iter(ids)):
+                raise ValueError("Cannot identify PCB document")
+            actual.extend(ids)
+        if len(actual) != len(boards) or set(actual) != set(boards):
+            raise ValueError("Missing or mismatched PCB documents")
+    elif not demo and project.suffix.lower() in (".s1p", ".json"):
+        raise ValueError("Use the board project, not a sweep or session template")
+    return project_digest(project)
+
+
 def capture(plan, project, out, *, demo=False):
     if out.exists() or out.is_symlink():
         raise FileExistsError(out)
@@ -33,9 +59,6 @@ def capture(plan, project, out, *, demo=False):
         and out.resolve().is_relative_to(project.resolve().parent)
     ):
         raise ValueError("Use a new directory outside the inputs")
-    if not project.is_file():
-        raise ValueError("Missing engineering snapshot")
-    source_hash = project_digest(project)
     plan_digest = digest(plan)
     p = read(plan)
     kind = "synthetic" if demo else "measurement"
@@ -46,6 +69,7 @@ def capture(plan, project, out, *, demo=False):
         or field(p, "board_id").upper().startswith("DEMO-")
     ):
         raise ValueError("Synthetic metadata is reserved for the example")
+    source_hash = snapshot(project, demo=demo)
     if p.get("plane") not in ("J1", "SMA"):
         raise ValueError("Use calibrated J1 or SMA sweeps")
     base = {
@@ -158,7 +182,8 @@ def verify(folder, project):
         for p in (folder / name).iterdir()
     }
     if (
-        actual != expected - {"session.json", "index.csv"}
+        any(p.suffix.lower() == ".s1p" for p in folder.iterdir())
+        or actual != expected - {"session.json", "index.csv"}
         or set(sums) != expected
         or any(
             (folder / n).resolve() != folder.resolve() / n or digest(folder / n) != h
@@ -198,8 +223,8 @@ def verify(folder, project):
             )
         ):
             raise ValueError("Session does not match sweep manifests")
-    snapshot = project_digest(project)
-    if any(v["manifest"]["project_sha256"] != snapshot for v in meta["evidence"]):
+    source_hash = snapshot(project, demo=session.get("kind") == "synthetic")
+    if any(v["manifest"]["project_sha256"] != source_hash for v in meta["evidence"]):
         raise ValueError("Wrong project snapshot")
     with tempfile.TemporaryDirectory() as tmp:
         rebuilt = compare(files, Path(tmp) / "repeat")
@@ -256,7 +281,7 @@ if __name__ == "__main__":
     with outcome(None if a.verify else a.out):
         try:
             if a.demo:
-                project = (
+                project = a.project or (
                     Path(__file__).resolve().parents[1] / "assets/session-example.json"
                 )
                 with tempfile.TemporaryDirectory() as td:

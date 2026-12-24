@@ -22,6 +22,119 @@ def _require(ok, reason):
         raise ValueError(reason)
 
 
+def _route(board, by_ref, net, start, stop, taps):
+    """Check signal contacts on one explicitly routed, top-layer net."""
+    refs = [start, *taps, stop]
+    pads = {}
+    for ref in refs:
+        part = by_ref[ref]
+        pins = [k for k, name in part["pins"].items() if name == net]
+        contacts = [p for p in part["contacts"] if p["pin"] in pins]
+        _require(len(pins) == len(contacts) == 1, "review_signal_pad " + ref)
+        pads[ref] = contacts[0]
+
+    graph, ids = {}, []
+    for item in board["items"]:
+        if item["kind"] in ("COMPONENT", "ANCHOR") or item["net"] != net:
+            continue
+        _require(
+            item["kind"] == "LINE" and item["layer"] == 1, "review_signal_layer " + net
+        )
+        a, b, c, d, width = item["line"]
+        w, h = board["size_mm"]
+        _require(
+            all(math.isfinite(v) for v in item["line"])
+            and width > 0
+            and 0 <= min(a, c) <= max(a, c) <= w
+            and 0 <= min(b, d) <= max(b, d) <= h,
+            "invalid_signal_line " + net,
+        )
+        p, q = (a, b), (c, d)
+        _require(p != q and q not in graph.get(p, ()), "duplicate_signal_line " + net)
+        graph.setdefault(p, set()).add(q)
+        graph.setdefault(q, set()).add(p)
+        ids.append(item["id"])
+
+    _require(ids and len(ids) == len(set(ids)), "review_signal_lines " + net)
+    visited, pending = set(), [next(iter(graph))]
+    while pending:
+        point = pending.pop()
+        if point not in visited:
+            visited.add(point)
+            pending.extend(graph[point] - visited)
+    _require(len(visited) == len(graph) == len(ids) + 1, "signal_gap_or_loop " + net)
+    # A contact requires a real track vertex inside the pad. Do not bridge
+    # small gaps or guess a connection from the component's bounding box.
+    connections = {}
+    for ref, pad in pads.items():
+        center = (pad["x"], pad["y"])
+        points = [p for p in graph if math.dist(p, center) < pad["radius"]]
+        _require(len(points) == 1, "signal_pad_mismatch " + ref)
+        _require(points[0] not in connections, "ambiguous_signal_contact " + ref)
+        connections[points[0]] = ref
+    tips = {p for p, neighbors in graph.items() if len(neighbors) == 1}
+    _require(
+        tips.issubset(connections)
+        and {start, stop}.issubset({connections[p] for p in tips}),
+        "unreviewed_signal_branch " + net,
+    )
+    return dict(
+        net=net,
+        pins=[ref + "." + pads[ref]["pin"] for ref in refs],
+        trace_ids=sorted(ids),
+    )
+
+
+def _distance(point, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n = dx * dx + dy * dy
+    if not n:
+        return math.dist(point, a)
+    t = min(1, max(0, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / n))
+    return math.dist(point, (a[0] + t * dx, a[1] + t * dy))
+
+
+def _inspect_contacts(nets, by_ref, items):
+    """Detect clear pad or centerline shorts. Full clearances require board DRC."""
+
+    def side(a, b, p):
+        return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+
+    lines = [item for item in items if item["kind"] == "LINE" and item["layer"] == 1]
+    for line in lines:
+        net = line["net"]
+        if net not in nets:
+            continue
+        coords = line["line"]
+        a, b, r = coords[:2], coords[2:4], coords[4] / 2
+        for ref, part in by_ref.items():
+            for pad in part["contacts"]:
+                if part["pins"].get(pad["pin"]) == net:
+                    continue
+                _require(
+                    _distance((pad["x"], pad["y"]), a, b) > r + pad["radius"],
+                    "unexpected_pad_contact " + ref + "." + pad["pin"],
+                )
+        for other in lines:
+            if other["net"] == net:
+                continue
+            xy = other["line"]
+            c, d = xy[:2], xy[2:4]
+            crosses = (
+                side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0
+            )
+            gap = min(
+                _distance(c, a, b),
+                _distance(d, a, b),
+                _distance(a, c, d),
+                _distance(b, c, d),
+            )
+            _require(
+                not crosses and gap > r + xy[4] / 2,
+                "signal_trace_contact " + line["id"] + " " + other["id"],
+            )
+
+
 def _check(parts, profile, board):
     rule = read(RULES)[profile["rule"]]
     ic, pin = profile["source"].split(".")
@@ -82,8 +195,15 @@ def _check(parts, profile, board):
         ),
         "footprint_mismatch",
     )
+
     # The shunts at the two ends of the feed are on one electrical net.
-    _require(locked_pkgs[2] != edit_pkgs[0], "unresolved_same_package_shunts")
+    def package_size(pkg):
+        return re.sub(r"^[CLR](?=[0-9]{4}$)", "", pkg.strip().upper())
+
+    _require(
+        package_size(locked_pkgs[2]) != package_size(edit_pkgs[0]),
+        "unresolved_same_package_shunts",
+    )
     if profile["rule"] == "ESP32-C3":
         _require(
             all(re.fullmatch("[CLR]?0201", pkg) for pkg in locked_pkgs),
@@ -161,7 +281,6 @@ def _check(parts, profile, board):
     pad = pads[0]
     _require(x <= pad["x"] <= u and y <= pad["y"] <= v, "signal_pad_outside_keepout")
     traced = set()
-    links = {}
     endpoint = False
     hits = []
     for item in board["items"]:
@@ -177,42 +296,24 @@ def _check(parts, profile, board):
             and item["layer"] == 1
             and item["id"] in ids
         ):
-            _require(item["id"] not in traced, "duplicate_feed_segment")
             traced.add(item["id"])
-            ax, ay, bx, by, width = item["line"]
-            start, stop = (ax, ay), (bx, by)
-            _require(
-                all(math.isfinite(z) for z in item["line"])
-                and width > 0
-                and start != stop,
-                "invalid_feed_segment",
-            )
-            links.setdefault(start, set()).add(stop)
-            links.setdefault(stop, set()).add(start)
             continue
         hits.append(item["id"])
     _require(endpoint and traced == set(ids), "review_antenna_keepout_and_feed")
-    # Check only the top-layer route inside this region. Remote connectivity needs DRC.
-    tips = [point for point, adjacent in links.items() if len(adjacent) == 1]
-    _require(
-        len(tips) == 2
-        and len(links) == len(ids) + 1
-        and all(len(group) <= 2 for group in links.values()),
-        "review_feed_path",
-    )
-    visited, pending = set(), [tips[0]]
-    while pending:
-        point = pending.pop()
-        if point not in visited:
-            visited.add(point)
-            pending.extend(links[point] - visited)
-    _require(
-        len(visited) == len(links)
-        and any(math.dist(tip, (pad["x"], pad["y"])) < pad["radius"] for tip in tips)
-        and any(not (x < px < u and y < py < v) for px, py in tips),
-        "disconnected_antenna_feed",
-    )
     _require(not hits, "keepout_conflict " + ",".join(hits[:10]))
+    routes = [
+        _route(board, by_ref, a, ic, locked[1], [locked[0]]),
+        _route(board, by_ref, b, locked[1], edit[1], [locked[2], edit[0]]),
+        _route(
+            board,
+            by_ref,
+            c,
+            edit[1],
+            end,
+            [edit[2]] + ([profile["tie_ref"]] if mode == "net_tie" else []),
+        ),
+    ]
+    _inspect_contacts(nets, by_ref, board["items"])
     path = dict(
         source=ic,
         pin=pin,
@@ -236,6 +337,7 @@ def _check(parts, profile, board):
         path_sha256=hashlib.sha256(
             json.dumps(path, sort_keys=True).encode()
         ).hexdigest(),
+        signal_routes=routes,
         keepout_mm=rect,
         rule=profile["rule"],
         return_path=mode,
@@ -284,6 +386,7 @@ def check_slots(document, path, slots, measurement):
         == hashlib.sha256(json.dumps(path, sort_keys=True).encode()).hexdigest(),
         "Reviewed path changed",
     )
+    _require(len(check.get("signal_routes", [])) == 3, "Repeat the signal route review")
     if measurement:
         _require(
             measurement["project_sha256"] == document.get("project_sha256"),
@@ -291,16 +394,38 @@ def check_slots(document, path, slots, measurement):
         )
 
 
+NOTES = {
+    "signal_gap_or_loop": "该信号网有断点或回路。核对相邻线段端点，不能仅凭相同网名认为导通。",
+    "signal_pad_mismatch": "走线端点与信号焊盘不匹配。检查焊盘编号、器件方向和线段终点。",
+    "extra_rf_branch": "射频网上有未列入原理图配置的器件。核实分支用途后再判断。",
+    "terminal_net_mismatch": "天线引脚或网络不一致。检查是否把倒 F 的短路臂与信号网合并。",
+    "keepout_conflict": "净空内出现未批准的图元。请检查过孔、铜层和元件边界。",
+    "review_signal_layer": "这条信号网包含换层或非直线铜形，需要单独核对。",
+    "unexpected_pad_contact": "信号走线触及其他焊盘。先核实物理短接与网络分配。",
+    "signal_trace_contact": "信号走线与不同网络的顶层铜线相交或接触。",
+    "unreviewed_signal_branch": "发现未核实的支路端点。先对照原理图与回流设计。",
+    "review_signal_pad": "无法唯一识别顶层信号焊盘。请核对封装、层和引脚编号。",
+    "chip_profile_required": "先提供与原理图及实际封装相符的射频规则。",
+}
+
+
 def panel(check):
     if not check:
         return ""
     if not check.get("ok"):
-        return "<h2>停止分配</h2><p>" + escape(str(check.get("reason"))) + "</p>"
+        reason = str(check.get("reason") or "review_required")
+        description = NOTES.get(reason.partition(" ")[0], "核对器件、封装与原理图。")
+        return f"<h2>停止分配</h2><p>{description} <code>{escape(reason)}</code></p>"
     if not check.get("reference"):
         return ""
     ref = check["reference"]
+    signals = "".join(
+        f"<li><strong>{escape(r['net'])}</strong>　{escape(' · '.join(r['pins']))}　{len(r['trace_ids'])} 段</li>"
+        for r in check["signal_routes"]
+    )
     return (
         f"<h2>{escape(check['rule'])} · {escape(ref['function'])} · 仅天线侧</h2>"
         f"<p>保留 {escape(' / '.join(check['protected']))}　可调 {escape(' / '.join(check['editable']))}</p>"
+        f"<details><summary>查看三段信号网的焊盘和线段</summary><ul>{signals}</ul></details>"
         f"<p>{escape(ref['layout'])} 净空框 {escape(str(check['keepout_mm']))} mm。请另行复核铺铜、回流与原理图同步。</p>"
     )

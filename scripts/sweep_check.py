@@ -48,11 +48,21 @@ def inspect(path, lo=2402, hi=2480):
 def scan(paths, out):
     results = []
     for path in paths:
+        checksum = None
         try:
-            results.append(inspect(path))
+            checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+            result = inspect(path)
+            if result["sha256"] != checksum:
+                raise ValueError("Input changed during sweep check")
+            results.append(result)
         except (ValueError, ArithmeticError, OSError) as exc:
             results.append(
-                dict(file=path.name, eligible_for_review=False, issues=[str(exc)])
+                dict(
+                    file=path.name,
+                    sha256=checksum,
+                    eligible_for_review=False,
+                    issues=[str(exc)],
+                )
             )
     out.mkdir(parents=True)
     save(out / "sweeps.json", results)

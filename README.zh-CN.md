@@ -8,7 +8,7 @@
 
 [射频保护指南](references/rf-protection.md)提供 WS63 和 ESP32-C3 两套原理图核对示例，涵盖双引脚天线、独立短接符、额外支路和净空冲突。只有审核结果允许调整的三个天线端位号会参与匹配。另可在空白工程试放原生 0603 并核对回读。
 
-[复测台账](references/session.md)支持整组导入、摘要校验和原始数据复算。[对照记录](examples/v1.8/README.md)区分公开数据、合成测试与实机验证。
+[离线采集表](assets/bench.html)可以填写记录和导出 session.json。[复测台账](references/session.md)支持整组导入、摘要校验和原始数据复算。[对照记录](examples/v1.8/README.md)区分公开数据、合成测试与实机验证。
 
 ## 区分匹配位号与参考面
 

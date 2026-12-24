@@ -33,6 +33,8 @@ class Tests(unittest.TestCase):
                 ("collapsed", False),
                 ("keepout", False),
                 ("disconnected", False),
+                ("gap", False),
+                ("filter-gap", False),
                 ("tie", True),
             ]:
                 with self.subTest(chip=chip, mode=mode):
@@ -44,10 +46,101 @@ class Tests(unittest.TestCase):
                     )
                     if ok:
                         self.assertEqual(check["protected"], ["C1", "L1", "C2"])
+                        routes = check["signal_routes"]
+                        self.assertEqual(routes[0]["pins"], ["U1.1", "C1.1", "L1.1"])
+                        self.assertEqual(
+                            routes[1]["pins"], ["L1.2", "C2.1", "C3.1", "L2.1"]
+                        )
+                        self.assertEqual(
+                            routes[2]["pins"],
+                            ["L2.2", "C4.1"]
+                            + (["NT1.1"] if mode == "tie" else [])
+                            + ["ANT1.1"],
+                        )
                     else:
+                        if mode in ("gap", "filter-gap"):
+                            self.assertIn("signal_gap_or_loop", check["reason"])
+                        if mode == "disconnected":
+                            self.assertIn("signal_pad_mismatch ANT1", check["reason"])
                         self.assertTrue(
                             all(p["status"] == "blocked" for p in data["rf_paths"])
                         )
+
+    def test_unreviewed_signal_geometry(self):
+        import copy
+        from product import load, analyze
+
+        example("ws63", self.out)
+        docs = load(self.out / "synthetic.epro2")
+        lib = {
+            d["uuid"]: (
+                next(v["title"] for k, _, v in rows if k == "META"),
+                [v for k, _, v in rows if k == "PAD"],
+            )
+            for d, rows in docs
+            if d["docType"] == "FOOTPRINT"
+        }
+        cfg = read(self.out / "profile.json")
+        rows = docs[-1][1]
+
+        def reason(items):
+            data = analyze(items, lib, 8, cfg["source"], cfg)
+            self.assertEqual(data["interface_check"]["editable"], [])
+            self.assertTrue(
+                all(path["status"] == "blocked" for path in data["rf_paths"])
+            )
+            return data["interface_check"]["reason"].split()[0]
+
+        for key, change, expected in [
+            ("filter_1", {"layerId": 2}, "review_signal_layer"),
+            ("chip_1", {"width": 0}, "invalid_signal_line"),
+            ("C4", {"y": -407}, "signal_pad_mismatch"),
+            ("U1", {"angle": 0}, "signal_pad_mismatch"),
+            ("out_2", {"endX": 702.95}, "signal_gap_or_loop"),
+            ("filter_2", {"width": 21}, "unexpected_pad_contact"),
+        ]:
+            with self.subTest(key=key):
+                case = copy.deepcopy(rows)
+                next(v for k, i, v in case if i == key).update(change)
+                self.assertEqual(reason(case), expected)
+        for net, x, y, expected in [
+            ("GND", 590, 390, "signal_trace_contact"),
+            ("GND", 590, 395, "signal_trace_contact"),
+            ("ANT_FEED", 620, 400, "unreviewed_signal_branch"),
+        ]:
+            extra = (
+                "LINE",
+                "extra",
+                dict(
+                    netName=net,
+                    layerId=1,
+                    startX=x,
+                    startY=-y,
+                    endX=x,
+                    endY=-420,
+                    width=6,
+                ),
+            )
+            self.assertEqual(reason(rows + [extra]), expected)
+        self.assertEqual(
+            reason(
+                rows
+                + [
+                    (
+                        "VIA",
+                        "via",
+                        dict(
+                            netName="ANT_FEED",
+                            layerId=12,
+                            centerX=620,
+                            centerY=-400,
+                            viaDiameter=10,
+                        ),
+                    )
+                ]
+            ),
+            "review_signal_layer",
+        )
 
     def test_profile_mismatch(self):
         example("ws63", self.out)
@@ -286,6 +379,56 @@ class Tests(unittest.TestCase):
             save(f, original | dict(plane="bare_load", deembedding_record=record))
             with self.assertRaisesRegex(ValueError, "load plane"):
                 validate(f, s)
+
+    def test_project_documents_and_demo_provenance(self):
+        project = self.root / "project/Board.eprj3"
+        project.parent.mkdir()
+        save(project, {"profile": {"pcbs": {"sample": {"uuid": "sample"}}}})
+        with self.assertRaisesRegex(ValueError, "PCB documents"):
+            capture(self.plan, project, self.out, demo=True)
+        pcb = project.parent / "pcb/PCB1.epcb2"
+        pcb.parent.mkdir()
+        text = '{"type":"DOCHEAD"}||{"docType":"PCB","uuid":"sample"}|\n{"type":"META"}||{"title":"test"}|'
+        pcb.write_text(text)
+        capture(self.plan, project, self.out, demo=True)
+        self.assertEqual(verify(self.out, project)["kind"], "synthetic")
+        pcb.write_text(text.replace("test", "edit"))
+        with self.assertRaisesRegex(ValueError, "Wrong project"):
+            verify(self.out, project)
+        pcb.write_text(text.replace("sample", "other"))
+        with self.assertRaisesRegex(ValueError, "mismatched PCB"):
+            verify(self.out, project)
+
+    def test_bundled_data_not_local_sweeps(self):
+        from bench_session import compare, digest
+        import shutil
+
+        capture(self.plan, self.pr, self.out, demo=True)
+        entries = sorted((self.out / "sweeps").glob("*.json"))
+        f = entries[0]
+        for file in (
+            ROOT / "examples/v1.7/pi/direct.s1p",
+            next((ROOT / "examples/v1.5").glob("Dart*.s1p")),
+            ROOT / "examples/v1.8/dn007-checks/air/antenna.s1p",
+        ):
+            with self.subTest(file=file.name):
+                raw = f.with_suffix(".s1p")
+                shutil.copyfile(file, raw)
+                with raw.open("ab") as dest:
+                    dest.write(b"\n! changed comment\n")
+                save(f, read(f) | dict(kind="measurement", sha256=digest(raw)))
+                with self.assertRaisesRegex(ValueError, "Bundled example"):
+                    compare(entries, self.root / "comparison")
+
+    def test_failed_input_keeps_digest(self):
+        from sweep_check import scan
+        from bench_session import digest
+
+        f = self.root / "broken.s1p"
+        f.write_text("# MHz S RI R 50\n2402 0.1 0.1")
+        r = scan([f], self.out)[0]
+        self.assertFalse(r["eligible_for_review"])
+        self.assertEqual(r["sha256"], digest(f))
 
     def test_archive_extra_file(self):
         capture(self.plan, self.pr, self.out, demo=True)

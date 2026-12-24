@@ -7,7 +7,7 @@ Trace an RF path on a populated board, compare antenna designs with openEMS, dra
 
 ## Review the radio before tuning
 
-Use [the RF review guide](references/rf-protection.md) to check a board against a WS63 or ESP32-C3 schematic profile. Keep the chip-side filter separate from the three antenna matching sites. Run `python scripts/rf_example.py ws63 runs/ws` to see a synthetic board inspection. Run `python scripts/bench_ledger.py runs/bench --demo` to generate a synthetic six-sweep session with a Smith chart, component records and a comparison of the restored baseline.
+Use [the RF review guide](references/rf-protection.md) to check a board against a WS63 or ESP32-C3 schematic profile. Keep the chip-side filter separate from the three antenna matching sites. Run `python scripts/rf_example.py ws63 runs/ws` to see a synthetic board inspection. Open the [offline form](assets/bench.html) locally to record the actual fixture, calibration and file names. Run `python scripts/bench_ledger.py runs/bench --demo` to generate a synthetic six-sweep session with a Smith chart, component records and a comparison of the restored baseline.
 
 ## Check the physical matching site
 

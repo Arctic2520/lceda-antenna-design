@@ -100,12 +100,31 @@ def normalized_assembly(record):
     return result
 
 
+def _signature(rows):
+    return tuple((round(f, 8), round(z.real, 9), round(z.imag, 9)) for f, z in rows)
+
+
+def _example_traces(lo, hi):
+    """Bundled public and simulated traces are not measurements of the fixture."""
+    root = Path(__file__).resolve().parents[1] / "examples"
+    signatures = set()
+    for pattern in ("v1.5/*.s1p", "v1.7/pi/direct.s1p", "v1.8/dn007-*/**/antenna.s1p"):
+        for path in root.glob(pattern):
+            try:
+                _, rows = window(path, lo, hi)
+            except ValueError:
+                continue
+            signatures.add(_signature(rows))
+    return signatures
+
+
 def compare(manifests, out, lo=2402, hi=2480):
     groups = {"A": [], "B": [], "A2": []}
     identity = None
     states = {}
     seen = set()
     in_band = set()
+    known = _example_traces(lo, hi)
     evidence = []
     traces = {}
     replacements = set()
@@ -126,9 +145,9 @@ def compare(manifests, out, lo=2402, hi=2480):
         seen.add(m["sha256"])
         ref, rows = window(path, lo, hi)
         # Comments and out-of-band changes cannot establish independent repeats.
-        signature = tuple(
-            (round(f, 8), round(z.real, 9), round(z.imag, 9)) for f, z in rows
-        )
+        signature = _signature(rows)
+        if signature in known and m.get("kind") != "synthetic":
+            raise ValueError("Bundled example cannot count as a fixture sweep")
         if signature in in_band:
             raise ValueError(
                 "Repeated complex samples in band, acquire independent sweeps"

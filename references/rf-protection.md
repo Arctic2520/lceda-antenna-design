@@ -19,7 +19,7 @@ python scripts/rf_example.py esp32-c3 runs/esp --mode keepout
 python scripts/rf_example.py ws63 runs/tie --mode tie
 ```
 
-查看各目录的 review/board1.html 与 board1.json。合成工程只演示解析，不用于生产。第二条命令应以 3 退出，报告指出净空内的 gnd-via。用 branch 测试多出一条支路，用 collapsed 测试馈网与地合并，用 disconnected 测试馈线偏离天线焊盘。用户工程的 product.py 返回成功表示检查已经执行，还要查看 interface_check.ok 和 editable。
+查看各目录的 review/board1.html 与 board1.json。合成工程只演示解析，不用于生产。第二条命令应以 3 退出，报告指出净空内的 gnd-via。用 branch 测试多出一条支路，用 collapsed 测试馈网与地合并，用 disconnected 测试馈线偏离天线焊盘。gap 和 filter-gap 分别模拟匹配区至天线及滤波区至匹配区的断线。报告中的射频区域显示三段信号线和相关元件，切换板边可复核其他占用。用户工程的 product.py 返回成功表示检查已经执行，还要查看 interface_check.ok 和 editable。
 
 ## 核对真实工程
 
@@ -31,9 +31,11 @@ python scripts/product.py board.epro2 runs/review --profile reviewed.json
 
 1. source 是芯片位号和引脚。nets 依次填写芯片输出、芯片侧滤波器之后、天线侧串联位置之后的三条网络。ground 是实际回流网。
 2. protected 按并、串、并顺序列出近芯片 CLC，positions 列出天线侧三个位号。对应的封装数组要逐项匹配。同一网的两个接地电容若封装相同，先回到原理图和版图核实，程序暂停分配。
-3. keepout_mm 为从板框左上角向右、向下量取的左、上、右、下坐标。按板上实际天线区填写，不能沿用示例尺寸。终端的焊盘包围框中心须位于该区域内。allowed_trace_ids 只填允许穿越这一区域的顶层天线馈线图元 ID。顶层线段须首尾相接，一端在天线信号焊盘内，另一端到达或穿过净空边界。仅核对带有脚号的顶层矩形或椭圆实心焊盘，按内切圆检查端点。其他铜、器件、未解析图元或缺少封装时停止。此检查只覆盖净空区内的馈线，完整网络导通仍需另行核对。
+3. keepout_mm 为从板框左上角向右、向下量取的左、上、右、下坐标。按板上实际天线区填写，不能沿用示例尺寸。终端的焊盘包围框中心须位于该区域内。allowed_trace_ids 只填允许穿越这一区域的顶层天线馈线图元 ID。除已核对的馈线和天线端点，净空中出现铜形、器件或过孔时停止。
 4. two_pin_antenna 需要独立的信号脚和回流脚。net_tie 还要有独立天线端点、NT 位号、经核对的 Net Tie / NT-2 器件和与 schematic_revision 一致的 tie_review。此项仅核对记录。实际铜形短接与铺铜隔离、天线辐射臂连续性及原理图同步需要在副本回读。
 5. 检查通过后，tune.py 只能使用天线端三个位置。实测分配需提供 bare_load 清单、实际去嵌记录、源引脚和一致的 project_sha256。SMA 或 J1 端曲线仅用于整板比较。参见[测量流程](session.md)。
+
+三段信号网分别检查芯片到滤波电感、滤波电感到天线侧串联器件、串联器件到天线。线段须在顶层显式相接，平面顶点要落在对应信号焊盘内。程序对带脚号的顶层实心矩形和椭圆焊盘使用内切圆，检查端点并筛查异网走线或焊盘接触。signal_routes 列出每段的网络、引脚和图元 ID。遇到跨层、断点、环路、未核明的短截线或缺少焊盘数据时停止。地回流、实际铜形和间距仍需查看铺铜后 DRC。
 
 部分目录工程的 PCB 文档没有库中封装详情，遇到 incomplete_geometry 应使用带完整封装与器件信息的归档复核。平面包围框检查不能替代 DRC 或电磁求解。
 

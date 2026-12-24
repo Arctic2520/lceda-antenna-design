@@ -39,7 +39,7 @@ def example(model, out, mode="clear"):
     for name in sorted({p[2] for p in parts}):
         row("DOCHEAD", "", docType="FOOTPRINT", uuid=name)
         row("META", "meta", title=name)
-        for i in [-1, 1]:
+        for i in [-1] if mode == "tie" and name == "Antenna" else [-1, 1]:
             row(
                 "PAD",
                 str(i),
@@ -53,28 +53,48 @@ def example(model, out, mode="clear"):
     row("META", "meta", title="Synthetic RF parser fixture")
     row("POLY", "frame", layerId=11, path=["R", 0, 0, 900, 1800, 0, 0])
     for i, (ref, name, pkg, pins) in enumerate(parts):
-        row(
-            "COMPONENT",
-            ref,
-            layerId=1,
-            x=80 + 90 * i,
-            y=-160 if ref == "ANT1" else -400,
-        )
+        # Keep each shunt's signal pad on the route and its ground pad off it.
+        x = 80 + 90 * i
+        y, angle = -400, 0
+        if ref == "U1":
+            angle = 180
+        if ref.startswith("C"):
+            y, angle = -393, 90
+        if ref == "ANT1":
+            y = -160
+        if ref == "NT1":
+            x, y = 710, -320
+        row("COMPONENT", ref, layerId=1, x=x, y=y, angle=angle)
         for key, value in [("Footprint", pkg), ("Designator", ref), ("Model", name)]:
             row("ATTR", ref + key, parentId=ref, key=key, value=value)
         for j, net in enumerate(pins, 1):
             row("PAD_NET", json.dumps(["PAD_NET", ref, j]), padNet=net)
-    row(
-        "LINE",
-        "ant_feed_1",
-        netName=c,
-        layerId=1,
-        startX=200 if mode == "disconnected" else 703,
-        startY=-160,
-        endX=200 if mode == "disconnected" else 703,
-        endY=-400,
-        width=6,
-    )
+
+    def line(key, net, start, stop):
+        row(
+            "LINE",
+            key,
+            netName=net,
+            layerId=1,
+            startX=start[0],
+            startY=-start[1],
+            endX=stop[0],
+            endY=-stop[1],
+            width=6,
+        )
+
+    line("chip_1", a, (87, 400), (170, 400))
+    line("chip_2", a, (170, 400), (253, 400))
+    line("filter_1", b, (267, 400), (350, 400))
+    line("filter_2", b, (370 if mode == "filter-gap" else 350, 400), (440, 400))
+    line("filter_3", b, (440, 400), (523, 400))
+    line("out_1", c, (537, 400), (620, 400))
+    line("out_2", c, (620, 400), (683 if mode == "gap" else 703, 400))
+    elbow = (703, 400)
+    if mode == "tie":
+        line("out_3", c, elbow, (703, 320))
+        elbow = (703, 320)
+    line("ant_feed_1", c, elbow, (640 if mode == "disconnected" else 703, 160))
     if mode == "keepout":
         row(
             "VIA",
@@ -100,7 +120,16 @@ if __name__ == "__main__":
     ap.add_argument("out", type=Path)
     ap.add_argument(
         "--mode",
-        choices=["clear", "branch", "tie", "collapsed", "keepout", "disconnected"],
+        choices=[
+            "clear",
+            "branch",
+            "tie",
+            "collapsed",
+            "keepout",
+            "disconnected",
+            "gap",
+            "filter-gap",
+        ],
         default="clear",
     )
     args = ap.parse_args()

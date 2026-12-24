@@ -27,7 +27,7 @@ python scripts/bench_ledger.py runs/bench --demo
 python scripts/tune.py examples/v1.7/pi/direct.s1p runs/line --kind simulation --plane J1 --band 2402 2480 --layout-line
 ```
 
-打开 runs/line/report.html 查看仿真初筛。实板换件按[同板复测](references/session.md)保存直连、换件和恢复直连三种状态。另见 [DN007 四组板框与参考地对照](examples/v1.8/dn007-ablation/report.md)和[端口数据复算](examples/v1.8/README.md)。
+打开 runs/line/report.html 查看仿真初筛。打开本地的[采集表](assets/bench.html)导出清单，实板换件按[同板复测](references/session.md)保存直连、换件和恢复直连三种状态。另见 [DN007 四组板框与参考地对照](examples/v1.8/dn007-ablation/report.md)和[端口数据复算](examples/v1.8/README.md)。
 
 ## V1.7 同一块板，天线放在哪里？
 

@@ -353,6 +353,22 @@ def analyze(rows, lib, depth, feed=None, profile=None):
     if profile and "rule" in profile:
         check, path = review(parts, profile, data)
         data["interface_check"] = check
+        nets = profile.get("nets")
+        if isinstance(nets, list) and all(isinstance(n, str) for n in nets):
+            refs = [
+                p["ref"] for p in parts if set(p["pins"].values()).intersection(nets)
+            ]
+            overlay = dict(nets=nets, refs=refs)
+            rect = profile.get("keepout_mm")
+            if (
+                isinstance(rect, list)
+                and len(rect) == 4
+                and all(type(t) in (int, float) and math.isfinite(t) for t in rect)
+                and 0 <= rect[0] < rect[2] <= w
+                and 0 <= rect[1] < rect[3] <= h
+            ):
+                overlay["rect"] = rect
+            data["rf_overlay"] = overlay
         data["rf_paths"] = [path] if path else data["rf_paths"]
     elif profile:
         from rf_path import validate
@@ -384,8 +400,14 @@ def render(data):
         "POUR": "#446e84",
     }
     modules = {m["ref"] for m in data["modules"]}
+    check = data.get("interface_check", {})
+    overlay = data.get("rf_overlay", {})
+    radio = set(overlay.get("refs", []))
+    signals = set(overlay.get("nets", []))
+    reason, _, target = str(check.get("reason", "")).partition(" ")
     body = []
     listing = []
+    focus = [overlay["rect"]] if overlay.get("rect") else []
     for j, item in sorted(
         enumerate(data["items"]),
         key=lambda pair: pair[1]["kind"] not in ("POUR", "REGION", "FILL"),
@@ -402,38 +424,94 @@ def render(data):
             "editable", []
         ):
             color = "#47e0a4"
+        signal = (k == "COMPONENT" and item["id"] in radio) or (
+            k == "LINE" and item["net"] in signals
+        )
+        alert = (
+            (k == "LINE" and reason == "signal_gap_or_loop" and item["net"] == target)
+            or (
+                reason in ("signal_pad_mismatch", "unexpected_pad_contact")
+                and item["id"] == target.split(".")[0]
+            )
+            or (reason == "signal_trace_contact" and item["id"] in target.split())
+            or (reason == "keepout_conflict" and item["id"] in target.split(","))
+        )
+        if alert:
+            color = "#ff6b5e"
         if item["line"]:
             a, b, c, d, t = item["line"]
             shape = f'<path d="M{a} {b} L{c} {d}" stroke="{color}" stroke-width="{t}" stroke-linecap="round"/>'
         else:
             shape = f'<rect x="{x}" y="{y}" width="{u - x}" height="{v - y}" fill="{color}" fill-opacity=".19" stroke="{color}" stroke-width=".09"/>'
         body.append(
-            f'<g id="p{j}" data-edges="{" ".join(item["edges"])}"><title>{label}</title>{shape}</g>'
+            f'<g id="p{j}" class="{"signal" if signal or alert else ""}" data-edges="{" ".join(item["edges"])}"><title>{label}</title>{shape}</g>'
         )
-        if item["id"] in modules and k in ("COMPONENT", "ANCHOR"):
+        if item["id"] in (modules | radio) and k in ("COMPONENT", "ANCHOR"):
+            text_y = v + w * 0.047 if v + w * 0.05 < h else y - w * 0.014
             body.append(
-                f'<text x="{(x + u) / 2}" y="{(y + v) / 2}" font-size="{w * 0.034}" text-anchor="middle" fill="#fff" stroke="#113044" paint-order="stroke" stroke-width="{w * 0.006}">{escape(item["id"])}</text>'
+                f'<text x="{(x + u) / 2}" y="{text_y}" font-size="{w * 0.030}" text-anchor="middle" fill="{color if signal else "#fff"}" stroke="#113044" paint-order="stroke" stroke-width="{w * 0.006}">{escape(item["id"])}</text>'
             )
-        if item["edges"]:
+        if signal or alert:
+            focus.append(item["box"])
+        if item["edges"] or signal or alert:
             listing.append(
                 f'<button data-id="p{j}" data-layer="{int(item["layer"])}">{label}</button>'
             )
-    check = data.get("interface_check", {})
-    if check.get("ok") and check.get("keepout_mm"):
-        x, y, u, v = check["keepout_mm"]
+    if overlay.get("rect"):
+        x, y, u, v = overlay["rect"]
         body.append(
             f'<rect x="{x}" y="{y}" width="{u - x}" height="{v - y}" fill="#59ceb1" fill-opacity=".14" stroke="#59ceb1" stroke-dasharray=".6 .2" stroke-width=".12"><title>Antenna keepout</title></rect>'
         )
-    opts = "".join(f"<option>{e}</option>" for e in ["top", "right", "bottom", "left"])
+    opts = "".join(
+        f'<option value="{e}">{label}</option>'
+        for e, label in zip(
+            ["top", "right", "bottom", "left"], ["上边", "右边", "下边", "左边"]
+        )
+    )
+    if focus:
+        opts = '<option value="rf">射频区域</option>' + opts
+        xs, ys, xe, ye = zip(*focus)
+        pad = 0.08 * w
+        left, top = max(0, min(xs) - pad), max(0, min(ys) - pad)
+        right, bottom = min(w, max(xe) + pad), min(h, max(ye) + pad)
+        view = f"{left} {top} {right - left} {bottom - top}"
+    else:
+        view = f"0 0 {w} {h}"
     labels = escape(
         ", ".join(f"{m['ref']} {m['model']}" for m in data["modules"])
         or "No confirmed module label"
     )
-    return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PCB edge review</title>
-<style>body{{background:#f2f6fa;color:#163240;font:16px/1.5 system-ui;margin:3vw}}main{{display:grid;grid-template-columns:3fr 2fr;gap:24px}}svg{{width:100%;max-height:72vh;background:#102b38}}button{{display:block;width:100%;padding:8px;text-align:left;background:white;border:0;border-bottom:1px solid #ccd5dd;overflow-wrap:anywhere}}button:hover,button.active{{background:#ffd7cd}}g{{opacity:.28}}g.hit{{opacity:1}}g.active>*{{stroke:#ff412e;stroke-width:.45;fill:#ff674c;fill-opacity:.6}}#list{{max-height:60vh;overflow:auto}}select{{padding:8px}}@media(max-width:720px){{main{{display:block}}}}</style>
-<h1>PCB edge review · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · {depth} mm inspection strip</p>{panel(check)}<main><div><svg viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>Teal tracks · amber vias and pads · blue component bounds · pink restricted areas</p></div><div><select id="edge">{opts}</select> <select id="layers"><option value="all">All layers</option><option value="1">Top</option><option value="2">Bottom</option></select> <b id="count"></b><p>Select a row to highlight the object.</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}
-<p>Screening only. Component envelopes, pour boundaries and curved outlines are approximate. Unresolved items: {data["unresolved"]}. No clearance certification or PCB edits.</p>
-<script>const $=id=>document.getElementById(id),w={w},h={h},d={depth};function update(){{let e=$('edge').value,n=0;let box={{top:[0,0,w,d],bottom:[0,h-d,w,d],left:[0,0,d,h],right:[w-d,0,d,h]}}[e];['x','y','width','height'].forEach((k,i)=>$('strip').setAttribute(k,box[i]));document.querySelectorAll('.active').forEach(x=>x.classList.remove('active'));document.querySelectorAll('button').forEach(b=>{{let p=$(b.dataset.id),ok=p.dataset.edges.split(' ').includes(e)&&(['all',b.dataset.layer].includes($('layers').value)||!['1','2'].includes(b.dataset.layer));p.classList.toggle('hit',ok);b.style.display=ok?'block':'none';if(ok)n++;b.onclick=()=>{{document.querySelectorAll('.active').forEach(x=>x.classList.remove('active'));b.classList.add('active');p.classList.add('active')}}}});$('count').textContent=n+' overlapping objects'}}$('layers').onchange=$('edge').onchange=update;update()</script>"""
+    return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>板边与射频路径检查</title>
+<style>body{{background:#f2f6fa;color:#163240;font:16px/1.5 system-ui;margin:3vw}}main{{display:grid;grid-template-columns:3fr 2fr;gap:24px}}svg{{width:100%;max-height:72vh;background:#102b38}}button{{display:block;width:100%;padding:8px;text-align:left;background:white;border:0;border-bottom:1px solid #ccd5dd;overflow-wrap:anywhere}}button:hover,button.active{{background:#ffd7cd}}g{{opacity:.28}}g.hit{{opacity:1}}summary{{cursor:pointer;color:#15577d}}code{{overflow-wrap:anywhere}}g.active>*{{stroke:#ff412e;stroke-width:.45;fill:#ff674c;fill-opacity:.6}}#list{{max-height:60vh;overflow:auto}}select{{padding:8px}}@media(max-width:720px){{main{{display:block}}}}</style>
+<h1>板边与射频路径检查 · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · 板边检查深度 {depth} mm</p>{panel(check)}<main><div><svg id="board" viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>青色走线 · 黄色过孔和焊盘 · 蓝色器件包围框 · 粉色限制区</p><p>橙色器件为保留位，绿色器件为可调位。红色标出已定位的异常对象。</p></div><div><select id="edge" aria-label="检查区域">{opts}</select> <select id="layers" aria-label="铜层"><option value="all">全部铜层</option><option value="1">顶层</option><option value="2">底层</option></select> <b id="count"></b><p>单击列表可在板图中高亮对应图元。</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}
+<p>采用器件包围框和近似边界初筛，未解析图元共 {data["unresolved"]} 个。结果仅供复核，原工程保持不变。</p>
+<script>
+const $=id=>document.getElementById(id),w={w},h={h},d={depth}
+const clear=()=>document.querySelectorAll('.active').forEach(x=>x.classList.remove('active'))
+function update(){{
+  const e=$('edge').value,rf=e==='rf'
+  $('board').setAttribute('viewBox',rf?'{view}':'0 0 {w} {h}')
+  $('strip').style.display=rf?'none':''
+  if(!rf){{
+    const box={{top:[0,0,w,d],bottom:[0,h-d,w,d],left:[0,0,d,h],right:[w-d,0,d,h]}}[e]
+    ;['x','y','width','height'].forEach((k,i)=>$('strip').setAttribute(k,box[i]))
+  }}
+  clear()
+  let count=0
+  document.querySelectorAll('#list button').forEach(b=>{{
+    const p=$(b.dataset.id),layer=b.dataset.layer
+    const region=rf?p.classList.contains('signal'):p.dataset.edges.split(' ').includes(e)
+    const ok=region&&(['all',layer].includes($('layers').value)||!['1','2'].includes(layer))
+    p.classList.toggle('hit',ok)
+    b.style.display=ok?'block':'none'
+    if(ok)count++
+    b.onclick=()=>{{clear();b.classList.add('active');p.classList.add('active')}}
+  }})
+  $('count').textContent=count+(rf?' 个射频相关图元':' 个板边图元')
+}}
+$('layers').onchange=$('edge').onchange=update
+update()
+</script>"""
 
 
 def project_digest(source):
