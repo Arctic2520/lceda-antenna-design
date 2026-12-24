@@ -1,4 +1,4 @@
-# V1.8 开发版 目标验收表
+# V1.8.0 目标验收表
 
 作者 [Arctic2520](https://github.com/Arctic2520) · [返回使用说明](README.md)
 

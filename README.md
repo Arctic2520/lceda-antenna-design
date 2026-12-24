@@ -3,7 +3,7 @@
 [![自动测试](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
 [中文使用手册](README.zh-CN.md) · [目标验收表](ACCEPTANCE.md) · [版本计划](ROADMAP.md) · [English](README.en.md)
 
-作者 [Arctic2520](https://github.com/Arctic2520) · V1.8 开发版 · #嘉立创EDA AI生态热身赛
+作者 [Arctic2520](https://github.com/Arctic2520) · V1.8.0 · #嘉立创EDA AI生态热身赛
 
 在一块已经布好走线的 PCB 上，哪条板边能放天线？哪种结构能在整个工作频段内达标？这套 Codex Skill 可以读取嘉立创 EDA 专业版工程，标出板边冲突，调用 openEMS 比较候选天线，并在满足绘制条件的工程副本中落图。打样后，你还可以导入矢量网络分析仪的测量文件，比较直连和匹配方案。
 
@@ -27,7 +27,7 @@ python scripts/bench_ledger.py runs/bench --demo
 python scripts/tune.py examples/v1.7/pi/direct.s1p runs/line --kind simulation --plane J1 --band 2402 2480 --layout-line
 ```
 
-打开 runs/line/report.html 查看仿真初筛。打开本地的[采集表](assets/bench.html)导出清单，实板换件按[同板复测](references/session.md)保存直连、换件和恢复直连三种状态。另见 [DN007 四组板框与参考地对照](examples/v1.8/dn007-ablation/report.md)和[端口数据复算](examples/v1.8/README.md)。
+在 runs/line/report.html 查看仿真初筛。V1.7.1 和 V1.8.0 沿用 [V1.7 的 23 × 45 mm 手焊板](references/pi.md)。用本地[采集表](assets/bench.html)导出清单，按[同板复测](references/session.md)保存直连、换件和恢复直连三种状态。另见 [DN007 四组板框与参考地对照](examples/v1.8/dn007-ablation/report.md)和[端口数据复算](examples/v1.8/README.md)。
 
 ## V1.7 同一块板，天线放在哪里？
 
