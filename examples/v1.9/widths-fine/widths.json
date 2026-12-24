@@ -1,0 +1,57 @@
+{
+  "kind": "simulation",
+  "measured": false,
+  "openems": "0.37.0",
+  "mesh": 30,
+  "local_refine": true,
+  "grid": [
+    112,
+    116,
+    71
+  ],
+  "mesh_sha256": "73da768517357447594eed1ca2351a5f25b143b8c1e2499b9376cb4c9031a81b",
+  "assembly": {
+    "P1": 0.8,
+    "S1": "link"
+  },
+  "link_width_mm": 0.8,
+  "cases": {
+    "line": {
+      "width_mm": 0.0,
+      "worst_db": -9.479998118165367,
+      "worst_mhz": 2480.0,
+      "band_pass": false,
+      "checks": {
+        "end_db": -80.67,
+        "steps": 31752,
+        "relative_fourier_error": 1.0188839259861658e-15
+      }
+    },
+    "w06": {
+      "width_mm": 0.6,
+      "worst_db": -10.10013973112391,
+      "worst_mhz": 2480.0,
+      "band_pass": true,
+      "checks": {
+        "end_db": -81.37,
+        "steps": 31752,
+        "relative_fourier_error": 1.0635732834759531e-15
+      }
+    },
+    "w08": {
+      "width_mm": 0.8,
+      "worst_db": -10.212082526713235,
+      "worst_mhz": 2480.0,
+      "band_pass": true,
+      "checks": {
+        "end_db": -80.49,
+        "steps": 31563,
+        "relative_fourier_error": 9.735883148794207e-16
+      }
+    }
+  },
+  "all_same_verdict": false,
+  "sheet_delta_db": -0.11194279558932507,
+  "batch_sha256": "0e8b65059e446e2cdfa13e1bf9ad2cef263fd111901bd647c282358ba4d1d939",
+  "csv_sha256": "1d82510dbd94e192b79e69a62fa8dab407f39dd0e11fb27925d58725b6d86868"
+}

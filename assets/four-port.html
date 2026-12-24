@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>23 mm π 型板 · 四端口仿真复核</title>
+<style>
+:root{color-scheme:light;--ink:#0d2f3b;--soft:#536d74;--line:#d5e3e2;--teal:#006e60;--blue:#2859b3;--rust:#9c4c16;--paper:#f0f4f3;--num:"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.62 "Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif}
+main{margin:auto;max-width:1270px;padding:26px clamp(14px,4vw,48px)}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(25px,3vw,37px);line-height:1.25;font-weight:700;letter-spacing:-.04em;margin:6px 0 10px}
+h2{font-size:19px;line-height:1.35;letter-spacing:-.015em}
+h3{font-size:16px}
+p{color:var(--soft)}
+button,select{font:inherit;cursor:pointer;color:inherit}
+button{background:none;border:0;text-align:left;padding:0}
+button:hover,select:hover{color:var(--teal)}
+select{appearance:auto;border:1px solid #b6ccc8;background:white;min-height:40px;padding:7px 14px;border-radius:10px;max-width:100%}
+button:focus-visible,select:focus-visible,input:focus-visible,svg:focus-visible{outline:solid 3px #78a6ef;outline-offset:3px}
+a{color:var(--teal);text-underline-offset:3px}
+code,.numbers{font-family:var(--num);font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+header{align-items:end!important;margin-bottom:23px}
+small,.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em}
+.eyebrow{color:var(--teal);font-family:var(--num)}
+.control{display:grid;gap:4px}
+.control label{color:var(--soft);font-size:13px}
+.summary{background:#0c3039;border-radius:16px;color:white;display:grid;grid-template-columns:1.17fr 1fr 1fr 1fr;padding:19px 8px;gap:0}
+.summary div{min-width:0;padding:0 22px;border-left:1px solid #31525b}
+.summary div:first-child{border:0}
+.summary .numbers{color:#fefefe}
+.summary span{display:block;color:#c6dcd9;font-size:13px}
+.summary strong{display:block;font-size:clamp(19px,2.2vw,26px);line-height:1.45;margin:3px 0}
+.summary small{font-size:12px;font-weight:400;letter-spacing:0;color:#bad2d3}
+#method.good{color:#79e9c9}
+#method.warn{color:#ffce97}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(364px,1fr);gap:18px;margin:18px 0}
+.panel{padding:22px 24px;background:#fff;border:1px solid var(--line);border-radius:16px;min-width:0}
+.panel p,footer{font-size:14px;margin-top:8px}
+.info{color:var(--soft);font-size:13px}
+.legend{font-size:13px;color:var(--soft);display:flex;gap:15px;align-items:center}
+.legend span::before{content:"";vertical-align:middle;display:inline-block;width:23px;border-top:3px solid var(--teal);margin-right:5px}
+.legend span:nth-child(2)::before{border-color:var(--blue);border-top-style:dashed}
+#plot{display:block;width:100%;height:290px;touch-action:pan-y;margin-top:8px;cursor:crosshair}
+#plot text{font:12px var(--num);fill:#57717c}
+#plot .limit{fill:#a04406}
+#track{width:100%;accent-color:var(--teal);margin:0;height:20px;cursor:ew-resize}
+#reading{border-radius:10px;background:#f1f6f5;display:grid;grid-template-columns:1fr 1fr 1fr;padding:10px 13px;gap:10px;margin-top:7px}
+#reading small{display:block;font-weight:400;color:var(--soft);letter-spacing:0}
+#reading b{font:600 17px/1.55 var(--num)}
+#full{color:var(--teal)}
+#fast{color:var(--blue)}
+#detail{font-size:13px}
+#caption{color:var(--teal);font-size:13px}
+button.strike{border:1px solid #b5d5ce;border-radius:7px;color:var(--teal);font-size:13px;padding:5px 8px}
+button.strike:hover,button.strike[aria-pressed=true]{background:#e7f4ef}.controls{display:flex;gap:5px}#difference{margin-top:6px;color:var(--blue);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:14px 0 12px;text-align:right}
+th,td{padding:10px 7px;border-bottom:1px solid #e1ece9}
+th{font-weight:500;color:var(--soft);font-size:12px}
+td{font-family:var(--num);font-size:15px}
+td:first-child,th:first-child{text-align:left;font-family:inherit}
+td button{font:600 14px/1.5 "Microsoft YaHei",sans-serif}
+td button span{display:block;font-size:12px;color:var(--soft);font-weight:400}
+#cases tr{cursor:pointer}
+#cases tr:hover{background:#f4faf8}
+#cases tr.active{background:#e4f5ef;box-shadow:inset 3px 0 #008268}
+#cases tr.active button{color:#006657}
+.pass{color:var(--teal)}
+.fail{color:var(--rust)}
+.rule{border-top:1px solid var(--line);margin-top:15px;padding-top:13px}
+#callout{font-size:14px;color:#135346;background:#e5f5f0;border-radius:10px;padding:12px 15px;margin:10px 0}
+#callout.caution{background:#fff3e5;color:#813c10}
+#why{font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+#part p,#scan p,#width p,#drift p{font-size:14px}
+.highlight{font-size:20px;line-height:1.5;margin-top:8px;font-weight:600;letter-spacing:-.02em}
+#widthValues{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:13px}
+#widthValues div{padding:10px;background:#f3f7f7;border-radius:9px}
+#widthValues span{display:block;font-size:13px;color:var(--soft)}
+#widthValues b{font:600 18px/1.6 var(--num)}
+#part code{font-size:14px;overflow-wrap:anywhere}
+#part a{font-size:13px}
+footer{border-top:1px solid #cbd8d6;color:var(--soft);padding:12px 0;margin:22px 0}
+[hidden]{display:none!important}
+@media(max-width:950px){.grid{grid-template-columns:1fr}.panel{padding:18px}.summary div{padding:0 13px}.rows{overflow-x:auto}.grid,.two{gap:14px}#cases td button span{display:inline;padding-left:10px}.two{grid-template-columns:1fr}}
+@media(max-width:680px){main{padding-top:19px}.summary{grid-template-columns:1fr 1fr;gap:12px 0;padding:13px 3px}.summary div:nth-child(3){border:0}.summary div{padding:0 10px}.summary small{font-size:11px}.summary strong{font-size:18px}.summary span{font-size:12px}h2{font-size:17px}.info{font-size:12px}#plot{height:245px}.panel{padding:15px 13px}#reading{gap:5px;padding:8px}#reading b{font-size:14px}#reading small{font-size:11px}#reading b span{font-size:11px}#cases td button span{display:block;padding:0}td,th{padding:7px 4px}td{font-size:13px}td button{font-size:13px}td button span{font-size:11px}th{font-size:11px}#widthValues div{padding:8px}#widthValues b{font-size:15px}.highlight{font-size:17px}#steps{gap:6px}header{margin-bottom:15px}.control{width:100%}.grid{margin:14px 0}#part p,#scan p,#width p,#drift p,header p{font-size:13px}}
+@media print{main{padding:8px}.summary{print-color-adjust:exact}.panel{padding:12px;break-inside:avoid}.grid,.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}#plot{height:235px}.control label,input,button.strike{display:none}body{font-size:12px}td,th{font-size:11px;padding:4px}header{margin-bottom:10px}h1{font-size:22px}.summary div{padding:0 10px}.summary strong{font-size:18px}h2{font-size:15px}#reading b{font-size:12px}}
+#explore{margin-top:18px}
+.sweepLayout{display:grid;grid-template-columns:1.65fr 1fr;align-items:center;gap:30px}
+.sweepLayout>div{min-width:0}
+#sweepPlot{display:block;width:100%;height:195px;cursor:crosshair;touch-action:pan-y}
+#pf{width:calc(100% - 44px);margin-left:37px;accent-color:var(--teal);cursor:pointer}
+#nominal{font:600 17px var(--num);color:var(--teal)}
+.sizeAxis{padding-left:36px;font:13px var(--num);color:var(--soft)}
+#margin{font-weight:650;font-size:17px}
+#site{width:auto;font-size:14px;min-height:40px}
+#explore label{font-size:14px;color:var(--soft)}
+#contacts td,#corners td{font:14px var(--num)}
+#explore .controls{flex-wrap:wrap;gap:9px;align-items:center}
+@media(max-width:950px){.sweepLayout{grid-template-columns:1fr;gap:12px}.sizeAxis{font-size:11px}#explore .controls{margin-top:8px}}
+@media(max-width:530px){#contacts td,#corners td{font-size:12px}#explore label{position:absolute;left:-200vw}#explore .controls{gap:5px}#explore select{max-width:118px}#best{font-size:12px}}
+#chart .controls{display:flex;flex-wrap:wrap;gap:7px}
+#cross[aria-pressed=true]{background:#006e60;color:white;border-color:#006e60}
+@media(max-width:420px){#chart button.strike{padding:5px 6px;font-size:12px}#chart .controls{gap:4px}}
+#refinement{margin-top:18px}
+.refineLayout{display:grid;grid-template-columns:1fr 1.18fr;align-items:center;gap:34px}
+.refineLayout>div{min-width:0}
+#contrast{display:block;max-width:100%;width:100%;font-size:14px;margin-top:5px}
+#meshEffect{font:600 28px/1.6 var(--num);color:var(--ink)}
+#refRows tr.start{background:#e4f5f0;color:#005047;box-shadow:inset 3px 0 #168678}
+#refRows tr.end{background:#ebf2ff;color:#1e4795;box-shadow:inset 3px 0 #345eb2}
+#refRows td{font-family:var(--num);padding:6px 10px}
+@media(max-width:950px){.refineLayout{grid-template-columns:1fr;gap:12px}#refinement{margin-top:14px}}
+@media(max-width:420px){#refRows td,#refinement th{padding:5px 2px;font-size:12px}#refinement th{white-space:normal}}
+#plot.smith{height:clamp(270px,44vw,355px)}
+#impedance{margin-top:8px;font-family:var(--num);display:flex;gap:3px 18px;flex-wrap:wrap;font-size:13px}
+#zFull{color:var(--teal)}#zFast{color:var(--blue)}
+#impedance small{font:13px/1.6 system-ui;color:var(--soft);letter-spacing:0;width:100%}
+</style></head>
+<body><main>
+<header class="row">
+<div><div class="eyebrow">MIFA &nbsp; / &nbsp; J1 · P1 · S1 · P2 &nbsp; / &nbsp; 50 Ω</div>
+<h1>23 mm π 型板的四端口复核</h1>
+<p>逐案全波与电路重建的数值对照。频带 2402–2480 MHz，共 81 个频点。</p></div>
+<div class="control"><label for="mode">端口和网格</label><select id="mode"></select></div>
+</header>
+<section class="summary" aria-label="当前网格">
+<div><span>当前模型用途</span><strong id="method"></strong><small class="numbers" id="grid"></small></div>
+<div><span>四组最大误差</span><strong class="numbers" id="maxError"></strong><small>带内最差值之差 ≤ 1 dB</small></div>
+<div><span>最大互易误差</span><strong class="numbers" id="recip"></strong><small>各频点均须 &lt; 0.001</small></div>
+<div><span>最大奇异值</span><strong class="numbers" id="sigma"></strong><small>各频点均须 ≤ 1.005</small></div>
+</section>
+<div class="grid">
+<figure class="panel" id="chart">
+<div class="row"><h2 id="assembly"></h2><div class="legend" id="legend"><span>逐案全波</span><span>四端口重建</span></div></div>
+<div class="row"><p id="caption"></p><div class="controls"><button class="strike" id="cross" aria-pressed="false" hidden>跨网格对照</button><button class="strike" id="smith" aria-pressed="false">史密斯图</button><button class="strike" id="zoom" aria-pressed="false" hidden>放大轨迹</button><button class="strike" id="delta" aria-pressed="false">逐频误差</button><button class="strike" id="peak">定位最差点</button></div></div>
+<svg id="plot" role="img" aria-label="带内 S11 数值曲线，横轴 MHz，纵轴 dB"></svg>
+<input type="range" id="track" min="0" max="80" value="40" step="1" aria-label="频率">
+<div id="reading" aria-live="polite">
+<div><small>频率 · MHz</small><b id="freq"></b></div>
+<div><small id="labelFull">逐案全波 · dB</small><b id="full"></b></div>
+<div><small id="labelFast">四端口 · dB</small><b id="fast"></b></div>
+</div>
+<div id="impedance" hidden aria-live="polite"><span id="zFull"></span><span id="zFast"></span><span id="zGap"></span><small>J1 输入阻抗，图中阻抗按 50 Ω 归一化。浅绿区域满足 −10 dB，橙色虚线为边界。拖动频率或点选曲线。</small></div>
+<p id="difference" hidden></p><figcaption id="detail" class="info"></figcaption>
+</figure>
+<section class="panel">
+<div class="row"><h2>装配对照</h2><span class="info">最差 S11 · dB</span></div>
+<p class="info">选择装配查看曲线。带内最大值 ≤ −10 dB 即通过。</p>
+<div class="rows"><table><thead><tr><th>位置</th><th>全波</th><th>四端口</th><th>绝对误差</th></tr></thead><tbody id="cases"></tbody></table></div>
+<div id="callout"></div>
+<p id="why"></p>
+</section>
+</div>
+<section class="panel" hidden id="explore">
+<div class="row"><h2>换一个容值，带内最差点会怎样变？</h2><div class="controls">
+<label for="site">匹配位置</label>
+<select id="site"><option value="S1">S1 串联</option><option value="P1">P1 接口侧</option><option value="P2">P2 天线侧</option></select>
+<button id="best" class="strike" type="button">定位本位最优</button>
+</div></div>
+<div class="sweepLayout">
+<div><p id="recipe"></p>
+<svg role="img" aria-label="横轴为标称电容 pF，纵轴为各档网格中的最差 S11，单位 dB" id="sweepPlot"></svg>
+<input id="pf" type="range" min="3" max="30" step="1" value="15" aria-label="标称电容值">
+<div class="row sizeAxis"><span>0.3 pF</span><output for="pf" id="nominal">1.5 pF</output><span>3.0 pF</span></div>
+</div>
+<div>
+<div id="margin" aria-live="polite"></div>
+<table><thead><tr><th>偏差</th><th>pF</th><th>较差网格 S11</th></tr></thead><tbody id="corners"></tbody></table>
+<p class="info">实线取标称值。虚线取标称值及 ±0.1 pF 中最差的结果。仅用于理想电容初筛，实际料号另看器件模型。</p>
+</div>
+</div>
+</section>
+<div class="two">
+<section class="panel" id="part" hidden>
+<h2>真实料号的电路预测</h2>
+<p>S1 装 <code>GRM1885C1H1R5BA01D</code>，P1 和 P2 空置。使用 25 °C、0 V 的串联模式 S2P。</p>
+<div class="highlight" id="partValues"></div>
+<p id="partStatus"></p>
+<p>按各档网格计算整板带内最差 S11。厂商数据只描述电容。实板的连接器、走线和焊接仍需同板复测。</p>
+<p><a href="https://www.murata.com/en-global/tool/data/sparameterdata/sparameter-mlcc/condition" rel="noreferrer">村田测试参考面</a></p>
+</section>
+<section class="panel" id="scan" hidden>
+<h2>单颗理想电容的筛选</h2>
+<p id="scanLabel"></p>
+<table><thead><tr><th>位置</th><th>标称 pF</th><th>标称最差 dB</th><th>含偏差最差 dB</th></tr></thead><tbody id="tops"></tbody></table>
+<p>每个候选只改一个位置，另两处保留直连基线。每档网格都计算标称值和 ±0.1 pF 两个偏差值，未计入真实器件寄生。</p>
+</section>
+<section class="panel" id="width" hidden>
+<h2>只改变 P1 的焊端宽度</h2>
+<p>独立全波试验固定网格、P1 的 0.8 pF 电容和 S1 的 0.8 mm 铜桥。下列数字为带内最差 S11，单位 dB。</p>
+<div id="widthValues"></div>
+<table id="paired" hidden><thead><tr><th>接触</th><th>常规</th><th>加密</th><th>Δ dB</th></tr></thead>
+<tbody id="contacts"></tbody></table><p id="sensitivity"></p>
+</section>
+<section class="panel" id="drift" hidden>
+<h2>同一装配加密网格后</h2>
+<p id="robust"></p>
+<table><thead><tr><th>装配</th><th>面端口 Δ dB</th><th>窄端口 Δ dB</th><th hidden id="thirdDelta">复核 Δ dB</th></tr></thead><tbody id="deltas"></tbody></table>
+<p>前两列为加密减去常规网格的全波最差 S11。<span hidden id="thirdText">末列为面端口复核网格减去加密网格。</span>正值表示反射变大。</p>
+</section>
+</div>
+<section class="panel" id="refinement" hidden>
+<div class="row"><h2>S1 的变化来自哪一处网格？</h2><span class="info">串联 1.5 pF · 十次带载全波</span></div>
+<p>板图、材料、装配和参考面保持一致。每行显示一次独立全波计算。选择要复核的变化，查看对应的两次计算。</p>
+<div class="refineLayout">
+<div>
+<label for="contrast">探查的变化</label>
+<select id="contrast"></select>
+<p id="meshEffect" aria-live="polite"></p>
+<p id="pairName" class="info"></p>
+<p class="info">差值按后一项减前一项计算。正值表示带内最差 S11 变差。这里只检查一个装配，不据此放行四端口初筛。</p>
+</div>
+<div><table><thead><tr><th>全局</th><th>间隙格数</th><th>板厚格数</th><th>馈电格数</th><th>最差 dB</th></tr></thead><tbody id="refRows"></tbody></table></div>
+</div>
+</section>
+<footer>适用板图为 23 × 45 mm 的 V1.7 手焊版，三个匹配间隙均为 0.80 mm。J1 为简化抬高馈电，P1、S1、P2 为浮置间隙端口。直连用理想铜桥，未接入真实网分数据。本页可离线使用。<p id="verifiedFiles"></p></footer>
+</main>
+<script type="application/json" id="data">@DATA@</script>
+<script>
+const el=id=>document.getElementById(id)
+const put=(id,value)=>el(id).textContent=value
+const data=JSON.parse(el('data').textContent)
+if(data.verification){
+ const v=data.verification
+ const count=Object.values(v.circuit_checks).reduce((n,item)=>n+item.cases,0)
+ const report=['本页用 NumPy 重算了 '+v.ideal_cases+' 组理想装配。']
+ if(count) report.push('scikit-rf 独立复核了 '+count+' 组。')
+ if(v.component_archive_checked) report.push('本地 S2P 重算结果与存档一致。')
+ else if(v.component_recomputed) report.push('器件结果用本地 S2P 计算。')
+ else if(data.part) report.push('器件结果取自存档，本次未载入 S2P。')
+ put('verifiedFiles',report.join(''))
+}
+const modes={'sheet-confirm':'面端口 · 复核网格','sheet-fine':'面端口 · 加密网格','sheet-base':'面端口 · 常规网格','narrow-fine':'窄端口 · 加密网格','narrow-base':'窄端口 · 常规网格','center-24':'首轮中心采样 · 退回全波'}
+const labels={direct:'S1 理想铜桥',series:'S1 串 1.5 pF',input:'P1 并 0.8 pF',output:'P2 并 0.8 pF',holdout:'三电容留出组'}
+const descriptions={direct:'P1、P2 均空置',series:'P1、P2 均空置',input:'S1 直连，P2 空置',output:'S1 直连，P1 空置',holdout:'P1 / S1 / P2 分别为 0.4 / 1.2 / 0.5 pF'}
+const primary=['direct','series','input','output']
+const fmt=(v,n=2)=>v.toFixed(n).replace('-','−')
+const frequency=i=>Number((data.hz[i]/1e6).toFixed(3)).toString()
+const text=(tag,content,klass='')=>{const t=document.createElement(tag);t.textContent=content;t.className=klass;return t}
+const row=(container,cells)=>{const tr=document.createElement('tr');for(const v of cells)tr.append(text('td',v));el(container).append(tr)}
+const allowed=(v)=>v<=-10?'pass':'fail'
+const mode=el('mode')
+for(const [k,label] of Object.entries(modes)){
+ if(data.groups[k])mode.add(new Option(label,k))
+}
+let selected='series', group, current, xpos,ypos, bounds, difference=false, cross=false, smith=false, zoom=false
+const svg=el('plot')
+function shape(tag,attrs,content,parent=svg){
+ const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
+ for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v))
+ if(content!==undefined)node.textContent=content
+ parent.append(node)
+ return node
+}
+function impedance(point){
+ const [x,y]=point
+ const d=(1-x)*(1-x)+y*y
+ if(d<1e-20)return '开路'
+ const r=50*(1-x*x-y*y)/d
+ const react=100*y/d
+ return fmt(r,2)+(react<0?' − j':' + j')+fmt(Math.abs(react),2)+' Ω'
+}
+function smithRead(i){
+ const a=current.fullGamma[i],b=current.fastGamma[i]
+ for(const [name,p] of [['fullwave',a],['circuit',b]]){
+  const node=el('dot-'+name)
+  node.setAttribute('cx',xpos(p[0]))
+  node.setAttribute('cy',ypos(p[1]))
+ }
+ const labels=el('legend').querySelectorAll('span')
+ put('zFull',labels[0].textContent+'  '+impedance(a))
+ put('zFast',labels[1].textContent+'  '+impedance(b))
+ put('zGap','|ΔΓ| = '+Math.hypot(a[0]-b[0],a[1]-b[1]).toPrecision(4))
+}
+function smithPlot(width,height){
+ let radius=Math.min(width,height)*.5-26,xcenter=0,ycenter=0
+ if(zoom){
+  const points=current.fullGamma.concat(current.fastGamma)
+  const range=axis=>{
+   const v=points.map(p=>p[axis]),min=Math.min(...v),max=Math.max(...v)
+   return [(min+max)*.5,Math.max(.08,max-min)]
+  }
+  const [cx,dx]=range(0),[cy,dy]=range(1)
+  xcenter=cx;ycenter=cy;radius=.72*Math.min((width-35)/dx,(height-35)/dy)
+ }
+ xpos=x=>width/2+radius*(x-xcenter)
+ ypos=y=>height/2-radius*(y-ycenter)
+ const defs=shape('defs',{})
+ const clip=shape('clipPath',{id:'unit-circle'},undefined,defs)
+ shape('circle',{cx:xpos(0),cy:ypos(0),r:radius},undefined,clip)
+ const grid=shape('g',{'clip-path':'url(#unit-circle)',fill:'none',stroke:'#ccdedf'})
+ const ring=(x,y,r)=>shape('circle',{cx:xpos(x),cy:ypos(y),r:radius*r},undefined,grid)
+ const label=(x,y,s,anchor='middle')=>shape('text',{x:xpos(x),y:ypos(y)+4,'text-anchor':anchor},s)
+ const limit=Math.pow(10,-10/20)
+ shape('circle',{cx:xpos(0),cy:ypos(0),r:radius*limit,fill:'#eaf6f1',stroke:'#b36b2f','stroke-dasharray':'4 3'})
+ shape('circle',{cx:xpos(0),cy:ypos(0),r:radius,fill:'none',stroke:'#7b9599','stroke-width':1.2})
+ shape('path',{d:'M'+xpos(-1)+' '+ypos(0)+'H'+xpos(1),stroke:'#a0b6b9'})
+ svg.append(grid)
+ if(zoom)shape('text',{x:8,y:15},'局部放大 · J1')
+ const levels=zoom?[.1,.2,.3,.4,.5,.6,.7,.8,.9,1,1.2,1.5,2,2.5,3,4,5]:[.2,.5,1,2,5]
+ let lastLabel=-60
+ for(const v of levels){
+  ring(v/(1+v),0,1/(1+v))
+  for(const sign of [1,-1]){
+   ring(1,sign/v,1/v)
+   if(!zoom&&(v===.5||v===1||v===2)){
+    const scale=1+14/radius
+    label(scale*(v*v-1)/(1+v*v),sign*scale*2*v/(1+v*v),(sign===1?'+':'−')+'j'+v)
+   }
+  }
+  const rx=(v-1)/(v+1), px=xpos(rx),py=ypos(0)
+  if(!zoom&&(v>=.5||width>325)) label(rx,-13/radius,String(v))
+  if(zoom&&px>=20&&px<=width-20&&px-lastLabel>45&&py>=0&&py<=height-22){
+   label(rx,-13/radius,String(v))
+   lastLabel=px
+  }
+ }
+ for(const [key,color] of [['fullGamma','#007664'],['fastGamma','#2859b3']]){
+  const points=current[key].map(([x,y])=>xpos(x).toFixed(3)+','+ypos(y).toFixed(3)).join(' ')
+  shape('polyline',{points,fill:'none',stroke:color,'stroke-width':key==='fullGamma'?3.6:2.2,'stroke-dasharray':key==='fullGamma'?'none':'5 4','stroke-linejoin':'round'})
+ }
+ shape('circle',{id:'dot-fullwave',r:6,fill:'white',stroke:'#007664','stroke-width':2.5})
+ shape('circle',{id:'dot-circuit',r:2.8,fill:'#2859b3'})
+ at(+el('track').value)
+}
+function at(i){
+ i=Math.min(80,Math.max(0,Math.round(i)))
+ el('track').value=String(i)
+ el('track').setAttribute('aria-valuetext',frequency(i)+' MHz')
+ put('freq',frequency(i));put('full',fmt(current.fullwave[i],3));put('fast',fmt(current.circuit[i],3))
+ if(smith)return smithRead(i)
+ const X=xpos(i)
+ const guide=el('hair')
+ guide.setAttribute('x1',X)
+ guide.setAttribute('x2',X)
+ if(difference){
+  const gap=Math.abs(current.fullwave[i]-current.circuit[i])
+  put('difference','当前频点绝对误差 '+fmt(gap,5)+' dB')
+  const point=el('dot-delta')
+  point.setAttribute('cx',X);point.setAttribute('cy',ypos(gap))
+  return
+ }
+ for(const key of ['fullwave','circuit']){
+  const pin=el('dot-'+key)
+  pin.setAttribute('cx',X);pin.setAttribute('cy',ypos(current[key][i]))
+ }
+}
+function draw(){
+ svg.replaceChildren()
+ const width=Math.max(236,Math.floor(svg.clientWidth)),height=Math.floor(svg.clientHeight)||270
+ const left=difference?62:38, right=width-22,top=23,bottom=height-29
+ svg.setAttribute('viewBox','0 0 '+width+' '+height)
+ if(smith)return smithPlot(width,height)
+ const values=current.fullwave.concat(current.circuit)
+ const order=Math.pow(10,Math.floor(Math.log10(Math.max(.00001,current.pointwise/4))))
+ const inc=Math.max(1,Math.ceil(current.pointwise/4/order))*order
+ const max=difference?4*inc:Math.min(0,Math.ceil((Math.max(-10,...values)+.55)/2)*2)
+ const min=difference?0:Math.floor((Math.min(-10,...values)-.55)/2)*2
+ const step=difference?inc:max-min>12?4:2
+ xpos=i=>left+(right-left)*i/80
+ ypos=db=>top+(max-db)/(max-min)*(bottom-top)
+ bounds={left,right}
+ const tick=(x,y,v,anchor='middle',cl='')=>shape('text',{x,y,'text-anchor':anchor,class:cl},v)
+ if(!difference)shape('rect',{x:left,y:ypos(-10),width:right-left,height:bottom-ypos(-10),fill:'#eaf6f1',rx:2})
+ tick(7,14,'dB','start')
+ for(let n=0;n<=Math.floor((max-min)/step+1e-6);n++){
+  const v=max-step*n
+  const y=ypos(v)
+  shape('path',{d:'M'+left+','+y+'H'+right,stroke:'#dce7e6'})
+  tick(left-7,y+4,difference?v.toFixed(Math.min(5,Math.max(0,Math.round(-Math.log10(order))))):v,'end')
+ }
+ for(let i=0;i<=80;i+=(width>450?20:40)){
+  shape('path',{d:'M'+xpos(i)+','+top+'V'+bottom,stroke:'#e1e9e9'})
+  tick(xpos(i),bottom+19,frequency(i))
+ }
+ if(difference){
+  const d=current.fullwave.map((v,i)=>(i?'L':'M')+xpos(i).toFixed(2)+','+ypos(Math.abs(v-current.circuit[i])).toFixed(2)).join(' ')
+  shape('path',{d:d+' L'+right+','+bottom+' L'+left+','+bottom+' Z',fill:'#e6eef9'})
+  shape('path',{d,fill:'none',stroke:'#2859b3','stroke-width':2.4})
+  shape('line',{id:'hair',y1:top,y2:bottom,stroke:'#3c5662','stroke-width':1,'stroke-dasharray':'3 2'})
+  shape('circle',{id:'dot-delta',r:4,stroke:'white','stroke-width':1.5,fill:'#2859b3'})
+  at(+el('track').value)
+  return
+ }
+ shape('path',{d:'M'+left+','+ypos(-10)+'H'+right,stroke:'#b36b2f','stroke-width':1.4,'stroke-dasharray':'4 3'})
+ tick(right-2,ypos(-10)-6,'−10 dB','end','limit')
+ for(const [k,color] of [['fullwave','#007664'],['circuit','#2859b3']]){
+  const d=current[k].map((v,i)=>(i?'L':'M')+xpos(i).toFixed(2)+','+ypos(v).toFixed(2)).join(' ')
+  shape('path',{d,fill:'none',stroke:color,'stroke-width':k==='fullwave'?3.6:2.3,'stroke-dasharray':k==='fullwave'?'none':'6 5','stroke-linejoin':'round'})
+ }
+ shape('line',{id:'hair',y1:top,y2:bottom,stroke:'#3c5662','stroke-width':1,'stroke-dasharray':'3 2'})
+ shape('circle',{id:'dot-fullwave',r:6,stroke:'#007664','stroke-width':2.5,fill:'white'})
+ shape('circle',{id:'dot-circuit',r:2.7,fill:'#2859b3'})
+ at(+el('track').value)
+}
+function change(k,move=false){
+ selected=k;current=group.cases[k]
+ const next=mode.value==='sheet-confirm'?'sheet-fine':mode.value.replace(/-(base|fine)$/,mode.value.endsWith('-fine')?'-base':'-fine')
+ const other=data.groups[next]
+ const peer=other?.cases[k]
+ el('cross').hidden=!peer || other===group
+ if(el('cross').hidden)cross=false
+ put('cross',cross?'返回电路对照':'跨网格对照')
+ el('cross').setAttribute('aria-pressed',String(cross))
+ let pair=['逐案全波','四端口重建']
+ let note='全波最差点 '+current.edge+' MHz，逐频最大差值 '+fmt(current.pointwise,3)+' dB。'
+ if(cross){
+  const gridLabel=name=>name.endsWith('-confirm')?'复核全波':name.endsWith('-fine')?'加密全波':'常规全波'
+  pair=[gridLabel(mode.value),gridLabel(next)]
+  current={...current,circuit:peer.fullwave,fastGamma:peer.fullGamma,predicted:peer.worst,pointwise:Math.max(...current.fullwave.map((x,i)=>Math.abs(x-peer.fullwave[i])))}
+  note=pair[0]+'最差 '+fmt(current.worst,3)+' dB，'+pair[1]+'最差 '+fmt(peer.worst,3)+' dB。逐频最大差值 '+fmt(current.pointwise,3)+' dB。'
+ }
+ const names=el('legend').querySelectorAll('span')
+ names.forEach((node,i)=>{node.textContent=pair[i]})
+ put('labelFull',pair[0]+' · dB');put('labelFast',pair[1]+' · dB')
+ put('assembly',labels[k]);put('caption',descriptions[k])
+ put('detail',note)
+ for(const tr of el('cases').children){
+  const on=tr.dataset.key===k
+  tr.classList.toggle('active',on)
+  tr.querySelector('button').setAttribute('aria-pressed',String(on))
+ }
+ const pass=current.worst<=-10,agrees=pass===(current.predicted<=-10)
+ let message=(pass?'全波通过':'全波未通过')+'，带内最差 '+fmt(current.worst)+' dB。'
+ message+=cross?(agrees?'两档全波的达标判断一致。':'两档全波的达标判断相反。'):(agrees?'两种算法的达标判断一致。':'两种算法判断相反，按逐案全波复查。')
+ const unstable=data.study?.mesh_sensitive?.includes(k)
+ const flip=data.study?.sensitive_verdicts?.includes(k)
+ const sensitive=unstable||flip
+ if(unstable)message+=' 面端口跨网格复核未通过。'
+ if(flip)message+=' 改变网格或接触宽度会改变达标判断。'
+ if(k==='holdout')message+=' 该装配未参与四状态排序。'
+ put('callout',message);el('callout').className=!pass||!agrees||sensitive?'caution':''
+ draw()
+ if(move && matchMedia('(max-width:950px)').matches)el('chart').scrollIntoView({block:'nearest'})
+}
+function show(){
+ group=data.groups[mode.value]
+ const sheet=group.method==='circuit'
+ const can=sheet&&data.study?.use==='circuit_screening'
+ const narrow=mode.value.startsWith('narrow')
+ put('method',can?'可做电路初筛':narrow?'窄端口对照':'逐案全波复核')
+ el('method').className=can?'good':'warn'
+ put('grid',group.grid.join(' × '))
+ put('maxError',fmt(Math.max(...primary.map(k=>group.cases[k].error)),3)+' dB')
+ put('recip',group.quality.max_reciprocity_error.toExponential(3))
+ put('sigma',fmt(group.quality.max_singular_value,6))
+ el('cases').replaceChildren()
+ for(const [k,c] of Object.entries(group.cases)){
+  const tr=text('tr','')
+  tr.dataset.key=k
+  const td=text('td',''), btn=text('button',c.name)
+  btn.append(text('span',c.worst<=-10?'通过':'未通过',allowed(c.worst)))
+  td.append(btn)
+  tr.append(td,text('td',fmt(c.worst),allowed(c.worst)),text('td',fmt(c.predicted)),text('td',fmt(c.error,3)))
+  tr.onclick=()=>change(k,true)
+  el('cases').append(tr)
+ }
+ const note=group.checks.order?'四种装配的排序相同。':'四种装配的排序不一致。'
+ const late=group.center!=null?'同一网格改用中心采样时，最大互易误差为 '+group.center.toExponential(3)+'。':'首轮互易性和最差值误差未通过，停止器件预测。'
+ const blocked=sheet&&data.study?.use==='per_assembly_fullwave'?' 网格复核未通过，自动选值已关闭。':''
+ put('why',note+late.replace('e-','e−')+blocked)
+ change(group.cases[selected]?selected:'series')
+}
+mode.onchange=()=>{cross=false;show()}
+el('cross').onclick=()=>{cross=!cross;change(selected)}
+el('track').oninput=e=>at(+e.target.value)
+el('peak').onclick=()=>{
+ const trace=difference?current.fullwave.map((v,k)=>Math.abs(v-current.circuit[k])):current.fullwave
+ at(trace.indexOf(Math.max(...trace)))
+}
+el('delta').onclick=()=>setPlot(!difference,false)
+el('smith').onclick=()=>setPlot(false,!smith)
+function showZoom(value){
+ zoom=value
+ el('zoom').setAttribute('aria-pressed',String(zoom))
+ put('zoom',zoom?'查看全图':'放大轨迹')
+}
+el('zoom').onclick=()=>{showZoom(!zoom);draw()}
+function setPlot(delta,onSmith){
+ showZoom(false)
+ el('zoom').hidden=!onSmith
+ difference=delta
+ smith=onSmith
+ el('smith').setAttribute('aria-pressed',String(smith))
+ put('smith',smith?'返回 S11':'史密斯图')
+ el('impedance').hidden=!smith
+ svg.classList.toggle('smith',smith)
+ el('delta').setAttribute('aria-pressed',String(difference))
+ el('difference').hidden=!difference
+ el('legend').hidden=difference
+ put('peak',difference?'定位最大误差':'定位最差点')
+ put('delta',difference?'返回 S11':'逐频误差')
+ svg.setAttribute('aria-label',smith?'J1 输入阻抗史密斯图，按 50 Ω 归一化':difference?'逐频绝对误差，横轴 MHz，纵轴 dB':'带内 S11 数值曲线，横轴 MHz，纵轴 dB')
+ draw()
+}
+function seek(e){
+ const rect=svg.getBoundingClientRect()
+ if(!smith)return at(80*(e.clientX-rect.left-bounds.left)/(bounds.right-bounds.left))
+ let best=22,idx=-1
+ for(const series of [current.fullGamma,current.fastGamma])series.forEach(([x,y],i)=>{
+  const d=Math.hypot(e.clientX-rect.left-xpos(x),e.clientY-rect.top-ypos(y))
+  if(d<best){best=d;idx=i}
+ })
+ if(idx>=0)at(idx)
+}
+svg.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons===1)seek(e)}
+svg.onpointerdown=seek
+if(data.part){
+ el('part').hidden=false
+ const levels=Object.values(data.part)
+ const change=Math.max(...levels)-Math.min(...levels)
+ put('partStatus','各档整板预测极差为 '+fmt(change,3)+' dB。'+(data.study.use==='circuit_screening'?'此处显示已经计算的整板数值。':'仅供复核网格差异，未生成换件建议。'))
+ const gridNames={'sheet-base':'常规','sheet-fine':'加密','sheet-confirm':'复核'}
+ put('partValues',Object.entries(data.part).map(([k,v])=>gridNames[k]+' '+fmt(v)+' dB').join(' · '))
+}
+if(data.screen){
+ el('scan').hidden=false
+ put('scanLabel','0.3–3.0 pF，每次增加 0.1 pF。共 '+data.screen.candidates+' 组，其中 '+data.screen.passed+' 组在六个取值组合下均通过。')
+ for(const v of data.screen.best_per_site)row('tops',[v.site,fmt(v.nominal_pf,1),fmt(v.nominal_db),fmt(v.worst_db)])
+}
+if(data.sweep){
+ el('explore').hidden=false
+ const site=el('site'), range=el('pf'), figure=el('sweepPlot')
+ const getSite=()=>data.sweep[site.value]
+ function sweep(){
+  const list=getSite()
+  const index=Number(range.value)-3, picked=list[index], pf=picked.nominal_pf
+  const width=Math.max(208,figure.getBoundingClientRect().width),height=195
+  const left=43,right=width-14,top=12,bottom=176
+  const high=Math.max(-5,Math.ceil(Math.max(...list.map(v=>v.worst_db))/5)*5)
+  const low=Math.min(-15,Math.floor(Math.min(...list.map(v=>v.nominal_db))/5)*5)
+  const X=i=>left+(right-left)*i/27,Y=v=>top+(high-v)/(high-low)*(bottom-top)
+  put('nominal',fmt(pf,1)+' pF')
+  range.setAttribute('aria-valuetext',fmt(pf,1)+' pF')
+  put('recipe',site.value==='S1'?'S1 串联，P1 和 P2 留空。':'S1 直连，'+site.value+' 对地并联，另一侧留空。')
+  figure.replaceChildren()
+  figure.setAttribute('viewBox','0 0 '+width+' '+height)
+  const add=(tag,attrs,content)=>shape(tag,attrs,content,figure)
+  for(let v=low;v<=high;v+=5){
+   const y=Y(v),target=v===-10
+   add('line',{x1:left,x2:right,y1:y,y2:y,stroke:target?'#b45a1a':'#dce7e6','stroke-width':target?1.5:1,'stroke-dasharray':target?'4 4':'none'})
+   add('text',{x:left-7,y:y+4,fill:target?'#923e0a':'#486369','font-size':12,'text-anchor':'end'},fmt(v,0))
+  }
+  for(const [prop,color,dash] of [['nominal_db','#006e60','none'],['worst_db','#2859b3','6 4']]){
+   add('polyline',{points:list.map((v,i)=>X(i)+','+Y(v[prop])).join(' '),fill:'none',stroke:color,'stroke-width':2.5,'stroke-dasharray':dash,'stroke-linejoin':'round'})
+   add('circle',{cx:X(index),cy:Y(picked[prop]),r:4.7,fill:color,stroke:'white','stroke-width':1.5})
+  }
+  add('line',{x1:X(index),x2:X(index),y1:top,y2:bottom,stroke:'#0d3345',opacity:0.55,'stroke-dasharray':'3 5'})
+  const pass=picked.all_corners_pass
+  put('margin', (pass?'各组均通过，余量 ':'最差组合超出门槛 ')+fmt(Math.abs(picked.worst_db+10),2)+' dB')
+  el('margin').className=pass?'good':'warn'
+  el('corners').replaceChildren()
+  for(const [offset,key] of [[-0.1,'low_db'],[0,'nominal_db'],[0.1,'high_db']]){
+   const tr=text('tr','')
+   tr.append(text('td',offset===0?'标称':(offset>0?'+':'')+fmt(offset,1)),text('td',fmt(pf+offset,1)),
+    text('td',fmt(picked[key],3)+' dB',allowed(picked[key])))
+   el('corners').append(tr)
+  }
+  figure.onclick=e=>{
+   const f=Math.max(0,Math.min(1,(e.clientX-figure.getBoundingClientRect().left-left)/(right-left)))
+   range.value=String(Math.round(f*27)+3)
+   sweep()
+  }
+ }
+ site.onchange=sweep
+ range.oninput=sweep
+ el('best').onclick=()=>{
+  range.value=String(Math.round(data.screen.best_per_site.find(v=>v.site===site.value).nominal_pf*10))
+  sweep()
+ }
+ new ResizeObserver(sweep).observe(figure)
+ sweep()
+}
+if(data.refinement){
+ el('refinement').hidden=false
+ const diffs=data.refinement.changes
+ const descriptions={
+  initial_change:'原始对照 · 常规与加密',
+  global_coarse:'只改全局参数 · 24 到 30',
+  board_only:'板厚四格变八格 · 馈电一格',
+  launch_only:'馈电一格变两格 · 板厚四格',
+  board_at_fine_launch:'板厚四格变八格 · 馈电两格',
+  launch_at_fine_board:'馈电一格变两格 · 板厚八格',
+  vertical:'同时加密板厚和馈电高度',
+  lateral_after_vertical:'继续加密平面内的匹配区',
+  local_at_24:'只加密局部 · 全局参数 24',
+  local_at_30:'只加密局部 · 全局参数 30',
+  global_refined:'局部二等分 · 24 到 30',
+  global_finer:'局部二等分 · 30 到 36',
+  thirds:'全局参数 36 · 二等分到三等分',
+  quarters:'全局参数 36 · 三等分到四等分',
+  next_change:'后续对照 · 加密到第三档'
+ }
+ const select=el('contrast')
+ for(const [key,name] of Object.entries(descriptions))select.add(new Option(name,key))
+ const run=data.refinement.runs
+ for(const [key,v] of Object.entries(run)){
+  row('refRows',[v.mesh,v.s1_cells,v.board_cells,v.launch_cells,fmt(data.refinement.cases[key].worst_db,3)])
+  el('refRows').lastChild.dataset.key=key
+ }
+ const compareMeshes=()=>{
+  const q=diffs[select.value]
+  put('meshEffect',(q.delta_db>0?'+':'')+fmt(q.delta_db,3)+' dB')
+  put('pairName','① '+run[q.first].grid.join(' × ')+'，② '+run[q.second].grid.join(' × ')+'。复反射系数逐频最大差值 '+fmt(q.max_delta_gamma,5)+'。')
+  for(const tr of el('refRows').children){
+   tr.className=tr.dataset.key===q.first?'start':tr.dataset.key===q.second?'end':''
+   const prefix=tr.className==='start'?'① ':tr.className==='end'?'② ':''
+   tr.firstChild.textContent=prefix+run[tr.dataset.key].mesh
+  }
+ }
+ select.onchange=compareMeshes
+ compareMeshes()
+}
+if(data.width_pair){
+ el('width').hidden=false
+ el('widthValues').hidden=true
+ el('paired').hidden=false
+ for(const c of data.width_pair.contacts){
+  const box=text('tr','')
+  box.append(text('td',c.width_mm?fmt(c.width_mm,1)+' mm':'窄端口'),
+   text('td',fmt(c.base_db,3),allowed(c.base_db)),text('td',fmt(c.fine_db,3),allowed(c.fine_db)),
+   text('td',fmt(c.delta_db,3)))
+  el('contacts').append(box)
+ }
+ put('sensitivity', (data.width_pair.width_sensitive?'改变接触宽度会改变达标判断。':'每档网格内的三种宽度判断一致。')+
+  (data.width_pair.mesh_sensitive?'同一宽度加密后也有判断变化。':'同一宽度加密后判断不变。')+'接近门槛时需用实板复核。')
+}else if(data.widths){
+ el('width').hidden=false
+ const vs=Object.values(data.widths)
+ for(const c of vs){
+  const box=text('div','')
+  box.append(text('span',c.width_mm?fmt(c.width_mm,1)+' mm':'窄端口'),text('b',fmt(c.worst_db,3),allowed(c.worst_db)))
+  el('widthValues').append(box)
+ }
+ put('sensitivity',new Set(vs.map(c=>c.band_pass)).size>1?'改变接触宽度后，判定跨过 −10 dB。需保留实测复核。':'这一套网格下，三种接触宽度的门槛判断一致。')
+}
+if(data.study){
+ el('drift').hidden=false
+ const q=data.study.comparison
+ put('robust',data.study.sheet_mesh_within_budget?'面端口加密前后的差值均在 1 dB 内，排序和达标判断保持一致。':'加密后有结果变化超出复核条件，按装配分别做全波验证。')
+ const extra=q.sheet_confirmation
+ el('thirdText').hidden=el('thirdDelta').hidden=!extra
+ for(const k of primary){
+  const values=[labels[k],fmt(q.sheet_refinement.fullwave.cases[k].delta_db,3),fmt(q.narrow_refinement.fullwave.cases[k].delta_db,3)]
+  if(extra)values.push(fmt(extra.fullwave.cases[k].delta_db,3))
+  row('deltas',values)
+ }
+}
+show()
+new ResizeObserver(()=>draw()).observe(svg)
+</script></body></html>

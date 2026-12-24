@@ -102,8 +102,9 @@ def solve(p, path):
     return finish(p, path, fd, cs, grid, step, port, geom, [0, 0, h * 0.0005])
 
 
-def finish(p, path, fd, cs, grid, step, port, geom, center):
-    f0, delta = p["target_mhz"] * 1e6, p["span_fraction"]
+def run_fdtd(p, path, fd, cs, grid, step, before_run=None):
+    """Smooth, extend the exterior PML, save and run one independent model."""
+    nf = None
     grid.SmoothMeshLines("all", step, 1.4)
     if p.get("boundary") == "PML_8":
         # Extend the smoothed domain outwards. Preserve all interior mesh lines.
@@ -117,6 +118,8 @@ def finish(p, path, fd, cs, grid, step, port, geom, center):
     dims = [len(grid.GetLines(i)) for i in range(3)]
     if math.prod(dims) > 5000000:
         raise ValueError(f"Review grid before running: {dims}")
+    if before_run is not None:
+        before_run(cs, grid)
     if p.get("far_field"):
         nf = fd.CreateNF2FFBox()
     path = path.resolve()
@@ -128,6 +131,12 @@ def finish(p, path, fd, cs, grid, step, port, geom, center):
         fd.Run(folder, cleanup=False, numThreads=4)
     finally:
         os.chdir(original)
+    return folder, dims, nf
+
+
+def finish(p, path, fd, cs, grid, step, port, geom, center):
+    f0, delta = p["target_mhz"] * 1e6, p["span_fraction"]
+    folder, dims, nf = run_fdtd(p, path, fd, cs, grid, step)
     band = p.get("band_mhz", [p["target_mhz"]] * 2)
     if not f0 * (1 - delta) <= band[0] * 1e6 <= band[1] * 1e6 <= f0 * (1 + delta):
         raise ValueError("Band outside sweep")

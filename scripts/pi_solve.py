@@ -22,12 +22,12 @@ def element(value):
     return {value[0]: magnitude * (1e-12 if value[0] == "C" else 1e-9)}
 
 
-def solve(out, mode, mesh, er, p1=None, s1=None, p2=None):
-    from patch import openEMS, ContinuousStructure, setup, finish
+def fixture(out, mode, mesh, er, **options):
+    """Build the same bare fixture and launch for all pi assembly solvers."""
+    from patch import openEMS, ContinuousStructure, setup, decay
 
     if mode not in ("flat", "raised") or not 16 <= mesh <= 48 or not 1 <= er <= 10:
         raise ValueError("Unsupported feed, mesh or substrate")
-    parts = {"P1": element(p1), "S1": element(s1), "P2": element(p2)}
     g = layout()
     p = dict(
         target_mhz=2441,
@@ -41,12 +41,12 @@ def solve(out, mode, mesh, er, p1=None, s1=None, p2=None):
         mesh=mesh,
         air_wavelengths=0.40,
         feed_model=mode,
-        assembly=dict(P1=p1 or "DNP", S1=s1 or "link", P2=p2 or "DNP"),
+        **options,
     )
     save(out / "input.json", p)
     save(out / "geometry.json", g)
     f0 = p["target_mhz"] * 1e6
-    fd = openEMS(NrTS=60000, EndCriteria=1e-4)
+    fd = openEMS(NrTS=p.get("max_steps", 60000), EndCriteria=decay(p))
     fd.SetGaussExcite(f0, p["span_fraction"] * f0)
     setup(fd, p)
     cs = ContinuousStructure()
@@ -88,6 +88,32 @@ def solve(out, mode, mesh, er, p1=None, s1=None, p2=None):
         )
     for _, x, y, d, _ in g["vias"]:
         block([x - d / 2, y - d / 2, -1], [x + d / 2, y + d / 2, 0])
+    if mode == "flat":
+        flat(-1, 6.0, 17.8, 9.0, 18.1)
+        flat(-1, 7.25, 16.0, 7.75, 17.0)
+        direction, start, stop = "y", [7.25, 17.0, -1], [7.75, 17.8, -1]
+    else:
+        flat(-1.8, 6.0, 17.0, 9.0, 17.8)
+        for x in [6.0, 9.0]:
+            block([x - 0.25, 17.0, -1.8], [x + 0.25, 17.8, -1])
+        flat(-1, 7.25, 16.0, 7.75, 17.5)
+        direction, start, stop = "z", [7.25, 17.25, -1.8], [7.75, 17.5, -1]
+    return p, g, fd, cs, grid, step, axes, air, flat, (direction, start, stop)
+
+
+def solve(out, mode, mesh, er, p1=None, s1=None, p2=None):
+    from patch import finish
+
+    parts = {"P1": element(p1), "S1": element(s1), "P2": element(p2)}
+    p, g, fd, cs, grid, step, axes, air, flat, launch = fixture(
+        out,
+        mode,
+        mesh,
+        er,
+        assembly=dict(P1=p1 or "DNP", S1=s1 or "link", P2=p2 or "DNP"),
+    )
+    w, h = g["board_mm"]
+    direction, start, stop = launch
     if not s1:
         flat(-1, 7.2, 11.35, 7.8, 12.45)
     # Retain the same meshing constraints when substituting an S1 element.
@@ -103,16 +129,6 @@ def solve(out, mode, mesh, er, p1=None, s1=None, p2=None):
             component.AddBox(a, b, priority=20)
             for i in range(3):
                 axes[i].update([a[i], b[i]])
-    if mode == "flat":
-        flat(-1, 6.0, 17.8, 9.0, 18.1)
-        flat(-1, 7.25, 16.0, 7.75, 17.0)
-        direction, start, stop = "y", [7.25, 17.0, -1], [7.75, 17.8, -1]
-    else:
-        flat(-1.8, 6.0, 17.0, 9.0, 17.8)
-        for x in [6.0, 9.0]:
-            block([x - 0.25, 17.0, -1.8], [x + 0.25, 17.8, -1])
-        flat(-1, 7.25, 16.0, 7.75, 17.5)
-        direction, start, stop = "z", [7.25, 17.25, -1.8], [7.75, 17.5, -1]
     for i, size in enumerate([w, h, 0]):
         anchors = {start[i], stop[i]}
         axes[i].update(anchors)
