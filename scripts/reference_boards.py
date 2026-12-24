@@ -1,6 +1,9 @@
 """Independent approximations of two application-note radiators, not vendor PCB files."""
 
 import math
+import sys
+import subprocess
+from screening import converged
 from pathlib import Path
 import argparse
 from antenna import save
@@ -61,10 +64,27 @@ def transition_layout():
     return (29, 45, edge), bars[:6] + transition + bars[-2:], None, (x, edge, 0.46)
 
 
-def run(name, out):
+def mesh_lines(values, anchors):
+    # Protect both port faces even if adjacent artwork is closer than the grid limit.
+    lines = []
+    for val in sorted(set(values) | set(anchors)):
+        if not lines or val - lines[-1] > 0.115:
+            lines.append(val)
+        elif val in anchors:
+            if lines[-1] in anchors:
+                raise ValueError("Port is narrower than the supported mesh")
+            lines[-1] = val
+    return lines
+
+
+VARIANTS = ("DN007-feed", "DN007-wide", "DN007-stack", "DN007-ear")
+
+
+def solve(name, out):
     from patch import openEMS, ContinuousStructure, np, finish, setup
 
-    out.mkdir(parents=True)
+    if not out.is_dir() or any(p.name != "run.log" for p in out.iterdir()):
+        raise ValueError("Expected an unused worker directory")
     p = dict(
         target_mhz=2441,
         span_fraction=0.42,
@@ -75,7 +95,7 @@ def run(name, out):
         height_mm=1,
         tan_delta=0.018,
     )
-    revised = name == "DN007-feed"
+    revised = name in VARIANTS
     (w, d, edge), bars, via, (x, y, a) = (
         transition_layout() if revised else layout(name)
     )
@@ -83,8 +103,21 @@ def run(name, out):
         p.update(
             model=name, transition="stepped", ground_start=edge, feed_origin=[x, y]
         )
+    stacked = name in VARIANTS[2:]
+    if name in VARIANTS[1:]:
+        w, d = 46.2, 90.6
+    if stacked:
+        p.update(
+            er=4.5,
+            height_mm=0.982,
+            dielectric_mm=[0.321, 0.340, 0.321],
+            planes="Ideal L2 ground, isolated L3 sheet and L4 ground",
+            notch_mm=[28.5, 7.6] if name == "DN007-ear" else None,
+        )
+    h = p["height_mm"]
+    ref = -p["dielectric_mm"][0] if stacked else -h
     fd = openEMS(NrTS=90000, EndCriteria=1e-4)
-    fd.SetGaussExcite(2441e6, 2441e6 * 0.42)
+    fd.SetGaussExcite(p["target_mhz"] * 1e6, p["target_mhz"] * 1e6 * p["span_fraction"])
     setup(fd, p)
     cs = ContinuousStructure()
     fd.SetCSX(cs)
@@ -94,11 +127,34 @@ def run(name, out):
     board = cs.AddMaterial(
         "board",
         epsilon=p["er"],
-        kappa=0.018 * 2 * math.pi * 2441e6 * 8.8541878128e-12 * 4.3,
+        kappa=p["tan_delta"]
+        * 2
+        * math.pi
+        * p["target_mhz"]
+        * 1e6
+        * 8.8541878128e-12
+        * p["er"],
     )
-    board.AddBox(start=[0, 0, -1], stop=[w, d, 0])
+    if name == "DN007-ear":
+        cut, depth = p["notch_mm"]
+        axes[0].add(cut)
+        axes[1].add(depth)
+        board.AddBox(start=[0, 0, -h], stop=[cut, d, 0])
+        board.AddBox(start=[cut, depth, -h], stop=[w, d, 0])
+    else:
+        board.AddBox(start=[0, 0, -h], stop=[w, d, 0])
     cu = cs.AddMetal("copper")
-    cu.AddBox(start=[0, edge, -1], stop=[w, d, -1], priority=10)
+    # Use the same plane boundary in both stack variants to isolate dielectric removal.
+    ground_edge = 7.75 if stacked else edge
+    axes[1].add(ground_edge)
+    for z in [-h, ref - p["dielectric_mm"][1], ref] if stacked else [-h]:
+        cu.AddBox(start=[0, ground_edge, z], stop=[w, d, z], priority=10)
+    if stacked:
+        y = ground_edge
+        p["feed_origin"] = [x, y]
+        p["ground_start"] = ground_edge
+        # Extend the feed across the complete port face.
+        bars[8] = (x, bars[8][1], a, y + 0.46 - bars[8][1])
     axes[0].update([x, x + a])
     port_depth = 0.46 if revised else 0.4
     axes[1].update([y, y + port_depth])
@@ -106,46 +162,91 @@ def run(name, out):
         axes[0].update((0.75, 1.15))
         axes[1].add(5.45)
         u, v = via
-        cu.AddBox(start=[u - 0.2, v - 0.2, -1], stop=[u + 0.2, v + 0.2, 0], priority=10)
+        cu.AddBox(
+            start=[u - 0.2, v - 0.2, ref], stop=[u + 0.2, v + 0.2, 0], priority=10
+        )
     elif revised:
         right = x + a + 0.90
         axes[0].update([11.88, right, right + 0.60])
-        axes[1].add(edge + 1.0)
+        axes[1].add(ground_edge + 1.0)
         for start, end in ((0, 11.88), (right, w)):
-            cu.AddBox(start=[start, edge, 0], stop=[end, d, 0], priority=10)
+            cu.AddBox(
+                start=[start, edge if start == 0 else ground_edge, 0],
+                stop=[end, d, 0],
+                priority=10,
+            )
         for start, end in ((9, 11.88), (right, right + 0.6)):
-            cu.AddBox(start=[start, edge, -1], stop=[end, edge + 1, 0], priority=10)
+            cu.AddBox(
+                start=[start, ground_edge, ref],
+                stop=[end, ground_edge + 1, 0],
+                priority=10,
+            )
     else:
         axes[0].update([11.88, 12.95, 13.5])
         axes[1].add(edge + 0.61)
         cu.AddBox(start=[0, edge + 0.61, 0], stop=[11.88, d, 0], priority=10)
         cu.AddBox(start=[12.95, edge + 0.61, 0], stop=[w, d, 0], priority=10)
-        cu.AddBox(start=[9, edge + 0.61, -1], stop=[11.88, edge + 1, 0], priority=10)
-        cu.AddBox(start=[12.95, edge + 0.61, -1], stop=[13.5, edge + 1, 0], priority=10)
+        cu.AddBox(
+            start=[9, edge + 0.61, ref], stop=[11.88, ground_edge + 1, 0], priority=10
+        )
+        cu.AddBox(
+            start=[12.95, edge + 0.61, ref],
+            stop=[13.5, ground_edge + 1, 0],
+            priority=10,
+        )
     for u, v, b, c in bars:
         cu.AddBox(start=[u, v, 0], stop=[u + b, v + c, 0], priority=10)
         axes[0].update([u, u + b])
         axes[1].update([v, v + c])
     for i, dim in enumerate((w, d)):
-        lines = []
-        for val in sorted(axes[i]):
-            if not lines or val - lines[-1] > 0.115:
-                lines.append(val)
+        anchors = ({x, x + a}, {y, y + port_depth})[i]
+        lines = mesh_lines(axes[i], anchors)
         grid.AddLine(i, [-50, *lines, dim + 50])
-    grid.AddLine(2, [-51, *np.linspace(-1, 0, 5), 50])
+    zs = (
+        np.linspace(-h, 0, 5)
+        if not stacked
+        else [-h, ref - 0.340, ref - 0.170, ref, ref / 2, 0]
+    )
+    grid.AddLine(2, [-50 - h, *zs, 50])
     port = fd.AddLumpedPort(
-        1, 50, [x, y, -1], [x + a, y + port_depth, 0], "z", 1.0, priority=5
+        1, 50, [x, y, ref], [x + a, y + port_depth, 0], "z", 1.0, priority=5
     )
     save(out / "input.json", dict(p, board_mm=[w, d], bars=bars))
-    r, _ = finish(p, out, fd, cs, grid, 3.3, port, {}, [w / 2000, d / 2000, -0.0005])
-    save(out / "result.json", r)
+    r, _ = finish(p, out, fd, cs, grid, 3.3, port, {}, [w / 2000, d / 2000, -h / 2000])
+    save(out / "candidate.json", r)
+
+
+def run(name, out):
+    out.mkdir(parents=True)
+    with (out / "run.log").open("wb") as log:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                str(Path(__file__).resolve()),
+                name,
+                str(out),
+                "--worker",
+            ],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            timeout=2400,
+        )
+    trace = (out / "run.log").read_text(encoding="utf8", errors="replace")
+    if proc.returncode or not converged(trace) or "Unused primitive" in trace:
+        raise RuntimeError("Unverified reference run. Inspect run.log before use.")
+    (out / "candidate.json").rename(out / "result.json")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("design", choices=["AN043", "DN007", "DN007-feed"])
+    ap.add_argument("design", choices=["AN043", "DN007", *VARIANTS])
     ap.add_argument("out", type=Path)
+    ap.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args()
+    if a.worker:
+        solve(a.design, a.out)
+        raise SystemExit(0)
     from outcome import outcome
 
     with outcome(a.out):

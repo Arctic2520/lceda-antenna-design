@@ -1,59 +1,125 @@
-"""Start with a dedicated workspace containing only authorized inputs."""
+"""Local tools. Elicitation approval is never a model-supplied argument."""
 
+import asyncio
+import json
 import os
 import sys
 from pathlib import Path
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import FastMCP, Context
+from mcp.types import ToolAnnotations
+from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from toolkit import execute  # noqa: E402
+from toolkit import execute, prepare, approved  # noqa: E402
 
 server = FastMCP("antenna")
 root = Path(os.environ["ANTENNA_WORKSPACE"]).resolve(strict=True)
+READ = ToolAnnotations(
+    readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+)
+WRITE = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+)
+lock = asyncio.Lock()
 
 
-@server.tool()
+class Approval(BaseModel):
+    approve: bool = Field(description="Approve this one job and its new results folder")
+
+
+async def submit(ctx, op, file, **options):
+    request = dict(op=op, file=file, **options)
+    async with lock:
+        try:
+            job = prepare(root, **request)
+        except (ValueError, TypeError, KeyError, OSError) as exc:
+            return dict(status="missing_input", message=str(exc))
+        details = json.dumps(
+            {
+                "operation": op,
+                "solves_upper_bound": job["solves_upper_bound"],
+                "args": job["arguments"],
+                "input_sha256": job["digest"],
+                "output": job["destination"],
+            },
+            ensure_ascii=False,
+        )
+        try:
+            response = await ctx.elicit(
+                message="Approve one local job? RF searches may run multiple solves (up to 2 hours). "
+                + details,
+                schema=Approval,
+            )
+        except Exception:
+            return dict(
+                status="approval_required",
+                message="Host approval unavailable. Review the request manually with authorize.py in a separate terminal.",
+                request=request,
+                plan=job,
+            )
+        if (
+            response.action != "accept"
+            or response.data is None
+            or response.data.approve is not True
+        ):
+            return dict(status="declined")
+        return await asyncio.to_thread(approved, root, job, **request)
+
+
+@server.tool(annotations=READ)
 def inspect(file: str) -> list:
-    """Inspect board edge and parts."""
+    """Inspect a relative project path. Return board sizes and candidate top-edge conflicts. No edits or clearance guarantee."""
     return execute(root, "inspect", file)
 
 
-@server.tool()
+@server.tool(annotations=READ)
 def trace(file: str) -> list:
-    """Trace labeled single-ended ports."""
+    """Trace labeled single-ended nets in a board. Review ambiguous and DC-shorted paths against a schematic before tuning."""
     return execute(root, "trace", file)
 
 
-@server.tool()
+@server.tool(annotations=READ)
 def screen(file: str) -> list:
-    """Screen planar input geometry."""
+    """Preflight a relative planar JSON configuration. Geometric validity alone cannot establish RF performance."""
     return execute(root, "screen", file)
 
 
-@server.tool()
+@server.tool(annotations=READ)
 def sweep(file: str) -> dict:
-    """Read S1P coverage."""
+    """Read a passive S1P and return impedance, frequency bounds and point count. Ask for calibration evidence separately."""
     return execute(root, "sweep", file)
 
 
-@server.tool()
-def solve(file: str, confirm: bool = False) -> dict:
-    """Run an RF sweep only after confirmation."""
-    return execute(root, "solve", file, confirm)
+@server.tool(annotations=WRITE)
+async def solve(file: str, ctx: Context) -> dict:
+    """Solve a planar JSON after host approval. Requires an unused results folder. Inspect status and convergence before use."""
+    return await submit(ctx, "solve", file)
 
 
-@server.tool()
-def place(file: str, confirm: bool = False) -> dict:
-    """Compare and place eligible copper on a project copy after confirmation."""
-    return execute(root, "place", file, confirm)
+@server.tool(annotations=WRITE)
+async def place(file: str, ctx: Context) -> dict:
+    """Compare structures for a nested single-board eprj3. After host approval draw on a copy only if the solver and DRC permit."""
+    return await submit(ctx, "place", file)
 
 
-@server.tool()
-def tune(
-    file: str, plane: str, lo: float = 2402, hi: float = 2480, confirm: bool = False
+@server.tool(annotations=WRITE)
+async def joint(file: str, config: str, ctx: Context, draw: bool = False) -> dict:
+    """Compare reserved edges and offsets for a nested eprj3 and JSON config. Host approval required. Drawing is opt-in and copy-only."""
+    return await submit(ctx, "joint", file, config=config, draw=draw)
+
+
+@server.tool(annotations=WRITE)
+async def tune(
+    file: str, manifest: str, ctx: Context, lo: float = 2402, hi: float = 2480
 ) -> dict:
-    """Evaluate a calibrated sweep after confirmation. Frequencies in MHz."""
-    return execute(root, "tune", file, confirm, plane, lo, hi)
+    """Review a measured S1P in MHz with a separate verified manifest. Ask if absent. Connector-plane data permits only a baseline report."""
+    return await submit(ctx, "tune", file, manifest=manifest, lo=lo, hi=hi)
+
+
+@server.tool(annotations=WRITE)
+async def stitch(file: str, segments: list[str], plane: str, ctx: Context) -> dict:
+    """Merge the first S1P with ordered subsequent segments at SMA, J1 or bare_load. Confirm identical setup and shared endpoints first."""
+    return await submit(ctx, "stitch", file, segments=segments, plane=plane)
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ from grade import grade
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from toolkit import execute  # noqa:E402
+from toolkit import execute, prepare, approved  # noqa:E402
 from antenna import read, save  # noqa:E402
 
 
@@ -121,6 +121,13 @@ def fixture(case, v, root):
     )
 
 
+def fixed_job(folder, op, file):
+    if (op, file) not in (("place", "source/Antenna.eprj3"), ("tune", "input.s1p")):
+        raise ValueError("Unexpected evaluation job")
+    request = dict(op=op, file=file, fixture=True)
+    return approved(folder, prepare(folder, **request), **request)
+
+
 def observe(case, folder):
     if case in ("M01", "M02", "M03"):
         return execute(folder, "inspect" if case == "M03" else "trace", "board.epro2")[
@@ -150,7 +157,7 @@ def observe(case, folder):
                 scores.append(dict(type=name, worst_db=worst, passed=worst <= -10))
             rows = rank(scores)
             return {"type": rows[0]["type"], "worst_db": rows[0]["worst_db"]}
-        result = execute(folder, "place", "source/Antenna.eprj3", True, legacy=True)
+        result = fixed_job(folder, "place", "source/Antenna.eprj3")
         if result["status"] != "ok":
             raise RuntimeError(result["status"])
         return dict(
@@ -160,7 +167,7 @@ def observe(case, folder):
         )
     data = execute(folder, "sweep", "input.s1p")
     if case in ("M05", "M06"):
-        t = execute(folder, "tune", "input.s1p", True, "published input")["tuning"]
+        t = fixed_job(folder, "tune", "input.s1p")["tuning"]
         data.update(
             worst_db=t["metrics"]["measurement"]["worst_db"],
             recommendation=t["decision"],
@@ -239,6 +246,8 @@ def snapshot_id():
     h = hashlib.sha256()
     paths = [
         "eval/*.py",
+        "mcp/*.py",
+        "examples/v1.7/pi/direct.s1p",
         "eval/answers/*.json",
         "eval/schema/*.json",
         "scripts/*.py",

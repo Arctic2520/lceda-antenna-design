@@ -32,10 +32,10 @@
 从仓库根目录运行，按实际情况替换示例参考面与文件名。
 
 ```powershell
-python scripts/tune.py mifa-A.s1p runs/mifa --kind measurement --band 2402 2480 --plane "SMA cable end" --retest mifa-B.s1p
+python scripts/tune.py mifa-A.s1p runs/mifa --kind measurement --band 2402 2480 --plane SMA --manifest mifa-A.json
 ```
 
-查看 `report.html`、`curves.csv` 和 `tuning.json`。只有铜形、端口及参考面一致时才加入 `--simulation model.s1p`。现有理想端口模型省略了同轴座、底层馈电过渡，测试板也移除了原示例的测试走线。先建模或去嵌过渡，再比较三板排名和谷点偏移。单个谷点不能唯一确定介电常数。保留实测板厚，分别扫描材料、过渡和网格，用多块板交叉核对。
+查看 `report.html`、`curves.csv` 和 `tuning.json`。连接器端每条扫频单独保存，按[复测说明](session.md)核对清单。测得的 SMA 端反射包含转接线损耗和失配，不能用固定 dB 数修正。49.9 Ω 检查板可排查异常，不能替代校准件。现有理想端口模型省略了同轴座、底层馈电过渡，测试板也移除了原示例的测试走线。先建模或去嵌过渡，再比较三板排名和谷点偏移。单个谷点不能唯一确定介电常数。保留实测板厚，分别扫描材料、过渡和网格，用多块板交叉核对。
 
 ## 重新生成工程
 

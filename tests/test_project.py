@@ -187,6 +187,15 @@ class Projects(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unverified"):
                 Board(self.project)
 
+    def test_minor_version_structure(self):
+        raw = self.pcb.read_bytes().replace(b"4.1.128", b"4.1.129")
+        self.pcb.write_bytes(raw)
+        board = Board(self.project)
+        self.assertEqual(board.inspect()["warnings"], ["unverified_minor_version"])
+        self.pcb.write_bytes(raw.replace(b'"startX"', b'"otherX"'))
+        with self.assertRaisesRegex(ValueError, "Missing required LINE"):
+            Board(self.project)
+
     def test_unstable(self):
         opt = dict(
             passed=True,

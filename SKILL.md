@@ -28,6 +28,8 @@ description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。
 
 ## 实测调谐
 
-读[调谐说明](references/tuning.md)。确认校准面、负载、频段、装配和参考方向后使用 tune.py。只有裸负载与可调区段都确认后才分配位号。区分直连、标称、容差和复测结果。交付 report.html、curves.csv 和 tuning.json。仅在相同参考面比较仿真与复测，勿由 S11 推断辐射效率或通信距离。
+读[调谐说明](references/tuning.md)。确认校准面、负载、频段、装配和参考方向后使用 tune.py。按[同板复测](references/session.md)核验清单，J1 和 SMA 只评价整板。实际分配位号需要 bare_load 清单、去嵌记录和已确认的可调区段。理想并列或倒 F 网络疑似短接时停止自动分配。区分直连、标称、容差和复测结果。交付 report.html、curves.csv 和 tuning.json。仅在相同参考面比较仿真与复测，勿由 S11 推断辐射效率或通信距离。
 
 仪器点数有限时，按[分段测量](references/measurement.md)用 stitch.py 合并同一校准面和装配状态下的连续 S1P。保留原始文件。禁止将含馈线的 J1 扫频直接作为匹配位的裸负载。
+
+使用本地 MCP 服务时，按[运行说明](references/runtime.md)让宿主逐次确认写入和求解。宿主无法询问时只返回计划，留给用户在独立终端核对。

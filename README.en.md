@@ -5,6 +5,10 @@
 
 Trace an RF path on a populated board, compare antenna designs with openEMS, draw the winner on a JLCEDA Pro project copy, and tune the matching network from a calibrated sweep. Run the Python tools directly or install the Codex skill.
 
+## Check the physical matching site
+
+Run `python scripts/tune.py examples/v1.7/pi/direct.s1p runs/line --kind simulation --plane J1 --band 2402 2480 --layout-line` for the 23 mm fixture. Open runs/line/report.html to inspect the Smith chart and nine line assumptions. Equivalent ideal shunt positions remain tied until there is independent evidence. For bench data, record each sweep and compare the baseline, a single change and the restored baseline. See the [session guide](references/session.md) and [DN007 comparison](examples/v1.8/dn007-ablation/report.md).
+
 ## V1.7 — Compare positions and test a matching network
 
 A routed 23 × 45 mm example checks four edges, two offsets and two antenna structures. Four combinations fit. None passed all checks. A separate short-tail MIFA run reached −13.02 dB worst-case S11 over 2402–2480 MHz, including four material and width combinations. The project copy passed DRC and preserved 155 source records.
@@ -86,3 +90,7 @@ With `--draw`, a passing inverted F or meandered inverted F can be placed on a c
 - [Compare matching networks](scripts/matching.py) using simulated port impedance, ideal components and tolerance sweeps.
 - [Browse model inputs](assets/) for planar antennas, dipoles, patches and NFC coils. Use FastHenry for coil analysis.
 - [Replay the checks](tests/) with `python -m unittest discover -s tests -v`. The tests use archived results and run without an EM solver.
+
+## Licensing
+
+The software and skill instructions are licensed under [GPL-3.0-or-later](LICENSE). Original antenna geometry and assembly designs use [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt). Original documentation, plots and simulation records use [CC-BY-4.0](LICENSES/CC-BY-4.0.txt). The [two measurement files by FusedStamen](examples/v1.5/README.md) retain their [MIT notice](examples/v1.5/LICENSE-data.txt). See [REUSE.toml](REUSE.toml) for the file mapping. External tools, vendor material and user-supplied projects retain their own terms.

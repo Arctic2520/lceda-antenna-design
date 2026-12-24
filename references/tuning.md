@@ -10,21 +10,21 @@ Confirm the fitted parts, ground continuity and the antenna-side measurement pla
 
 ## Import a sweep
 
-Export complex S11 as a single-port Touchstone file. Use an explicit header such as `# Hz S RI R 50`. Supported units are Hz, kHz, MHz and GHz. RI uses Cartesian coordinates. MA and DB use degrees. Include one frequency and two values per line, in ascending order. The reader checks for finite passive samples, complete coverage and at least three in-band samples.
+Export complex S11 as a single-port Touchstone file. Use an explicit header such as `# Hz S RI R 50`. Supported units are Hz, kHz, MHz and GHz. RI uses Cartesian coordinates. MA and DB use degrees. Include one frequency and two values per line, in ascending order. For Touchstone 2.0 use the explicit single-port subset with Version, option line, Number of Ports, Number of Frequencies, Network Data and End. The reader checks for finite passive samples, complete coverage and at least three in-band samples.
 
 ```powershell
-python scripts/tune.py load.s1p runs/bench --kind measurement --band 2402 2480 --plane "J1 after fixture calibration" --simulation model.s1p --retest assembled.s1p
+python scripts/tune.py load.s1p runs/bench --kind measurement --band 2402 2480 --plane SMA --manifest load.json
 ```
 
-Use the same antenna, enclosure, calibration plane and reference direction for all traces. Omit optional files until available. The input impedance uses each file's reference resistance. The comparison uses 50 ohms by default. Set `--z0`, `--target` and `--tol` to change the common reference, S11 goal in dB and fractional part tolerance.
+For a connector-plane sweep, review one trace per manifest. Use [session comparison](session.md) for repeated measurements. Only overlay unmanifested traces at a common, verified load plane. Use the same antenna, enclosure, calibration plane and reference direction for all traces. Omit optional files until available. The input impedance uses each file's reference resistance. The comparison uses 50 ohms by default. Set `--z0`, `--target` and `--tol` to change the common reference, S11 goal in dB and fractional part tolerance.
 
 The report uses complex reflection interpolation at band edges. It evaluates each trace on its own grid, displays the overlays on the baseline grid and reports the minimum frequency shift in MHz. An edge minimum can indicate a sweep that misses the actual resonance. Span is the continuous passing interval around the sampled minimum inside the requested band. Inspect sampling density before drawing bandwidth conclusions.
 
 ## Tune an existing footprint
 
-For an isolated antenna measured **after removing or de-embedding the existing network**, append `--board runs/inspection/board1.json --confirm-load U1.2` with the reviewed radio source. This explicitly confirms the source and load plane. Check that the identified sites belong to the adjustable section. The search follows the actual series and shunt order and reports assignments by reference. A link bypasses an unused series position. DNP leaves a shunt unpopulated. Verify package compatibility and DC behavior before assembly.
+For an isolated antenna measured **after removing or de-embedding the existing network**, use `--plane bare_load --manifest load.json --board runs/inspection/board1.json --confirm-load U1.2` with the reviewed radio source. This explicitly confirms the source and load plane. Check that the identified sites belong to the adjustable section. The search follows the actual series and shunt order and reports assignments by reference. A link bypasses an unused series position. DNP leaves a shunt unpopulated. Verify package compatibility and DC behavior before assembly.
 
-The standalone search compares direct, single-part and both L orientations. Board mode also evaluates three-site pi and T networks. It enumerates the full part grid for one or two parts and every third library entry for three parts. The score is the highest in-band S11 across nominal values and all tolerance corners. A tie favors fewer parts. The predictions use ideal lumped elements. Retest the assembled solution before accepting it.
+The standalone search compares direct, single-part and both L orientations. Board mode also evaluates three-site pi and T networks. It evaluates every physical subset with early rejection, including all 46³ populated combinations for three sites. For equivalent ideal assignments, inspect assignment_options. An ideal_tie leaves assignment empty. The score is the highest in-band S11 across nominal values and all tolerance corners. A tie favors fewer parts. The predictions use ideal lumped elements. Retest the assembled solution before accepting it.
 
 The output directory contains a printable `report.html`, source fingerprints and metrics in `tuning.json`, and aligned traces in `curves.csv`. Keep board exports and private sweeps local.
 

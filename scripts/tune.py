@@ -6,6 +6,7 @@ import cmath
 import csv
 import hashlib
 import math
+import re
 from pathlib import Path
 from antenna import save, read
 from matching import assess, select, db, PARTS
@@ -18,7 +19,30 @@ def touchstone(path):
     points = []
     scale = {"HZ": 1e-6, "KHZ": 1e-3, "MHZ": 1, "GHZ": 1e3}
     ref = None
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    lines = [
+        s.partition("!")[0].strip().upper()
+        for s in path.read_text(encoding="utf-8-sig").splitlines()
+    ]
+    lines = [" ".join(s.split()) for s in lines if s]
+    if lines and lines[0] == "[VERSION] 2.0":
+        if (
+            len(lines) < 7
+            or not lines[1].startswith("#")
+            or lines[2] != "[NUMBER OF PORTS] 1"
+            or lines[-1] != "[END]"
+        ):
+            raise ValueError("Expected one complete Touchstone 2.0 S1P network")
+        key = "[NUMBER OF FREQUENCIES] "
+        if (
+            not lines[3].startswith(key)
+            or lines[4] != "[NETWORK DATA]"
+            or int(lines[3][len(key) :]) != len(lines) - 6
+        ):
+            raise ValueError(
+                "Unsupported Touchstone keywords or frequency count mismatch"
+            )
+        lines = [lines[1], *lines[5:-1]]
+    for line in lines:
         line = line.partition("!")[0].strip().upper()
         if not line:
             continue
@@ -105,6 +129,23 @@ def metrics(freq, values, target):
     )
 
 
+def smith_chart(traces, z0=50):
+    rings = ['<circle r="120" fill="white" stroke="#557689"/>']
+    for r in (0.2, 0.5, 1, 2, 5):
+        rings.append(f'<circle cx="{120 * r / (1 + r)}" r="{120 / (1 + r)}"/>')
+    for x in (0.2, 0.5, 1, 2, 5):
+        for sign in (-1, 1):
+            rings.append(f'<circle cx="120" cy="{sign * 120 / x}" r="{120 / x}"/>')
+    tracks = []
+    for label, color, values in traces:
+        gs = [(z - z0) / (z + z0) for z in values]
+        pts = " ".join(f"{g.real * 120:.3f},{-g.imag * 120:.3f}" for g in gs)
+        tracks.append(
+            f'<polyline points="{pts}" stroke="{color}" stroke-width="2.7"><title>{escape(label)}</title></polyline><text x="140" y="{-60 + len(tracks) * 32}" fill="{color}">{escape(label)}</text>'
+        )
+    return f'<svg viewBox="-130 -130 360 260" style="width:100%;max-width:670px" fill="none"><defs><clipPath id="disk"><circle r="120"/></clipPath></defs><g clip-path="url(#disk)" stroke="#d5e3e8" stroke-width=".7">{"".join(rings)}<path d="M-120 0H120"/></g>{"".join(tracks)}</svg>'
+
+
 def chart(fs, columns, goal):
     floor = min(-20, goal - 3, min(map(min, columns.values())))
 
@@ -139,35 +180,40 @@ def footprints(path):
     return slots
 
 
-def constrained(slots):
-    # Bypass a series site with a link, leave an unused shunt open.
-    yield ()
-    seen = set()
-    for size in range(1, len(slots) + 1):
-        for choice in combinations(slots, size):
-            sides = tuple(side for side, ref in choice)
-            if sides in seen:
-                continue
-            seen.add(sides)
-            parts = PARTS if size < 3 else PARTS[::3]
+def constrained(slots, parts=PARTS):
+    """Enumerate physical sites, including electrically tied ideal alternatives."""
+    if not 1 <= len(slots) <= 3 or len({ref for _, ref in slots}) != len(slots):
+        raise ValueError("Expected one to three distinct positions")
+    for size in range(len(slots) + 1):
+        for sites in combinations(slots, size):
             for group in product(parts, repeat=size):
                 yield tuple(
-                    (side, *part) for side, part in zip(sides, group, strict=True)
+                    (side, ref, *part) for (side, ref), part in zip(sites, group)
                 )
 
 
-def assign(slots, network):
-    pending = list(network)
-    changes = {}
-    for side, ref in slots:
-        if pending and pending[0][0] == side:
-            _, k, v = pending.pop(0)
-            changes[ref] = f"{v:g} {'pF' if k == 'C' else 'nH'}"
-        else:
-            changes[ref] = "link" if side == "series" else "DNP"
-    if pending:
+def ideal_options(slots):
+    for positions in constrained(slots):
+        yield tuple((side, k, v) for side, _, k, v in positions)
+
+
+def alternatives(slots, network):
+    options = []
+    for sites in combinations(slots, len(network)):
+        if [s for s, _ in sites] != [s for s, _, _ in network]:
+            continue
+        changes = {ref: "link" if side == "series" else "DNP" for side, ref in slots}
+        for (_, ref), (_, kind, value) in zip(sites, network):
+            changes[ref] = f"{value:g} {'pF' if kind == 'C' else 'nH'}"
+        options.append(changes)
+    if not options:
         raise ValueError("Footprint mismatch")
-    return changes
+    return options
+
+
+def assign(slots, network):
+    choices = alternatives(slots, network)
+    return choices[0] if len(choices) == 1 else {}
 
 
 def run(
@@ -186,6 +232,7 @@ def run(
     confirm_load=None,
     absolute=None,
     reference=None,
+    manifest=None,
 ):
     if (
         not plane.strip()
@@ -204,6 +251,55 @@ def run(
         raise ValueError("Invalid tolerance")
     ref, rows = window(src, lo, hi)
     fs = [f for f, z in rows]
+    measurement = None
+    if manifest:
+        from bench_session import validate
+
+        measurement = validate(manifest, src)
+        if (
+            kind != "measurement"
+            or plane != measurement["plane"]
+            or simulation
+            or retest
+        ):
+            raise ValueError("Use one matching measured manifest per run")
+    if (
+        board
+        and kind == "measurement"
+        and (not measurement or measurement["plane"] != "bare_load")
+    ):
+        raise ValueError("Footprint assignment requires a bare_load manifest")
+    if re.search(r"\b(?:J1|SMA|U\.?FL|CONNECTOR)\b", plane, re.IGNORECASE):
+        if board or confirm_load or simulation or retest or reference:
+            raise ValueError(
+                "Review connector sweeps separately from load-plane tuning"
+            )
+        values = [db(z, z0) for _, z in rows]
+        result = dict(
+            decision="Connector plane only",
+            plane=plane,
+            manifest=measurement,
+            assignment={},
+            network=None,
+            reference_ohm=z0,
+            band_mhz=[lo, hi],
+            sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
+            metrics={kind: metrics(fs, values, target)},
+        )
+        out.mkdir(parents=True)
+        save(out / "tuning.json", result)
+        with (out / "curves.csv").open("w", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["MHz", kind])
+            writer.writerows(zip(fs, values))
+        (out / "report.html").write_text(
+            f'<!doctype html><meta charset="utf-8"><h1>{escape(plane)} · 整板反射</h1><p>{escape(kind)} · {lo:g}–{hi:g} MHz · 最差 {max(values):.2f} dB。包含校准面之后的馈线与网络，无法直接分配器件。</p>'
+            + chart(fs, {kind: values}, target)
+            + f"<h2>史密斯圆图 · {z0:g} Ω</h2>"
+            + smith_chart([("Input", "#0e4674", [z for _, z in rows])], z0),
+            encoding="utf8",
+        )
+        return result
     document = read(board) if board else {}
     if (
         "interface_check" in document
@@ -231,10 +327,23 @@ def run(
         rows,
         z0,
         tol,
-        candidates=constrained(slots) if slots else None,
+        candidates=ideal_options(slots) if slots else None,
         absolute=absolute,
     )
-    changes = assign(slots, winner) if slots else {}
+    options = alternatives(slots, winner) if slots else []
+    changes = options[0] if len(options) == 1 else {}
+    tied = len(options) > 1
+    search_space = dict(
+        model="ideal_zero_length",
+        parts=PARTS,
+        parts_per_site=len(PARTS),
+        slots=slots,
+        method="exhaustive_with_early_rejection",
+        candidates=(1 + len(PARTS)) ** len(slots)
+        if slots
+        else 1 + 2 * len(PARTS) + 2 * len(PARTS) ** 2,
+        three_part_candidates=len(PARTS) ** 3 if len(slots) == 3 else 0,
+    )
     samples = assess(rows, z0, winner, tol, absolute)
     columns = {
         kind: [v[1] for v in samples],
@@ -328,6 +437,7 @@ def run(
         offset_mhz=offset,
         trim_note=trim,
         inputs=inputs,
+        manifest=measurement,
         plane=plane,
         band_mhz=[lo, hi],
         samples=len(fs),
@@ -336,6 +446,11 @@ def run(
         goal_db=target,
         network=winner,
         assignment=changes,
+        assignment_options=options,
+        assignment_status="ideal_tie"
+        if tied
+        else ("unique" if options else "no_board"),
+        search=search_space,
         confirmed_source=confirm_load,
         metrics=stats,
         improvement_db=delta,
@@ -356,6 +471,11 @@ def run(
         if not winner or keep
         else "Test the proposed network at the stated plane."
     )
+    if tied:
+        advice = (
+            "Ideal zero-length tie. Do not select a site without layout or measurement evidence. "
+            + escape(str(options))
+        )
     page = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Antenna tuning report</title>
 <style>body{{max-width:890px;margin:auto;padding:4%;font:16px/1.55 system-ui;color:#16334c}}h1,h2{{line-height:1.2}}section{{padding:16px;background:#eef7f5;border-left:5px solid #008064}}table,svg{{width:100%}}td,th{{border-bottom:1px solid #cad8da;text-align:left;padding:6px}}svg{{font:14px system-ui}}small{{overflow-wrap:anywhere}}@media print{{body{{font-size:12px}}svg{{max-height:235px}}}}</style>
 <h1>Antenna tuning report</h1><p>{lo:g}–{hi:g} MHz · {z0:g} Ω · {target:g} dB goal · {len(fs)} evaluation points<br>Reference plane · {escape(plane)}</p>
@@ -364,6 +484,7 @@ def run(
 <table><tr><th>Trace</th><th>Worst dB</th><th>Mismatch loss dB</th><th>Minimum at MHz</th><th>Span MHz</th><th>Goal</th></tr>{body}</table>
 <p>{note} * Minimum at a band edge. Span covers contiguous passing samples around the minimum. Metrics use each sweep's own samples plus interpolated edges. Overlays interpolate complex S11 on the baseline grid.</p>
 {summary(paths) if board else ""}
+<h2>Input impedance · Smith chart · {z0:g} Ω</h2>{smith_chart([("Input", "#0e4674", [z for _, z in rows])], z0)}
 <h2>Bench check</h2><p>{advice} Retain the radio reference circuit. Check DC continuity, component parasitics and layout. Repeat the calibrated sweep with the same fixture and enclosure. Predictions include nominal values and tolerance corners.</p>
 <small>{"<br>".join(escape(k + " · " + v["file"] + " · " + str(v["reference_ohm"]) + " Ω · SHA256 " + v["sha256"]) for k, v in inputs.items())}</small></html>"""
     out.mkdir(parents=True)
@@ -411,12 +532,48 @@ if __name__ == "__main__":
         "--relative-only", dest="absolute", action="store_const", const=None
     )
     ap.add_argument("--reference", choices=["continuous"])
+    ap.add_argument(
+        "--layout-line",
+        action="store_true",
+        help="Screen only the 23 mm pi fixture at its direct J1 plane, no footprint assignment",
+    )
+    ap.add_argument("--manifest", type=Path, help="Verified per-sweep measurement JSON")
     args = vars(ap.parse_args())
     from outcome import outcome
 
     with outcome(args["out"]):
         args["lo"], args["hi"] = args.pop("band")
         try:
-            run(**args)
+            if args.pop("layout_line"):
+                if (
+                    any(
+                        args[k]
+                        for k in (
+                            "board",
+                            "simulation",
+                            "retest",
+                            "manifest",
+                            "confirm_load",
+                            "reference",
+                        )
+                    )
+                    or args["plane"] != "J1"
+                    or args["z0"] != 50
+                ):
+                    raise ValueError(
+                        "Use only the 50 ohm J1 direct sweep of the pi fixture"
+                    )
+                from line_screen import report
+
+                report(
+                    args["src"],
+                    args["out"],
+                    args["lo"],
+                    args["hi"],
+                    args["target"],
+                    args["kind"],
+                )
+            else:
+                run(**args)
         except (ValueError, OSError, ArithmeticError, KeyError) as e:
             ap.error(str(e))

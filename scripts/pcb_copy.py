@@ -11,7 +11,7 @@ from pathlib import Path
 
 from antenna import save
 from draw import cli, overlap, verify
-from pcb_source import Board, EDGES, mil, rotate_box, equal
+from pcb_source import Board, EDGES, mil, rotate_box, equal, supported_version
 
 
 def snapshot(root):
@@ -220,7 +220,7 @@ def confirm_geometry(board, plan, g, added):
 
 
 def apply(board, plan, g, out, before):
-    if board.format_version != "4.1.128":
+    if not supported_version(board.format_version) or board.blockers:
         raise ValueError("Missing PCB format version")
     origin = board.project.parent
     if out.resolve().is_relative_to(origin) or snapshot(origin) != before:

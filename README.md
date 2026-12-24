@@ -3,9 +3,19 @@
 [![自动测试](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
 [中文使用手册](README.zh-CN.md) · [目标验收表](ACCEPTANCE.md) · [版本计划](ROADMAP.md) · [English](README.en.md)
 
-作者 [Arctic2520](https://github.com/Arctic2520) · V1.7.0 · #嘉立创EDA AI生态热身赛
+作者 [Arctic2520](https://github.com/Arctic2520) · V1.7.1 · #嘉立创EDA AI生态热身赛
 
 在一块已经布好走线的 PCB 上，哪条板边能放天线？哪种结构能在整个工作频段内达标？这套 Codex Skill 可以读取嘉立创 EDA 专业版工程，标出板边冲突，调用 openEMS 比较候选天线，并在满足绘制条件的工程副本中落图。打样后，你还可以导入矢量网络分析仪的测量文件，比较直连和匹配方案。
+
+## 同一颗电容，焊在哪一端？
+
+在 23 mm π 型板上，两个并联焊盘相距 4.8 mm。用相同的 0.8 pF 电容试算，靠连接器的 P1 和靠天线的 P2 在理想零线长模型中并列。加入走线长度后，两处的带内反射出现明显差异。程序会保留两个位置，输出九组线参数下的预测范围和史密斯圆图。
+
+```sh
+python scripts/tune.py examples/v1.7/pi/direct.s1p runs/line --kind simulation --plane J1 --band 2402 2480 --layout-line
+```
+
+打开 runs/line/report.html 查看仿真初筛。实板换件按[同板复测](references/session.md)保存直连、换件和恢复直连三种状态。另见 [DN007 四组板框与参考地对照](examples/v1.8/dn007-ablation/report.md)。
 
 ## V1.7 同一块板，天线放在哪里？
 
@@ -99,3 +109,9 @@ python scripts/product.py device.epro2 runs/edges --depth 8
 > 用 $lceda-antenna-design 检查这块板的四条板边，标出影响天线净空的元件和走线。确认馈点后，比较三种 2.4 GHz 天线，在工程副本中绘制通过复核的方案，并输出设计报告。
 
 更多天线模型、NFC 线圈计算和单结构优化步骤见[中文使用手册](README.zh-CN.md)。运行 `python -m unittest discover -s tests -v` 可执行全部离线测试。
+
+## 使用许可
+
+[Arctic2520](https://github.com/Arctic2520) 的程序和技能指令采用 [GPL-3.0-or-later](LICENSE)，原创天线几何与装配设计采用 [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt)，原创文档、图表及仿真记录采用 [CC-BY-4.0](LICENSES/CC-BY-4.0.txt)。[FusedStamen 的两份测量样本](examples/v1.5/README.md)保留[原 MIT 声明](examples/v1.5/LICENSE-data.txt)。
+
+按 [REUSE.toml](REUSE.toml) 查看各文件的授权范围。用户提供的工程仍归原权利人所有。复用包内设计时请保留对应的许可与署名。外部求解器、器件库和厂商参考资料沿用各自的许可。

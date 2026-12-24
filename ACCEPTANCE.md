@@ -1,8 +1,18 @@
-# V1.7.0 目标验收表
+# V1.7.1 目标验收表
 
 作者 [Arctic2520](https://github.com/Arctic2520) · [返回使用说明](README.md)
 
 下表列出各版本的测试条件、预期结果和复现步骤。首个提交导入了本地原型，后续变更见[提交历史](https://github.com/Arctic2520/lceda-antenna-design/commits/main/)。
+
+## 新增验收项
+
+| 检查 | 证据 | 判定范围 |
+|---|---|---|
+| 位号枚举 | [回归用例](tests/test_v171.py)涵盖 47³ 种状态及两个单并联候选 | 零线长并列时不指定位号 |
+| 位置估算 | [算例](references/session.md)从 50 Ω 直连仿真计算，九组假设中 P1 均未通过，P2 和 S1 均通过 | 只作位置筛选 |
+| 复测记录 | [清单](assets/measurement-example.json)与 [比较程序](scripts/bench_session.py)检查同板、同频点与恢复漂移 | 合成数据已测，实际换件待测 |
+| 工程与工具 | [工程解析](scripts/pcb_source.py)、[宿主确认](mcp/server.py)及离线回放 | 新补丁版本需要现场回读，在线模型另测 |
+| 参考模型 | [四组 PML_8 结果](examples/v1.8/dn007-ablation/report.md)均达到 −40 dB 能量衰减条件 | 能量停止条件、网格收敛和实测一致性分别核验 |
 
 ## V1.7 联合选型与手焊板
 
@@ -24,7 +34,7 @@
 | 公开参考设计 | [独立建模与曲线对照](examples/v1.6/golden/report.md)，谷点偏差目标 2% 以内 | AN043 约 −1.26%，DN007 约 +12.29%。后者需重建过渡和参考地 |
 | 射频接口 | 用 `product.py --profile` 对照[接口示例](assets/interface-example.json)，运行 test_v16.py | 合成单端路径通过，错误封装、引脚和保护区段阻止位号分配。真实产品板尚需原理图确认 |
 | 测试板 | 按[装配与测量说明](references/measurement.md)生成三种结构和一块负载板 | 四板均完成工程回读和 DRC，等待制板与测量 |
-| 工具集成 | [环境检查和 MCP](references/runtime.md)、[独立任务回放](eval/README.md) | 通过标准客户端列出 7 个工具并运行调谐。离线用例与模型调用分开记录 |
+| 工具集成 | [环境检查和 MCP](references/runtime.md)、[独立任务回放](eval/README.md) | 通过标准客户端列出 9 个工具，分别核对拒绝和批准调谐的结果。离线用例与模型调用分开记录 |
 
 ## 实测调谐与设计报告
 

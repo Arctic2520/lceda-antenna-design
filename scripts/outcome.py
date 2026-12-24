@@ -4,12 +4,23 @@ import json
 import sys
 from contextlib import contextmanager
 from pathlib import Path
+from contextvars import ContextVar
+
+_notices = ContextVar("notices", default=None)
+
+
+def notice(message):
+    warnings = _notices.get()
+    if warnings is not None and message not in warnings:
+        warnings.append(message)
 
 
 @contextmanager
 def outcome(directory):
     root = Path(directory) if directory else None
     fresh = root and not root.exists() and not root.is_symlink()
+    warnings = []
+    token = _notices.set(warnings)
     code = 0
     status = "ok"
     message = "Completed"
@@ -26,7 +37,9 @@ def outcome(directory):
         if code in (3, 4):
             status = "conflict"
             message = (
-                "No passing geometry" if code == 3 else "Feed or convergence review required"
+                "No passing geometry"
+                if code == 3
+                else "Feed or convergence review required"
             )
         elif code:
             status = (
@@ -38,6 +51,7 @@ def outcome(directory):
                 status = "conflict"
         raise
     finally:
+        _notices.reset(token)
         if fresh:
             evidence = (
                 sorted(p.name for p in root.iterdir() if p.is_file())
@@ -45,7 +59,13 @@ def outcome(directory):
                 else []
             )
             payload = json.dumps(
-                dict(status=status, exit_code=code, message=message, evidence=evidence),
+                dict(
+                    status=status,
+                    exit_code=code,
+                    message=message,
+                    evidence=evidence,
+                    **({"warnings": warnings} if warnings else {}),
+                ),
                 ensure_ascii=False,
             )
             if root.is_dir() and not root.is_symlink():

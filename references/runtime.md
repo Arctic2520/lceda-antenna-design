@@ -72,6 +72,7 @@ Status values are ok, missing_input, conflict and tool_error. An existing direct
 
 Install the optional Python package `mcp` in the server environment. Start `python mcp/server.py` using a stdio client with ANTENNA_WORKSPACE set to an existing dedicated directory containing only authorized inputs. Use relative paths inside that directory. Keep the source project in a subdirectory. Configure ANTENNA_PY if the solver uses a separate environment.
 
-- inspect and trace read a project. screen checks a JSON geometry. sweep checks S1P coverage.
-- solve, place and tune require explicit confirmation via `confirm=true` and create a fresh results directory. Only call them after authorization. For tune, supply the measurement plane and band in MHz. Use a new workspace for the next write.
-- Run locally with trusted clients. A confirmation flag does not authenticate callers. Preserve the audit files outside the working directory.
+- inspect, trace, screen and sweep read inputs. solve, place, joint, tune and stitch require a fresh results directory. Keep a separate workspace for each write.
+- Review the operation, input hashes, destination and arguments in the trusted host. The service requests a decision through MCP elicitation. It rechecks the plan before execution. Declining the request leaves the output directory untouched. Tool annotations describe intent only.
+- If the host cannot ask, save only the returned request object as request.json outside the input project. Review it in a separate interactive terminal with `python scripts/authorize.py WORKSPACE request.json`. Type the displayed challenge once to execute that plan, or press Enter to cancel. Do not delegate the response to the model.
+- Use trusted local clients. The service cannot verify that the host actually displayed its approval form. Limit filesystem access separately and retain audit records. The offline evaluator uses fixed local fixtures. It cannot authorize MCP requests.

@@ -5,6 +5,9 @@ from pathlib import Path
 import subprocess
 import sys
 import math
+import hashlib
+import json
+from bench_session import validate
 from antenna import read
 from tune import touchstone
 from screening import plan
@@ -24,12 +27,12 @@ def inspect_data(path):
     return [analyze(rows, library, 8) for d, rows in docs if d["docType"] == "PCB"]
 
 
-def execute(root, op, file, confirm=False, plane="", lo=2402, hi=2480, legacy=False):
+def execute(root, op, file):
     root = Path(root).resolve(strict=True)
     p = (root / file).resolve(strict=True)
     if not p.is_relative_to(root) or not p.is_file():
         raise ValueError("Outside workspace")
-    if op in ("inspect", "trace", "place"):
+    if op in ("inspect", "trace"):
         if p.suffix.lower() not in (".epro", ".epro2", ".eprj3"):
             raise ValueError("Unsupported board")
         if p.suffix.lower() == ".eprj3" and any(
@@ -37,62 +40,166 @@ def execute(root, op, file, confirm=False, plane="", lo=2402, hi=2480, legacy=Fa
             for q in p.parent.rglob("*")
         ):
             raise ValueError("Linked project")
-        if op != "place":
-            boards = inspect_data(p)
-            if not boards:
-                raise ValueError("Empty project")
-            if op == "trace":
-                return [d["rf_paths"] for d in boards]
-            return [
-                dict(
-                    size_mm=d["size_mm"],
-                    modules=d["modules"],
-                    conflicts=[x["id"] for x in d["items"] if "top" in x["edges"]],
-                )
-                for d in boards
-            ]
-    if op in ("screen", "solve"):
+        boards = inspect_data(p)
+        if not boards:
+            raise ValueError("Empty project")
+        if op == "trace":
+            return [d["rf_paths"] for d in boards]
+        return [
+            dict(
+                size_mm=d["size_mm"],
+                modules=d["modules"],
+                conflicts=[x["id"] for x in d["items"] if "top" in x["edges"]],
+            )
+            for d in boards
+        ]
+    if op == "screen":
         if p.suffix.lower() != ".json":
             raise ValueError("Expected configuration")
         cfg = read(p)
         if cfg.get("type") == "nfc":
             raise ValueError("RF only")
-        if op == "screen":
-            return plan(cfg, cfg.pop("scan", {}))
-    if op in ("sweep", "tune"):
+        return plan(cfg, cfg.pop("scan", {}))
+    if op == "sweep":
         if p.suffix.lower() != ".s1p":
             raise ValueError("Expected s1p")
         ref, points = touchstone(p)
-        if op == "sweep":
-            return dict(
-                reference_ohm=ref,
-                first_mhz=points[0][0],
-                last_mhz=points[-1][0],
-                samples=len(points),
-            )
-    if op not in ("solve", "place", "tune") or confirm is not True:
-        raise ValueError("Explicit confirmation required")
-    if op == "tune" and (not plane.strip() or not 0 < lo < hi or not math.isfinite(hi)):
-        raise ValueError("Missing plane or band")
+        return dict(
+            reference_ohm=ref,
+            first_mhz=points[0][0],
+            last_mhz=points[-1][0],
+            samples=len(points),
+        )
+    raise ValueError("Read-only tools cannot launch a job")
+
+
+def checked(root, name):
+    if not isinstance(name, str) or Path(name).is_absolute():
+        raise ValueError("Use relative paths")
+    p = (root / name).resolve(strict=True)
+    if not p.is_file() or not p.is_relative_to(root):
+        raise ValueError("Outside workspace")
+    return p
+
+
+def prepare(
+    root,
+    op,
+    file,
+    *,
+    config=None,
+    manifest=None,
+    segments=None,
+    plane=None,
+    lo=2402,
+    hi=2480,
+    draw=False,
+    fixture=False,
+):
+    root = Path(root).resolve(strict=True)
     dest = root / "results"
-    if dest.exists() or dest.is_symlink():
+    if (
+        dest.exists()
+        or dest.is_symlink()
+        or getattr(dest, "is_junction", lambda: False)()
+    ):
         raise FileExistsError("Use a fresh workspace")
-    if op == "place" and (p.suffix.lower() != ".eprj3" or p.parent == root):
-        raise ValueError("Use a nested, supported project")
-    script = {"solve": "antenna", "tune": "tune", "place": "select_antenna"}[op]
-    extra = {
-        "tune": ["--band", str(lo), str(hi), "--plane", plane, "--kind", "measurement"],
-        "place": ["--draw"] + (["--rank", "legacy"] if legacy else []),
-        "solve": [],
+    p = checked(root, file)
+    files = {p}
+    args = [p, dest]
+    solves = 0
+    builtin = None
+    script = {
+        "solve": "antenna",
+        "place": "select_antenna",
+        "joint": "joint",
+        "tune": "tune",
+        "stitch": "stitch",
     }[op]
+    if op in {"place", "joint"}:
+        if p.suffix.lower() != ".eprj3" or p.parent == root:
+            raise ValueError("Use a nested folder project")
+        for item in p.parent.rglob("*"):
+            if item.is_symlink() or getattr(item, "is_junction", lambda: False)():
+                raise ValueError("Linked project")
+            if item.is_file():
+                files.add(item)
+        if op == "joint":
+            cfg = checked(root, config)
+            files.add(cfg)
+            c = read(cfg)
+            n = len(c["structures"]) * len(c["edges"]) * len(c["offsets_mm"])
+            if not 1 <= n <= 96:
+                raise ValueError("Invalid search grid")
+            solves = n * (
+                3
+                + int(bool(c["common"].get("verify_pml")))
+                + 4 * int(c.get("tolerance_corners") is not None)
+                + int("cover" in c)
+            )
+            args = [p, cfg, dest] + (["--draw"] if draw else [])
+        else:
+            library = (
+                Path(__file__).resolve().parents[1] / "assets/nearlink_candidates.json"
+            )
+            builtin = hashlib.sha256(library.read_bytes()).hexdigest()
+            solves = sum(
+                c["optimization"]["max_trials"] + 2 + int(bool(c.get("verify_pml")))
+                for c in read(library)
+            )
+            args += ["--draw"] + (["--rank", "legacy"] if fixture else [])
+    elif op == "solve":
+        solves = sum(r["status"] == "eligible" for r in execute(root, "screen", file))
+    elif op == "tune":
+        if not 0 < lo < hi or not math.isfinite(hi):
+            raise ValueError("Check band")
+        execute(root, "sweep", file)
+        if fixture:
+            plane = "published input"
+        else:
+            m = checked(root, manifest)
+            files.add(m)
+            plane = validate(m, p)["plane"]
+            args += ["--manifest", m]
+        args += ["--band", lo, hi, "--plane", plane, "--kind", "measurement"]
+    elif op == "stitch":
+        if (
+            not segments
+            or not 1 <= len(segments) <= 15
+            or plane not in ("SMA", "J1", "bare_load")
+        ):
+            raise ValueError("Confirm calibration plane and ordered segments")
+        rest = [checked(root, n) for n in segments]
+        files.update(rest)
+        args = [dest, p, *rest, "--plane", plane]
+    inputs = {
+        q.relative_to(root).as_posix(): hashlib.sha256(q.read_bytes()).hexdigest()
+        for q in sorted(files)
+    }
+    if builtin:
+        inputs["@built-in/nearlink_candidates.json"] = builtin
+    return dict(
+        solves_upper_bound=solves,
+        operation=op,
+        script=script,
+        arguments=list(map(str, args)),
+        destination=str(dest),
+        inputs=inputs,
+        digest=hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(),
+    )
+
+
+def approved(root, job, **request):
+    if prepare(root, **request) != job:
+        raise ValueError("Plan changed since confirmation")
+    dest = Path(job["destination"])
+    script = job["script"]
     proc = subprocess.run(
         [
             os.environ.get("ANTENNA_PY", sys.executable),
             "-B",
             str(Path(__file__).with_name(script + ".py")),
-            str(p),
-            str(dest),
-            *extra,
+            *job["arguments"],
         ],
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -103,7 +210,7 @@ def execute(root, op, file, confirm=False, plane="", lo=2402, hi=2480, legacy=Fa
         if (dest / "status.json").is_file()
         else dict(status="tool_error", exit_code=proc.returncode)
     )
-    for key in ("tuning", "ranking", "selection"):
+    for key in ("tuning", "ranking", "selection", "segments"):
         if (dest / (key + ".json")).is_file():
             answer[key] = read(dest / (key + ".json"))
     return answer

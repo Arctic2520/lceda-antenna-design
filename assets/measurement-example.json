@@ -1,0 +1,15 @@
+{
+  "board_id":"sample-01",
+  "project_sha256":"REPLACE_WITH_ENGINEERING_SNAPSHOT_SHA256",
+  "sha256":"REPLACE_WITH_S1P_SHA256",
+  "plane":"SMA",
+  "calibration_id":"calibration-photo-01",
+  "fixture":"SMA to U.FL cable 01",
+  "posture":"vertical, clamp 01",
+  "ufl_mating_count":1,
+  "assembly_id":"A",
+  "assembly":{"J1":"U.FL","P1":"DNP","S1":"0 ohm","P2":"DNP"},
+  "part_number":"RECORD_FITTED_PART",
+  "tolerance":"RECORD_ABSOLUTE_TOLERANCE",
+  "lot":"RECORD_LOT"
+}

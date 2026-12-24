@@ -1,8 +1,14 @@
-# 嘉立创 PCB 天线设计与仿真 · V1.7.0
+# 嘉立创 PCB 天线设计与仿真 · V1.7.1
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 
 [功能与版本计划](ROADMAP.md)　·　[已有工程使用说明](references/project.md)　·　[验收记录](ACCEPTANCE.md)
+
+## 区分匹配位号与参考面
+
+[位置初筛和同板复测](references/session.md)包含完整命令、清单和判据。使用 23 mm π 板的 J1 直连仿真比较 P1、S1、P2。实测的 J1 或 SMA 数据用于整板反射比较。裸负载实测分配焊盘需要独立的去嵌记录。测量结果按改善、变差、无法区分三类保存，另行核对带内门槛。
+
+见 [DN007 四组扫频](examples/v1.8/dn007-ablation/report.md)和[本地工具确认流程](references/runtime.md)。
 
 ## V1.7 在带走线的板上选位置
 
@@ -25,7 +31,7 @@ python scripts/pi_board.py runs/pi
 | 公开参考设计 | [独立建模与曲线对照](examples/v1.6/golden/report.md)，谷点偏差目标 2% 以内 | AN043 约 −1.26%，DN007 约 +12.29%。后者需重建过渡和参考地 |
 | 射频接口 | 用 `product.py --profile` 对照[接口示例](assets/interface-example.json)，运行 test_v16.py | 合成单端路径通过，错误封装、引脚和保护区段阻止位号分配。真实产品板尚需原理图确认 |
 | 测试板 | 按[装配与测量说明](references/measurement.md)生成三种结构和一块负载板 | 四板均完成工程回读和 DRC，等待制板与测量 |
-| 工具集成 | [环境检查和 MCP](references/runtime.md)、[独立任务回放](eval/README.md) | 通过标准客户端列出 7 个工具并运行调谐。离线用例与模型调用分开记录 |
+| 工具集成 | [环境检查和 MCP](references/runtime.md)、[独立任务回放](eval/README.md) | 通过标准客户端列出 9 个工具，分别核对拒绝和批准调谐的结果。离线用例与模型调用分开记录 |
 
 ## 实测调谐与设计报告
 
@@ -196,3 +202,9 @@ python -m unittest discover -s tests -v
 ```
 
 自动测试覆盖直流连通、铜面并集、端口间隙、异常尺寸、输入与历史结果一致性等。GitHub Actions 配置只运行离线测试。全波仿真、EDA 回读和硬件验收需在相应环境执行。
+
+## 使用许可
+
+[Arctic2520](https://github.com/Arctic2520) 的程序和技能指令采用 [GPL-3.0-or-later](LICENSE)，原创天线几何与装配设计采用 [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt)，原创文档、图表及仿真记录采用 [CC-BY-4.0](LICENSES/CC-BY-4.0.txt)。[FusedStamen 的两份测量样本](examples/v1.5/README.md)保留[原 MIT 声明](examples/v1.5/LICENSE-data.txt)。
+
+按 [REUSE.toml](REUSE.toml) 查看各文件的授权范围。用户提供的工程仍归原权利人所有。复用包内设计时请保留对应的许可与署名。外部求解器、器件库和厂商参考资料沿用各自的许可。

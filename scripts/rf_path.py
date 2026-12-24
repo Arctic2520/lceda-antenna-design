@@ -13,6 +13,9 @@ GROUND = {"GND", "AGND", "RF_GND", "GNDA", "DGND"}
 
 
 def trace(parts, source=None):
+    # P1/P2 are normally connectors and S1 may be a switch. Recognise the
+    # dedicated fixture convention only with its explicit source and ref set.
+    fixture = source == "J1.1" and {"J1", "P1", "S1", "P2"} <= {p["ref"] for p in parts}
     nodes = defaultdict(list)
     for p in parts:
         for pin, n in p["pins"].items():
@@ -47,7 +50,10 @@ def trace(parts, source=None):
                     ref = p["ref"].upper()
                     nets = list(p["pins"].values())
                     if (
-                        re.fullmatch(r"[LCR]\d+", ref)
+                        (
+                            re.fullmatch(r"[LCR]\d+", ref)
+                            or (fixture and ref in {"P1", "S1", "P2"})
+                        )
                         and len(nets) == 2
                         and len(set(nets)) == 2
                     ):
@@ -68,6 +74,26 @@ def trace(parts, source=None):
                         other=unknown,
                     )
                 )
+                if (
+                    not ends
+                    and not series
+                    and shunts
+                    and (
+                        fixture
+                        or any(
+                            len(q["pins"]) == 2
+                            and all(
+                                (v or "").upper() in GROUND for v in q["pins"].values()
+                            )
+                            and re.fullmatch(r"[RLC]\d+", q["ref"], re.I)
+                            for q in parts
+                        )
+                    )
+                ):
+                    route[-1]["unresolved_to_ground"] = route[-1]["shunt"]
+                    route[-1]["shunt"] = []
+                    status = "dc_shorted_antenna_candidate"
+                    break
                 if unknown or len(series) + len(ends) > 1 or len(shunts) > 1:
                     status = "ambiguous"
                     break

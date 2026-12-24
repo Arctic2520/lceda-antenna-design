@@ -1,0 +1,25 @@
+version = 1
+
+[[annotations]]
+path = ["scripts/**", "mcp/**", "tests/**", ".github/**", ".gitattributes", ".gitignore", "agents/**", "eval/*.py", "eval/answers/**", "eval/schema/**", "SKILL.md", "assets/extract.json", "assets/interface-example.json", "assets/joint*.json", "assets/measurement-example.json", "assets/nearlink*.json", "assets/project_sle.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Arctic2520"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = ["README*.md", "ACCEPTANCE.md", "ROADMAP.md", "CHANGELOG.md", "references/**", "eval/README.md", "examples/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Arctic2520"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = ["assets/ifa.json", "assets/inverted_l.json", "assets/dipole.json", "assets/meander.json", "assets/mifa.json", "assets/monopole.json", "assets/nfc.json", "assets/patch.json", "assets/sle_16mm.json", "assets/sle_23mm.json", "assets/sle_23mm_opt.json", "examples/v1.7/pi/assembly.csv", "examples/v1.7/pi/assembly.svg", "examples/v1.7/pi/geometry.json", "examples/v1.7/pi/bench.json", "examples/v1.7/pi/fabrication.json"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Arctic2520"
+SPDX-License-Identifier = "CERN-OHL-P-2.0"
+
+[[annotations]]
+path = ["examples/v1.5/79AF-01-2.4ghz.s1p", "examples/v1.5/Dart-01-2.4ghz.s1p", "examples/v1.5/LICENSE-data.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 FusedStamen"
+SPDX-License-Identifier = "MIT"

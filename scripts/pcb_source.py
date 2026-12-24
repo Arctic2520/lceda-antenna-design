@@ -2,6 +2,8 @@
 
 import json
 import math
+import re
+from outcome import notice
 from pathlib import Path
 from antenna import read
 from draw import overlap
@@ -11,6 +13,10 @@ EDGES = ("top", "right", "bottom", "left")
 META = set(
     "DOCHEAD META ACTIVE_LAYER CANVAS D3_ATTRIBUTE LAYER LAYER_PHYS NET PANELIZE PREFERENCE PRIMITIVE RULE RULE_TEMPLATE SILK_OPTS".split()
 )
+
+
+def supported_version(version):
+    return isinstance(version, str) and bool(re.fullmatch(r"4[.]1[.][0-9]+", version))
 
 
 def mm(n):
@@ -80,14 +86,46 @@ class Board:
         self.outlines = []
         self.ground = []
         headers = []
+        self.warnings = []
+        fields = {
+            "DOCHEAD": {"uuid", "editVersion"},
+            "LAYER": {"layerId", "layerType"},
+            "POLY": {"layerId", "path"},
+            "FILL": {"netName", "layerId", "path", "fillStyle"},
+            "LINE": {"netName", "layerId", "startX", "startY", "endX", "endY", "width"},
+            "PAD": {"netName", "layerId", "defaultPad", "centerX", "centerY"},
+            "VIA": {"netName", "viaDiameter", "centerX", "centerY"},
+        }
         for key, (meta, r, _) in self.raw.items():
             k = meta["type"]
+            if fields.get(k, set()) - r.keys():
+                raise ValueError(f"Missing required {k} fields")
+            if k == "LAYER" and (
+                type(r.get("layerId")) is not int
+                or not isinstance(r.get("layerType"), str)
+                or ("use" in r and type(r["use"]) is not bool)
+            ):
+                raise ValueError("Invalid LAYER definition")
+            if k in {"PAD", "FILL", "LINE", "VIA"} and not isinstance(
+                r["netName"], str
+            ):
+                raise ValueError("Missing net name")
+            if k == "PAD" and (
+                not isinstance(r["defaultPad"], dict)
+                or not {"width", "height", "padType"} <= r["defaultPad"].keys()
+            ):
+                raise ValueError("Missing PAD geometry")
+            if k == "LINE" and mm(r["width"]) <= 0:
+                raise ValueError("Invalid LINE width")
             if k == "DOCHEAD":
                 self.format_version = r.get("editVersion")
-                if self.format_version != "4.1.128":
+                if not supported_version(self.format_version):
                     raise ValueError(
                         "Unverified EDA format. Export using the supported version."
                     )
+                if self.format_version != "4.1.128":
+                    self.warnings.append("unverified_minor_version")
+                    notice("unverified_minor_version")
                 headers.append(r.get("uuid"))
             if (
                 k == "LAYER"
@@ -190,6 +228,7 @@ class Board:
             }
         return dict(
             format_version=self.format_version,
+            warnings=self.warnings,
             size_mm=[self.w, self.h],
             origin_mm=[self.x, self.y],
             edges=edges,
