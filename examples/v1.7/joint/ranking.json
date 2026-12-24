@@ -1,0 +1,98 @@
+[
+  {
+    "id": "c00",
+    "edge": "top",
+    "offset_mm": -0.25,
+    "type": "mifa",
+    "feed_mm": 6.75,
+    "passed": false,
+    "worst_db": -9.105710311447206,
+    "mismatch_loss_db": 0.5693366895109101,
+    "stability": {
+      "shift_percent": 1.7536534446763925,
+      "spread_db": 1.9006550596244196,
+      "converged": false
+    },
+    "detune_margin_mhz": null,
+    "total_efficiency": null,
+    "cover_db": -19.052438606710048,
+    "cases": {
+      "base": -16.021938130942964,
+      "fine": -17.30445898834458,
+      "air": -17.922593190567383,
+      "er-1_w-1": -12.655322272122248,
+      "er-1_w+1": -10.650920482741784,
+      "er+1_w-1": -10.537258328935305,
+      "er+1_w+1": -9.105710311447206,
+      "cover": -19.052438606710048
+    }
+  },
+  {
+    "id": "c01",
+    "edge": "top",
+    "offset_mm": -0.25,
+    "type": "ifa",
+    "feed_mm": 6.75,
+    "passed": false,
+    "stability": {
+      "converged": false,
+      "reason": "Base gate missed"
+    },
+    "worst_db": -6.253638989172333,
+    "mismatch_loss_db": 1.174406028801017,
+    "detune_margin_mhz": null,
+    "total_efficiency": null,
+    "cover_db": null,
+    "cases": {
+      "base": -6.253638989172333
+    }
+  },
+  {
+    "id": "c02",
+    "edge": "top",
+    "offset_mm": -1.25,
+    "type": "mifa",
+    "feed_mm": 5.75,
+    "passed": false,
+    "worst_db": -7.78815427760899,
+    "mismatch_loss_db": 0.7904853237440357,
+    "stability": {
+      "shift_percent": 1.5514511873350973,
+      "spread_db": 1.153666265402851,
+      "converged": false
+    },
+    "detune_margin_mhz": null,
+    "total_efficiency": null,
+    "cover_db": -16.41296200927042,
+    "cases": {
+      "base": -14.344966766198814,
+      "fine": -15.236599160567463,
+      "air": -15.498633031601665,
+      "er-1_w-1": -11.32527329179238,
+      "er-1_w+1": -9.162209111931165,
+      "er+1_w-1": -9.504764049500615,
+      "er+1_w+1": -7.78815427760899,
+      "cover": -16.41296200927042
+    }
+  },
+  {
+    "id": "c03",
+    "edge": "top",
+    "offset_mm": -1.25,
+    "type": "ifa",
+    "feed_mm": 5.75,
+    "passed": false,
+    "stability": {
+      "converged": false,
+      "reason": "Base gate missed"
+    },
+    "worst_db": -7.132269022715158,
+    "mismatch_loss_db": 0.9341773513803506,
+    "detune_margin_mhz": null,
+    "total_efficiency": null,
+    "cover_db": null,
+    "cases": {
+      "base": -7.132269022715158
+    }
+  }
+]

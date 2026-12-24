@@ -28,3 +28,14 @@ M08 依赖实板，独立记录。M04b 需要本地求解器和嘉立创 EDA，�
 ## 判分
 
 同一代码快照、模型、参数下，每个常规用例使用三个变体，每个变体运行三轮（--variant 和 --round 取 1 至 3）。M04a 只用第一变体，运行三轮。M04b 只运行一次，单列耗时。将同组 grade.json 读为列表后调用 grade.aggregate。pass¹ 统计常规单次通过率，pass³ 统计三个轮次均通过的变体占比，区间为 95% Wilson 区间。工具自测不计入模型成绩。覆盖输入、伪造证据或混淆预测与实测都会导致失败。自动判分只检查结构化字段，争议项需复查对话和原始数据。
+
+## 同批评测与核对
+
+```sh
+python eval/batch.py plan runs/batch
+python eval/batch.py audit runs/batch
+```
+
+plan 记录代码、任务和输入摘要，按任务交错编排 OpenAI、DeepSeek、DashScope、Gemini 和 Anthropic 五组。每组 81 次常规任务、3 次 M04a 和 1 次 M04b。两条命令都不访问在线接口。用 runner.py 按 matrix.json 所列 case、variant、round 和 folder 保存每轮输出。M04b 在五组间使用同一份公开工程。冻结后勿改工具、模型和输入。提供方需支持相应接口和工具调用。
+
+audit 核对运行标识、模型、快照、输入清单、对话、观察文件和审计摘要，独立重算判分。缺轮时显示 missing 并保留空分数。每组 85 次全部齐备后才计算该组分数。当前仅验证了 84 次离线工具回放，排除了需现场求解的 M04b。五家在线兼容性和通过率待测。

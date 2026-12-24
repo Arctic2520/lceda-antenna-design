@@ -5,6 +5,22 @@
 
 Trace an RF path on a populated board, compare antenna designs with openEMS, draw the winner on a JLCEDA Pro project copy, and tune the matching network from a calibrated sweep. Run the Python tools directly or install the Codex skill.
 
+## V1.7 — Compare positions and test a matching network
+
+A routed 23 × 45 mm example checks four edges, two offsets and two antenna structures. Four combinations fit. None passed all checks. A separate short-tail MIFA run reached −13.02 dB worst-case S11 over 2402–2480 MHz, including four material and width combinations. The project copy passed DRC and preserved 155 source records.
+
+The [π fixture](examples/v1.7/pi/assembly.svg) retains the V1.6 radiator with a separate bottom feed. Start with a 0 Ω link at S1 and leave P1 and P2 open. A 1.5 pF series capacitor is a candidate for a second sweep. The [simulation traces](examples/v1.7/pi/curves.csv) use simplified connector models. Keep the same calibration plane for both measurements.
+
+```sh
+python scripts/demo_project.py runs/source
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_23mm.json runs/plan --plan-only
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/short --draw
+python scripts/pi_board.py runs/pi
+python scripts/pi_solve.py runs/series --s1 C1.5
+```
+
+Use a fresh output folder for each command. Project generation and drawing require JLCEDA Pro. Full-wave runs require openEMS.
+
 ## From a VNA sweep to a matching decision
 
 V1.6 reads complex S11 from a vector network analyzer. Try the [two public measurements](examples/v1.5/) with Python 3.13. This example needs no solver or EDA installation.

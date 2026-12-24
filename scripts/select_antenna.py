@@ -55,6 +55,7 @@ def prepare(board, configs):
                 "boundary",
                 "copper_model",
                 "verify_pml",
+                "cover",
                 "end_criteria",
                 "far_field",
                 "clearance_mm",

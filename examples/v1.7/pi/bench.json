@@ -1,0 +1,61 @@
+{
+  "sites": {
+    "J1": [
+      1,
+      2,
+      3
+    ],
+    "P1": [
+      4,
+      5
+    ],
+    "S1": [
+      6,
+      7
+    ],
+    "P2": [
+      8,
+      9
+    ]
+  },
+  "baseline": {
+    "P1": "DNP",
+    "S1": "0 ohm",
+    "P2": "DNP"
+  },
+  "rf_paths": [
+    {
+      "source": "J1",
+      "pin": "1",
+      "model": "U.FL",
+      "package": "U.FL-R-SMT-1",
+      "evidence": "fixture layout",
+      "status": "candidate",
+      "topology": "pi",
+      "steps": [
+        {
+          "net": "source plane",
+          "shunt": [
+            "P1"
+          ],
+          "series": [
+            "S1"
+          ],
+          "other": []
+        },
+        {
+          "net": "antenna plane",
+          "shunt": [
+            "P2"
+          ],
+          "series": [],
+          "other": []
+        }
+      ],
+      "terminal": {
+        "ref": "MIFA",
+        "pin": "feed"
+      }
+    }
+  ]
+}

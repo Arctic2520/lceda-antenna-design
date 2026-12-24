@@ -1,8 +1,20 @@
-# 嘉立创 PCB 天线设计与仿真 · V1.6.0
+# 嘉立创 PCB 天线设计与仿真 · V1.7.0
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 
 [功能与版本计划](ROADMAP.md)　·　[已有工程使用说明](references/project.md)　·　[验收记录](ACCEPTANCE.md)
+
+## V1.7 在带走线的板上选位置
+
+先执行 `python scripts/demo_project.py runs/source` 生成带底层 TEST 走线的样板。在射频环境中运行以下命令。
+
+```sh
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_23mm.json runs/plan --plan-only
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/short --draw
+python scripts/pi_board.py runs/pi
+```
+
+第一条只列出能放下的组合和排除理由。第二条单独求解短尾方案，达到门限且数值稳定后在副本落图。第三条生成独立的 [0603 手焊板](references/pi.md)，保留原版辐射臂。详见[选型方法](references/optimization.md)、[两种端口的对照数据](examples/v1.7/README.md)及[测量与分段文件处理](references/measurement.md)。
 
 ## V1.6 数值复核与样板
 

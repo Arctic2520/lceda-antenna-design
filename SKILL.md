@@ -24,6 +24,10 @@ description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。
 
 原板集成见[副本操作](references/project.md)。仅在明确要求替换且旧配置吻合时使用 --replace-known。核对原文件摘要、diff.json、readback.json、设计规则检查和 changes.svg。隔离失败副本，说明尚未连接的馈线或未装配的器件。独立 U.FL 样板见[装配与测量](references/measurement.md)。
 
+比较板边、位置或材料敏感性时，用 joint.py 配合 assets/joint_23mm.json，先 --plan-only 再求解。按最差角点判断，单列盖板。区分短尾工程的顶层馈点与测试板底层馈线。制作 π 型手焊板或模拟装配时按[换件说明](references/pi.md)运行 pi_board.py 和 pi_solve.py。
+
 ## 实测调谐
 
 读[调谐说明](references/tuning.md)。确认校准面、负载、频段、装配和参考方向后使用 tune.py。只有裸负载与可调区段都确认后才分配位号。区分直连、标称、容差和复测结果。交付 report.html、curves.csv 和 tuning.json。仅在相同参考面比较仿真与复测，勿由 S11 推断辐射效率或通信距离。
+
+仪器点数有限时，按[分段测量](references/measurement.md)用 stitch.py 合并同一校准面和装配状态下的连续 S1P。保留原始文件。禁止将含馈线的 J1 扫频直接作为匹配位的裸负载。

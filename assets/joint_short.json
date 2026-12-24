@@ -1,0 +1,51 @@
+{
+  "common": {
+    "height_mm": 1,
+    "er": 4.3,
+    "tan_delta": 0.018,
+    "trace_mm": 1,
+    "gap_mm": 1,
+    "target_mhz": 2441,
+    "band_mhz": [
+      2402,
+      2480
+    ],
+    "span_fraction": 0.42,
+    "port_ohm": 50,
+    "mesh": 20,
+    "z_cells": 3,
+    "subdivisions": 2,
+    "air_wavelengths": 0.45,
+    "feed_mm": 7,
+    "top_mm": 2,
+    "short_mm": 3,
+    "s11_limit_db": -10,
+    "boundary": "MUR",
+    "copper_model": "sheet"
+  },
+  "edges": [
+    "top"
+  ],
+  "offsets_mm": [
+    -0.25
+  ],
+  "structures": [
+    {
+      "type": "mifa",
+      "folds": 2,
+      "depth_mm": 3,
+      "pitch_mm": 3,
+      "tail_mm": 1
+    }
+  ],
+  "tolerance_corners": {
+    "er": 0.2,
+    "trace_mm": 0.05
+  },
+  "cover": {
+    "er": 3,
+    "height_mm": 2,
+    "gap_mm": 2
+  },
+  "efficiency": true
+}

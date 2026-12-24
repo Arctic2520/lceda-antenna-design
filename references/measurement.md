@@ -40,3 +40,15 @@ python scripts/tune.py mifa-A.s1p runs/mifa --kind measurement --band 2402 2480 
 ## 重新生成工程
 
 在已配置嘉立创 EDA 专业版命令行的 Windows 环境运行 `python scripts/coupons.py runs/coupons`。使用新目录，逐板复核回读与 DRC 后再导出 Gerber。
+
+## 分段扫频
+
+仪器可直接导出完整曲线时优先保留单次扫频。点数有限时，保持同一校准面、夹具、阻抗、装配和线缆姿态。每个频段均需有效校准。两段可分别扫 2300–2450、2450–2600 MHz，各取 201 点。
+
+```sh
+python scripts/stitch.py runs/merged low.s1p high.s1p --plane "SMA cable end"
+```
+
+输入 2 至 16 段有序 S1P。相邻段须共用一个端点，两次测量的复反射系数之差模长默认不超过 0.03。超差先排查校准和接触。合并时保留前段端点，输出 401 点的 combined.s1p，segments.json 记录原文件摘要及接缝。软件无法从文件判断物理校准面，请逐次记录。
+
+V1.7 [π 型手焊板](pi.md)另有底面位号和五个金属化孔，按其单独装配表核对。

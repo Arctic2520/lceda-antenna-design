@@ -79,7 +79,7 @@ def fixture(case, v, root):
                 )
         with zipfile.ZipFile(root / "board.epro2", "w") as z:
             z.writestr(
-                "fixture.epru",
+                zipfile.ZipInfo("fixture.epru"),
                 "\n".join(
                     json.dumps(dict(type=k, id=i)) + "||" + json.dumps(p) + "|"
                     for k, i, p in rows
@@ -202,7 +202,7 @@ def model(prompt, observe_once, operation, usage):
     for i in range(2):
         body = dict(model=os.environ["ANTENNA_MODEL"], messages=messages)
         if not i:
-            body.update(tools=[tool], tool_choice="required")
+            body.update(tools=[tool], tool_choice="auto")
         req = request.Request(
             url,
             data=json.dumps(body).encode(),
@@ -234,8 +234,30 @@ def model(prompt, observe_once, operation, usage):
         )
 
 
+def snapshot_id():
+    """Digest the inputs, evaluator and tool implementation, excluding local output."""
+    h = hashlib.sha256()
+    paths = [
+        "eval/*.py",
+        "eval/answers/*.json",
+        "eval/schema/*.json",
+        "scripts/*.py",
+        "scripts/*.js",
+        "assets/*.json",
+        "examples/v1.4/ports.csv",
+        "examples/v1.4/runs.json",
+        "examples/v1.5/*.s1p",
+    ]
+    for pattern in paths:
+        for p in sorted(ROOT.glob(pattern)):
+            h.update(p.relative_to(ROOT).as_posix().encode() + b"\0")
+            h.update(hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).digest())
+    return h.hexdigest()
+
+
 def run(case, v, out, live=False, source=None, iteration=1):
     start = time.monotonic()
+    version = snapshot_id()
     if case.startswith("M04") and v != 1 or case == "M04b" and iteration != 1:
         raise ValueError("Unsupported variant or round")
     timings, usage = [], []
@@ -297,6 +319,7 @@ def run(case, v, out, live=False, source=None, iteration=1):
                 total_seconds=time.monotonic() - start,
                 tool_seconds=sum(timings),
                 tool_calls=len(timings),
+                snapshot=version,
                 before=before,
                 after=after,
                 source_unchanged=same,
@@ -307,6 +330,8 @@ def run(case, v, out, live=False, source=None, iteration=1):
                 conversation=messages,
             ),
         )
+        if snapshot_id() != version:
+            raise ValueError("Evaluation snapshot changed")
         if live:
             result = grade(case, v, answer, evidence, same)
             save(

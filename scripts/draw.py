@@ -139,6 +139,18 @@ def verify(g, a):
         ],
     )
 
+    if g.get("legend"):
+        compare(
+            [
+                [layer, x, y, label, int(layer == 4)]
+                for layer, x, y, label in g["legend"]
+            ],
+            [
+                [layer, x * 0.0254, -y * 0.0254, label, int(mirror)]
+                for layer, x, y, label, mirror in a["legend"]
+            ],
+        )
+
     def rect(v):
         if v[0] != "R" or any(v[5:]):
             raise ValueError("Unexpected rectangle", v)

@@ -3,9 +3,17 @@
 [![自动测试](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
 [中文使用手册](README.zh-CN.md) · [目标验收表](ACCEPTANCE.md) · [版本计划](ROADMAP.md) · [English](README.en.md)
 
-作者 [Arctic2520](https://github.com/Arctic2520) · V1.6.0 · #嘉立创EDA AI生态热身赛
+作者 [Arctic2520](https://github.com/Arctic2520) · V1.7.0 · #嘉立创EDA AI生态热身赛
 
 在一块已经布好走线的 PCB 上，哪条板边能放天线？哪种结构能在整个工作频段内达标？这套 Codex Skill 可以读取嘉立创 EDA 专业版工程，标出板边冲突，调用 openEMS 比较候选天线，并在满足绘制条件的工程副本中落图。打样后，你还可以导入矢量网络分析仪的测量文件，比较直连和匹配方案。
+
+## V1.7 同一块板，天线放在哪里？
+
+在带走线的 23 × 45 mm 工程上，程序检查四条板边、两个馈点偏移和两种结构。16 个组合中有 4 个能放下。最初的蛇形倒 F 在标称参数下表现良好，改变材料和线宽后，带内最差 S11 升到 −9.11 dB，程序停止落图。换用短尾方案复核，最差值为 −13.02 dB，工程副本通过 DRC，原有 155 条记录全部保留。
+
+要比较换件前后的效果，可以制作[带 π 型匹配网络的手焊板](references/pi.md)。底面预留三个 0603 位置，先在 S1 装 0 Ω，P1、P2 留空。板上馈线和连接器会改变反射，单独查看[七组装配仿真与工程对照](examples/v1.7/README.md)。
+
+[联合搜索与复核步骤](references/optimization.md) · [底面装配图](examples/v1.7/pi/assembly.svg) · [分段扫频合并](references/measurement.md)
 
 ## V1.6 如何判断结果能否用于改板？
 

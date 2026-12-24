@@ -2,7 +2,7 @@
 
 from patch import material, setup, decay
 from patch import ContinuousStructure, finish, math, np, openEMS
-from planar import geometry
+from planar import geometry, cover
 
 
 def solve(p, path):
@@ -61,9 +61,17 @@ def solve(p, path):
     axes[i].update(round(v, 7) for v in np.linspace(start[i], stop[i], detail + 1))
     for k, size in enumerate((b, d)):
         points = sorted(axes[k])
-        if min(np.diff(points)) < 0.075:
+        if min(np.diff(points)) < 0.075 - 1e-8:
             raise ValueError("Tiny grid interval, align geometry")
         grid.AddLine(k, [-air, *points, size + air])
-    grid.AddLine(2, [-h - air, *np.linspace(-h, 0, p["z_cells"] + 1), air])
+    zlines = [-h - air, *np.linspace(-h, 0, p["z_cells"] + 1)]
+    top = 0
+    if "cover" in p:
+        gap, thickness, dk = cover(p)
+        top = gap + thickness
+        shell = cs.AddMaterial("cover", epsilon=dk)
+        shell.AddBox(start=[0, 0, gap], stop=[b, d, top], priority=0)
+        zlines.extend(np.linspace(gap, top, 3))
+    grid.AddLine(2, [*zlines, top + air])
     port = fd.AddLumpedPort(1, p["port_ohm"], start, stop, direction, 1.0, priority=5)
     return finish(p, path, fd, cs, grid, step, port, g, [b / 2000, d / 2000, -h / 2000])

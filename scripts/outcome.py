@@ -22,7 +22,7 @@ def outcome(directory):
         reason = (
             exc.__context__ if isinstance(exc, SystemExit) and exc.__context__ else exc
         )
-        message = str(reason)
+        message = str(reason) if code else "Completed"
         if code in (3, 4):
             status = "conflict"
             message = (

@@ -1,0 +1,5 @@
+site,side,pad_numbers,package,baseline,role
+J1,bottom,1/2/3,U.FL-R-SMT-1,populate,coax input
+P1,bottom,4/5,0603,DNP,source shunt
+S1,bottom,6/7,0603,0 ohm,series link
+P2,bottom,8/9,0603,DNP,antenna shunt

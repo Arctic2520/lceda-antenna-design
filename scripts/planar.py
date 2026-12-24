@@ -116,3 +116,19 @@ def geometry(p):
     else:
         raise ValueError("Unknown antenna")
     return dict(board_mm=[b, d], fills=fills, pads=pads, port=port, topology=kind)
+
+
+def cover(p):
+    c = p["cover"]
+    if (
+        not isinstance(c, dict)
+        or set(c) != {"gap_mm", "height_mm", "er"}
+        or any(type(v) not in (float, int) or not math.isfinite(v) for v in c.values())
+        or not (
+            1 < c["er"] <= 20
+            and 0.2 <= c["gap_mm"] <= 30
+            and 0.2 <= c["height_mm"] <= 10
+        )
+    ):
+        raise ValueError("Invalid enclosure dielectric")
+    return c["gap_mm"], c["height_mm"], c["er"]

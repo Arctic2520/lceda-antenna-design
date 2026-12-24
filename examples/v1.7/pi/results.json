@@ -1,0 +1,312 @@
+{
+  "raised_link_DNP": {
+    "input": {
+      "target_mhz": 2441,
+      "span_fraction": 0.42,
+      "port_ohm": 50,
+      "er": 4.3,
+      "tan_delta": 0.018,
+      "height_mm": 1,
+      "band_mhz": [
+        2402,
+        2480
+      ],
+      "boundary": "PML_8",
+      "mesh": 24,
+      "air_wavelengths": 0.4,
+      "feed_model": "raised",
+      "assembly": {
+        "P1": "DNP",
+        "S1": "link",
+        "P2": "DNP"
+      }
+    },
+    "result": {
+      "min_mhz": 2194.9472,
+      "min_db": -21.09485573890517,
+      "edge_min": false,
+      "target_db": -8.036751032252118,
+      "target_R": 100.96565975099475,
+      "target_X": 34.17065833978428,
+      "grid": [
+        95,
+        94,
+        57
+      ],
+      "band_edges_db": [
+        -8.833666256764669,
+        -7.41265707768355
+      ],
+      "score": -7.41265707768355,
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "efficiency_note": "Requires sheet copper and far_field"
+    }
+  },
+  "flat_link_DNP": {
+    "input": {
+      "target_mhz": 2441,
+      "span_fraction": 0.42,
+      "port_ohm": 50,
+      "er": 4.3,
+      "tan_delta": 0.018,
+      "height_mm": 1,
+      "band_mhz": [
+        2402,
+        2480
+      ],
+      "boundary": "PML_8",
+      "mesh": 24,
+      "air_wavelengths": 0.4,
+      "feed_model": "flat",
+      "assembly": {
+        "P1": "DNP",
+        "S1": "link",
+        "P2": "DNP"
+      }
+    },
+    "result": {
+      "min_mhz": 2179.5689,
+      "min_db": -20.9774741495752,
+      "edge_min": false,
+      "target_db": -7.392184998384322,
+      "target_R": 101.39584248498198,
+      "target_X": 43.35306284745044,
+      "grid": [
+        92,
+        97,
+        59
+      ],
+      "band_edges_db": [
+        -8.089097776668515,
+        -6.8331684945251805
+      ],
+      "score": -6.8331684945251805,
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "efficiency_note": "Requires sheet copper and far_field"
+    }
+  },
+  "raised_C1.5_DNP": {
+    "input": {
+      "target_mhz": 2441,
+      "span_fraction": 0.42,
+      "port_ohm": 50,
+      "er": 4.3,
+      "tan_delta": 0.018,
+      "height_mm": 1,
+      "band_mhz": [
+        2402,
+        2480
+      ],
+      "boundary": "PML_8",
+      "mesh": 24,
+      "air_wavelengths": 0.4,
+      "feed_model": "raised",
+      "assembly": {
+        "P1": "DNP",
+        "S1": "C1.5",
+        "P2": "DNP"
+      }
+    },
+    "result": {
+      "min_mhz": 2404.925,
+      "min_db": -21.118836799660727,
+      "edge_min": false,
+      "target_db": -19.609780477352245,
+      "target_R": 50.92037260702925,
+      "target_X": 10.573563845759073,
+      "grid": [
+        95,
+        94,
+        57
+      ],
+      "band_edges_db": [
+        -21.109716252186246,
+        -16.940548426509718
+      ],
+      "score": -16.940548426509718,
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "efficiency_note": "Requires sheet copper and far_field",
+      "mismatch_loss_db": 0.08874815225049063
+    }
+  },
+  "flat_C1.5_DNP": {
+    "input": {
+      "target_mhz": 2441,
+      "span_fraction": 0.42,
+      "port_ohm": 50,
+      "er": 4.3,
+      "tan_delta": 0.018,
+      "height_mm": 1,
+      "band_mhz": [
+        2402,
+        2480
+      ],
+      "boundary": "PML_8",
+      "mesh": 24,
+      "air_wavelengths": 0.4,
+      "feed_model": "flat",
+      "assembly": {
+        "P1": "DNP",
+        "S1": "C1.5",
+        "P2": "DNP"
+      }
+    },
+    "result": {
+      "min_mhz": 2369.2346,
+      "min_db": -19.568399442834114,
+      "edge_min": false,
+      "target_db": -16.378798864251927,
+      "target_R": 53.79360522616639,
+      "target_X": 15.4634652756041,
+      "grid": [
+        92,
+        97,
+        59
+      ],
+      "band_edges_db": [
+        -18.6626426073925,
+        -14.289361098638427
+      ],
+      "score": -14.289361098638427,
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "efficiency_note": "Requires sheet copper and far_field",
+      "mismatch_loss_db": 0.16484059056357825
+    }
+  },
+  "raised_C1.6_DNP": {
+    "input": {
+      "target_mhz": 2441,
+      "span_fraction": 0.42,
+      "port_ohm": 50,
+      "er": 4.3,
+      "tan_delta": 0.018,
+      "height_mm": 1,
+      "band_mhz": [
+        2402,
+        2480
+      ],
+      "boundary": "PML_8",
+      "mesh": 24,
+      "air_wavelengths": 0.4,
+      "feed_model": "raised",
+      "assembly": {
+        "P1": "DNP",
+        "S1": "C1.6",
+        "P2": "DNP"
+      }
+    },
+    "result": {
+      "min_mhz": 2389.739,
+      "min_db": -20.82167856556815,
+      "edge_min": false,
+      "target_db": -18.342512229817565,
+      "target_R": 52.98371128631726,
+      "target_X": 12.190781225277469,
+      "grid": [
+        95,
+        94,
+        57
+      ],
+      "band_edges_db": [
+        -20.61583880639992,
+        -15.825401137706352
+      ],
+      "score": -15.825401137706352,
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "efficiency_note": "Requires sheet copper and far_field"
+    }
+  },
+  "flat_C1.6_DNP": {
+    "input": {
+      "target_mhz": 2441,
+      "span_fraction": 0.42,
+      "port_ohm": 50,
+      "er": 4.3,
+      "tan_delta": 0.018,
+      "height_mm": 1,
+      "band_mhz": [
+        2402,
+        2480
+      ],
+      "boundary": "PML_8",
+      "mesh": 24,
+      "air_wavelengths": 0.4,
+      "feed_model": "flat",
+      "assembly": {
+        "P1": "DNP",
+        "S1": "C1.6",
+        "P2": "DNP"
+      }
+    },
+    "result": {
+      "min_mhz": 2358.9824,
+      "min_db": -19.382742571034605,
+      "edge_min": false,
+      "target_db": -15.354402540845749,
+      "target_R": 55.667279857841166,
+      "target_X": 17.381142033137266,
+      "grid": [
+        92,
+        97,
+        59
+      ],
+      "band_edges_db": [
+        -17.67547896503216,
+        -13.415083124010774
+      ],
+      "score": -13.415083124010774,
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "efficiency_note": "Requires sheet copper and far_field"
+    }
+  },
+  "raised_link_C0.8": {
+    "input": {
+      "target_mhz": 2441,
+      "span_fraction": 0.42,
+      "port_ohm": 50,
+      "er": 4.3,
+      "tan_delta": 0.018,
+      "height_mm": 1,
+      "band_mhz": [
+        2402,
+        2480
+      ],
+      "boundary": "PML_8",
+      "mesh": 24,
+      "air_wavelengths": 0.4,
+      "feed_model": "raised",
+      "assembly": {
+        "P1": "DNP",
+        "S1": "link",
+        "P2": "C0.8"
+      }
+    },
+    "result": {
+      "min_mhz": 2569.1525,
+      "min_db": -16.746248997532188,
+      "edge_min": false,
+      "target_db": -13.295602893371521,
+      "target_R": 41.58411304053595,
+      "target_X": 18.376659284527356,
+      "grid": [
+        95,
+        95,
+        57
+      ],
+      "band_edges_db": [
+        -11.832882462431801,
+        -14.763128458827367
+      ],
+      "score": -11.832882462431801,
+      "radiation_efficiency": null,
+      "total_efficiency": null,
+      "efficiency_note": "Requires sheet copper and far_field"
+    }
+  }
+}

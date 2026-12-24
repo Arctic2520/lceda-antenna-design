@@ -77,3 +77,18 @@ $LASTEXITCODE
 设置 `"copper_model": "sheet"` 使用 35 μm、5.8 × 10⁷ S/m 的薄片。在平面结构上同时设置 `"far_field": true`，按目标频率计算辐射功率与端口净输入功率之比，总效率再乘以 1 − |S11|²。未计算的效率留空。高 Q 结构可将 `"end_criteria"` 收紧到 1e-5。一次只改一个设置便于判断误差来源。
 
 optimization.json 的 passed 只表示直连门限。stability 比较全扫频谷点的最大频差相对加密网格谷点的百分比，以及各次带内最差 S11 的极差。要求前者小于 0.5%，后者小于 1 dB。边缘谷点需扩展扫频。select_antenna.py 默认在直连通过的方案中优先比较双向平移余量的较小值，再比较加密网格总效率。lower_bound 列出的方向只给出下界。平移量来自连续达标采样区间，不外推。默认自动绘图要求稳定性通过。历史选项 `--rank legacy` 仅用于复现旧排名及绘制条件。
+
+## 板边、偏移与结构联合选型
+
+```sh
+python scripts/demo_project.py runs/source
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_23mm.json runs/plan --plan-only
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_23mm.json runs/all
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/short --draw
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/review --replay runs/short
+```
+
+1. 每次使用新目录。配置中的 edges、offsets_mm 和 structures 笛卡尔积上限为 96。偏移同时移动馈电和短路支路。先看 plan.json 的 viable 与 rejected，确认预留区。样例只在上边有可识别的参考地。
+2. 名义全带最差 S11 超过门限即停止该候选。其他候选复核网格与空气域，再检查可选的四组材料和线宽端点。盖板单列。谷点变化须小于 0.5%，最差值差须小于 1 dB。优先比较通过且稳定的候选，按双向频偏余量中较小者降序排列。仅在全部可选方案都有总效率时以其打破平局。
+3. 读 ranking.json 和 report.md。全组合样例返回 3 表示无合格方案。短尾样例是独立配置，须另行运行。返回 4 表示需复核数值或绘制条件。仅符合工程规则的倒 F 和蛇形倒 F 可在副本绘制。
+4. `--replay` 校验已有输出与原工程，缺记录时停止。`--resume 旧目录` 在新目录中复用已核验的算例并补齐余项。必须使用相同工程文件和配置。重新生成的工程可能有不同标识，需重新求解。

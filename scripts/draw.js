@@ -23,6 +23,10 @@ if(write) {
   for(const [k,net,x,y,d,h] of g.pads) {
     if(!await eda.pcb_PrimitivePad.create(k,String(g.pads.findIndex(a=>a[0]===k&&a[2]===x&&a[3]===y)+1),m(x),m(-y),0,h?['RECT',m(d),m(h),0]:['ELLIPSE',m(d),m(d)],net,null,0,0,0,false,0)) throw Error('Pad failed')
   }
+  for(const [k,x,y,label] of g.legend||[]) {
+    const item=await eda.pcb_PrimitiveString.create(k,m(x),m(-y),label,'default',m(1),m(.16),5,0,false,0,k===4,false)
+    if(!item) throw Error('Legend failed')
+  }
   if(!await eda.pcb_Document.save()) throw Error('Save failed')
   return {saved:true}
 }
@@ -39,4 +43,5 @@ if(pass && !__CLI__.args.inspectOnly) {
  gerber=await new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result.split(',')[1]);f.onerror=reject;f.readAsDataURL(zip)})
 }
 const pads=(await eda.pcb_PrimitivePad.getAll()).map(t=>[t.getState_Layer(),t.getState_Net(),t.getState_X(),t.getState_Y(),t.getState_Pad()[1],...(t.getState_Pad()[0]==='RECT'?[t.getState_Pad()[2]]:[])])
-return {pads,pass,details,lines,fills,outlines,vias,gerber}
+const legend=g.legend?(await eda.pcb_PrimitiveString.getAll()).map(t=>[t.getState_Layer(),t.getState_X(),t.getState_Y(),t.getState_Text(),t.getState_Mirror()]):[]
+return {pads,pass,details,lines,fills,outlines,vias,gerber,legend}

@@ -45,6 +45,22 @@ def layout(name):
     )
 
 
+def transition_layout():
+    """SWRU120D Fig. 1-1. Keep L8 clear and extend W2 to the port plane."""
+    _, bars, _, _ = layout("DN007")
+    # H1 is measured from the underside of W1. The reference edge is
+    # H9 + W1 + H1. H2 ends at this edge, not 0.61 mm before it.
+    edge = 0.61 + 1.21 + 5.70
+    x = 1.70 + 10.18 + 0.45
+    # Replace the three transition rectangles, preserving the left return.
+    transition = [
+        (11.88, 4.21, 0.23, 0.62),
+        (12.11, 4.44, 0.22, 0.62),
+        (x, 4.67, 0.46, edge + 0.46 - 4.67),
+    ]
+    return (29, 45, edge), bars[:6] + transition + bars[-2:], None, (x, edge, 0.46)
+
+
 def run(name, out):
     from patch import openEMS, ContinuousStructure, np, finish, setup
 
@@ -59,7 +75,14 @@ def run(name, out):
         height_mm=1,
         tan_delta=0.018,
     )
-    (w, d, edge), bars, via, (x, y, a) = layout(name)
+    revised = name == "DN007-feed"
+    (w, d, edge), bars, via, (x, y, a) = (
+        transition_layout() if revised else layout(name)
+    )
+    if revised:
+        p.update(
+            model=name, transition="stepped", ground_start=edge, feed_origin=[x, y]
+        )
     fd = openEMS(NrTS=90000, EndCriteria=1e-4)
     fd.SetGaussExcite(2441e6, 2441e6 * 0.42)
     setup(fd, p)
@@ -77,12 +100,21 @@ def run(name, out):
     cu = cs.AddMetal("copper")
     cu.AddBox(start=[0, edge, -1], stop=[w, d, -1], priority=10)
     axes[0].update([x, x + a])
-    axes[1].update([y, y + 0.4])
+    port_depth = 0.46 if revised else 0.4
+    axes[1].update([y, y + port_depth])
     if via:
         axes[0].update((0.75, 1.15))
         axes[1].add(5.45)
         u, v = via
         cu.AddBox(start=[u - 0.2, v - 0.2, -1], stop=[u + 0.2, v + 0.2, 0], priority=10)
+    elif revised:
+        right = x + a + 0.90
+        axes[0].update([11.88, right, right + 0.60])
+        axes[1].add(edge + 1.0)
+        for start, end in ((0, 11.88), (right, w)):
+            cu.AddBox(start=[start, edge, 0], stop=[end, d, 0], priority=10)
+        for start, end in ((9, 11.88), (right, right + 0.6)):
+            cu.AddBox(start=[start, edge, -1], stop=[end, edge + 1, 0], priority=10)
     else:
         axes[0].update([11.88, 12.95, 13.5])
         axes[1].add(edge + 0.61)
@@ -102,7 +134,7 @@ def run(name, out):
         grid.AddLine(i, [-50, *lines, dim + 50])
     grid.AddLine(2, [-51, *np.linspace(-1, 0, 5), 50])
     port = fd.AddLumpedPort(
-        1, 50, [x, y, -1], [x + a, y + 0.4, 0], "z", 1.0, priority=5
+        1, 50, [x, y, -1], [x + a, y + port_depth, 0], "z", 1.0, priority=5
     )
     save(out / "input.json", dict(p, board_mm=[w, d], bars=bars))
     r, _ = finish(p, out, fd, cs, grid, 3.3, port, {}, [w / 2000, d / 2000, -0.0005])
@@ -111,7 +143,7 @@ def run(name, out):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("design", choices=["AN043", "DN007"])
+    ap.add_argument("design", choices=["AN043", "DN007", "DN007-feed"])
     ap.add_argument("out", type=Path)
     a = ap.parse_args()
     from outcome import outcome
