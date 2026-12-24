@@ -77,3 +77,21 @@ python scripts/fixture_copper.py runs/native-pi/checks/review-only.zip --native
 [检查记录](../examples/v1.9/native/verified.json)中的 `orderable: false` 有实际原因。C1、C2 没有加入 BOM，但两处仍出现在坐标文件和钢网中。三处间隙依次为 0.55、0.60、0.55 mm，和[手焊板](pi.md)的 0.80 mm 不同。不要把这份生产图层直接用于代贴或套用手焊板四端口结果。
 
 遇到未核实的桥接网络时，通用产品板检查会返回 `review_copper_bridge`，保留只读报告。这个专用试验的检查结果仅对应这一块板。
+
+### 查看两种焊端的间隙
+
+生成[手焊板](pi.md)和上面的原生器件工程后，可以在本地比较两份 Gerber。
+
+```sh
+python scripts/fixture_compare.py runs/pi/geometry-only.zip runs/native-pi runs/terminals.html
+```
+
+在 `terminals.html` 中切换底层铜箔、阻焊开窗和钢网开口。图中均为底视图，天线端在上。程序将两焊盘中心连线两侧各取 0.40 mm，在该范围内量两侧图形的最近距离。走线的圆头会缩小铜间隙。R1 钢网开口有缺口，只看中心线会高估间隙。
+
+| 板型与位置 | 铜间隙 mm | 阻焊开窗间距 mm | 钢网开口间距 mm |
+|---|---:|---:|---:|
+| 手焊版三处 | 0.800 | 0.698 | 0.800 |
+| 原生 C1、C2 | 0.550 | 0.498 | 0.600 |
+| 原生 R1 | 0.600 | 0.599 | 0.690 |
+
+数值来自本次导出的图形，未计加工公差。检查程序核对原生工程中原理图和 PCB 的摘要，并重新检查 [坐标文件](https://prodocs.lceda.cn/cn/api/reference/pro-api.pcb_manufacturedata.getpickandplacefile.html)、BOM 和 [Gerber](https://prodocs.lceda.cn/cn/api/reference/pro-api.pcb_manufacturedata.getgerberfile.html)。输入文件保持原样。页面本身不含可下单的制板包。

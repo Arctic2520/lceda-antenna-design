@@ -24,6 +24,7 @@ from native_fixture import (  # noqa:E402
 )
 from pi_board import layout  # noqa:E402
 from fixture_view import generate, manual_copper  # noqa:E402
+from fixture_compare import compare, local_span, profile, native_plots  # noqa:E402
 from product import analyze, library, pad_position  # noqa:E402
 from toolkit import inspect_data  # noqa:E402
 
@@ -329,6 +330,68 @@ class Copper(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "new HTML"):
             generate(path, page)
         self.assertEqual(page.read_text("utf8"), "keep")
+
+    def test_gaps_are_measured_from_separate_layers(self):
+        from shapely import box
+
+        expected = profile(self.data, False)
+        for v in expected.values():
+            self.assertEqual(v["GBL"]["clearance_mm"], 0.8)
+            self.assertEqual(v["GBS"]["clearance_mm"], 0.6984)
+            self.assertEqual(v["GBP"]["clearance_mm"], 0.8)
+        # Off-axis protrusion changes the nearest distance, not the centreline.
+        for k in ("GBL", "GBS", "GBP"):
+            damaged = {**self.data, k: self.data[k] | box(7.8, -14.65, 8.16, -14.5)}
+            with self.assertRaisesRegex(ValueError, k):
+                profile(damaged, False)
+
+    def test_notched_stencil_and_short_control(self):
+        from shapely import box
+
+        notch = (box(-0.5, -0.5, 0.45, 0.5) - box(0.20, -0.23, 0.5, 0.23)) | box(
+            1.15, -0.5, 2, 0.5
+        )
+        self.assertEqual(local_span(notch, (0, 0), (1.55, 0))["clearance_mm"], 0.70)
+        for wrong in (
+            notch | box(0.1, -0.14, 1.4, 0.14),
+            notch | box(0.8, 0, 0.85, 0.15),
+            notch - box(-0.1, -0.1, 0.1, 0.1),
+        ):
+            with self.assertRaises(ValueError):
+                local_span(wrong, (0, 0), (1.55, 0))
+
+    def test_profile_keeps_the_trial_and_prior_outputs_read_only(self):
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        trial = tmp / "trial"
+        trial.mkdir()
+        page = tmp / "preview.html"
+        page.write_bytes(b"keep")
+        for path in (page, trial / "preview.html"):
+            with self.assertRaisesRegex(ValueError, "new HTML"):
+                compare(tmp / "manual.zip", trial, path)
+        self.assertEqual(page.read_bytes(), b"keep")
+        self.assertFalse((trial / "preview.html").exists())
+        item = tmp / "trial/project"
+        item.mkdir()
+        (item / "Antenna.eprj3").write_bytes(b"test")
+        (item / "board.epcb2").write_bytes(b"newer")
+        (trial / "verified.json").write_text(
+            json.dumps(
+                dict(
+                    kind="native_bridge",
+                    orderable=False,
+                    reimported=True,
+                    reopened=True,
+                    pcb_drc=True,
+                    schematic_drc=True,
+                    project="project/Antenna.eprj3",
+                    sha256={"board.epcb2": "a" * 64},
+                )
+            ),
+            encoding="utf8",
+        )
+        with self.assertRaisesRegex(ValueError, "Changed native design"):
+            native_plots(trial)
 
     def test_compare_entire_radiator_even_for_small_changes(self):
         from shapely import box

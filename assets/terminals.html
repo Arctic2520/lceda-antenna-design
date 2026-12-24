@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>23 mm π 型板 · 底面焊端核对</title>
+<style>
+:root{color-scheme:light;--ink:#132f33;--dim:#465f64;--rule:#cedcda;--pine:#075749;--paper:#f3f6f4}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font:15px/1.65 system-ui,"Microsoft Yahei",sans-serif;color:var(--ink)}
+main{max-width:1080px;margin:auto;padding:32px 24px 42px}
+header,nav,.cap{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{border-bottom:1px solid var(--rule);padding-bottom:20px}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,4vw,31px);letter-spacing:.015em;line-height:1.45}
+h2{font-size:18px}.eyebrow{font-size:12px;letter-spacing:.14em;font-weight:750;color:var(--pine);margin-bottom:4px}
+.status{padding:6px 13px;border:1px solid #ecc590;background:#fff3da;color:#7c4712;border-radius:6px;font-size:14px}
+nav{margin:20px 0 13px}.buttons{display:flex;border:1px solid var(--rule);border-radius:9px;overflow:hidden;background:#fff}
+button{border:0;background:transparent;color:var(--ink);font:inherit;padding:8px 18px;cursor:pointer}
+button:hover{background:#edf4ef}button[aria-pressed="true"]{background:var(--pine);color:#fff}
+button:focus-visible{outline:3px solid #ed9244;outline-offset:-3px}
+small,footer,.mode,details{font-size:13px;color:var(--dim)}
+.boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{border:1px solid var(--rule);border-radius:12px;background:white;overflow:hidden}
+.cap{padding:15px 18px;gap:5px}.cap span{font-size:13px;color:var(--pine);font-weight:650}
+article:nth-child(2) .cap span{color:#8f5008}
+svg{width:100%;height:auto;display:block;background:#0c2930;font-family:system-ui,"Microsoft Yahei",sans-serif}
+svg text{fill:#effaf8;font-size:13px;font-weight:620}
+svg .metric,code{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}
+svg .metric{font-size:15px;fill:#ffe8a5}svg .hint{font-size:11px;font-weight:400;fill:#bad5d8}
+.copper{fill:#449986}.muted{fill:#244950}.mask{fill:#edbf6c}.paste{fill:#8bbaef}.hole{fill:#081c21}
+.cardnote{padding:13px 18px;font-size:14px}
+.explain{border-left:4px solid #268678;background:#e3eeea;padding:13px 17px;margin-top:18px}
+footer{margin-top:13px}details{margin-top:11px}summary{cursor:pointer;color:var(--pine)}code{overflow-wrap:anywhere}
+@media(max-width:780px){main{padding:18px 12px}.boards{grid-template-columns:1fr;gap:13px}.buttons{flex:1}button{padding:9px 5px;flex:1;font-size:14px;white-space:nowrap}.cap{padding:11px 13px}.status{font-size:13px}nav{gap:7px;margin-top:14px}h2{font-size:16px}.mode{flex-basis:100%}.cardnote{font-size:13px;padding:12px}}
+@media print{main{padding:0}.boards{grid-template-columns:1fr 1fr}svg{print-color-adjust:exact}.buttons{border:none}button[aria-pressed="false"]{display:none}article{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><p class="eyebrow">23 mm · π 型匹配网络</p><h1>同一位置，两种焊端间隙</h1></div>
+<div class="status">打样选手焊版，原生器件版只做检查</div>
+</header>
+<nav aria-label="底面图层">
+<div class="buttons"><button data-key="GBL" aria-pressed="true">底层铜箔</button><button data-key="GBS" aria-pressed="false">阻焊开窗</button><button data-key="GBP" aria-pressed="false">钢网开口</button></div>
+<p class="mode">底面朝向观察者 · 天线在上 · 单位 mm</p>
+</nav>
+<section class="boards" aria-label="按相同比例绘制两块板的底层局部">
+<article>
+<div class="cap"><h2>手焊版 RevB</h2><span>四端口仿真对应板</span></div>
+<svg viewBox="0 0 430 374" role="img"></svg>
+<p class="cardnote">直连时 S1 焊 0603 的 0 Ω。P1、P2 不装。三处铜间隙均为 0.80 mm。手焊无需钢网。</p>
+</article>
+<article>
+<div class="cap"><h2>原生器件版</h2><span>仅核对工程</span></div>
+<svg viewBox="0 0 430 374" role="img"></svg>
+<p class="cardnote">R1 对应 S1。C1、C2 不装，仍出现在贴片坐标表中，钢网也有开口。器件清单只列 R1，J1 单独手焊。</p>
+</article>
+</section>
+<section class="explain" aria-live="polite"><strong id="summary"></strong><p id="note"></p></section>
+<footer>图形来自两份 Gerber 的底面局部。红线标出两焊盘中心连线两侧各 0.40 mm 范围内的最近边缘。数字是图形尺寸，未计生产公差。左侧位号和右侧标注用于读图。只比较三处匹配位。</footer>
+<details><summary>查看两份输入的 SHA-256</summary><div id="digests"></div></details>
+<noscript>请在本地浏览器启用 JavaScript 查看图层。</noscript>
+</main>
+<script>
+'use strict'
+const boards=/*DATA*/
+const all=s=>Array.from(document.querySelectorAll(s))
+const svg=all('svg')
+const buttons=all('button')
+const desc={
+ GBL:['底层铜箔决定四端口的几何边界','原生器件版的 P1、P2 铜间隙比手焊版小 0.25 mm，S1 小 0.20 mm。走线的圆头也占据了部分间隙。更换封装后需要按新铜形重新建模。','copper'],
+ GBS:['阻焊开窗显示可能露铜的范围','金色为阻焊开窗，深绿色为下方铜箔。开窗向焊盘外扩，所以两开窗之间的距离比焊盘本身的间距小。','mask'],
+ GBP:['钢网开口和装配清单分开核对','蓝色为钢网上的焊膏开口。原生版 R1 开口有缺口，标注取两开口之间的最近距离。未列入器件清单的 C1 和 C2 仍有开口。','paste']
+}
+const x=v=>316-43*(v-5.4),y=v=>15+43*(v-8.1)
+function render(key){
+ for(const [i,b] of boards.entries()){
+  const text=[],measure=[]
+  for(const [slot,tag,h] of [['P2','C2',9.5],['S1','R1',11.9],['P1','C1',14.3]]){
+   const {clearance_mm:d,ends_mm:[a,c]}=b.slots[slot][key]
+   const pos=y(h)
+   text.push('<text x="16" y="'+(pos+4)+'">'+(i?tag:slot)+'</text>'+
+    '<text class="hint" x="16" y="'+(pos+22)+'">'+(i?slot:slot==='S1'?'串联':'并联')+'</text>'+
+    '<path stroke="#94bdbb" stroke-dasharray="2 3" d="M46 '+pos+'H66 M319 '+pos+'H340"/>'+
+    '<text class="metric" x="347" y="'+(pos+5)+'">'+d.toFixed(3)+'</text>')
+   const ax=x(a[0]),ay=y(a[1]),bx=x(c[0]),by=y(c[1])
+   measure.push('<path d="M'+ax+' '+ay+'L'+bx+' '+by+'" stroke="#ff765c" stroke-width="3"/>'+
+    '<circle cx="'+ax+'" cy="'+ay+'" r="3.3"/><circle cx="'+bx+'" cy="'+by+'" r="3.3"/>')
+  }
+  const title=buttons.find(t=>t.dataset.key===key).textContent
+  const name=(i?'原生器件版':'手焊版')+title
+  svg[i].setAttribute('aria-label',name+'，'+Object.entries(b.slots).map(([s,o])=>s+' '+o[key].clearance_mm+' mm').join('，'))
+  svg[i].innerHTML='<rect width="430" height="374" fill="#0c2930"/>'+
+   '<g fill-rule="evenodd" transform="translate('+x(0)+' '+y(0)+') scale(-43 43)">'+
+   '<path class="'+(key==='GBL'?'copper':'muted')+'" d="'+b.paths.GBL+'"/>'+
+   (key==='GBL'?'':'<path class="'+desc[key][2]+'" d="'+b.paths[key]+'"/>')+
+   '<path class="hole" d="'+b.paths.holes+'"/></g>'+
+   '<g fill="#ff765c" stroke="#fbf2d1" stroke-width=".8">'+measure.join('')+'</g>'+text.join('')+
+   '<text x="347" y="29" class="hint">间隙 mm</text>'+
+   '<path d="M16 352v-6m0 3h43m0-3v6" fill="none" stroke="#d1ebe5" stroke-width="1.5"/>'+
+   '<text class="hint" x="66" y="353">1 mm</text><text x="313" y="353" class="hint">↓ J1 接口侧</text>'
+ }
+ for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.key===key))
+ document.getElementById('summary').textContent=desc[key][0]
+ document.getElementById('note').textContent=desc[key][1]
+}
+for(const b of buttons)b.onclick=()=>render(b.dataset.key)
+for(const [i,b] of boards.entries()){
+ const row=document.createElement('p'),code=document.createElement('code')
+ row.textContent=i?'原生器件版　':'手焊版　'
+ code.textContent=b.sha256
+ row.append(code)
+ document.getElementById('digests').append(row)
+}
+render('GBL')
+</script>
+</body>
+</html>

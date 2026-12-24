@@ -1,7 +1,7 @@
 version = 1
 
 [[annotations]]
-path = ["scripts/**", "mcp/**", "tests/**", ".github/**", ".gitattributes", ".gitignore", "agents/**", "eval/*.py", "eval/answers/**", "eval/schema/**", "SKILL.md", "assets/rf/**", "assets/bench.html", "assets/fixture.html", "assets/four-port.html", "assets/session-example.json", "assets/extract.json", "assets/interface-example.json", "assets/joint*.json", "assets/measurement-example.json", "assets/nearlink*.json", "assets/project_sle.json"]
+path = ["scripts/**", "mcp/**", "tests/**", ".github/**", ".gitattributes", ".gitignore", "agents/**", "eval/*.py", "eval/answers/**", "eval/schema/**", "SKILL.md", "assets/rf/**", "assets/bench.html", "assets/fixture.html", "assets/terminals.html", "assets/four-port.html", "assets/session-example.json", "assets/extract.json", "assets/interface-example.json", "assets/joint*.json", "assets/measurement-example.json", "assets/nearlink*.json", "assets/project_sle.json"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Arctic2520"
 SPDX-License-Identifier = "GPL-3.0-or-later"
