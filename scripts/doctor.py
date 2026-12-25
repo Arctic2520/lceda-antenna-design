@@ -43,6 +43,39 @@ def locate_fh():
     )
 
 
+def missing_resources(root):
+    """Check the entry points and data used by the bundled offline examples."""
+    required = (
+        "SKILL.md",
+        "agents/openai.yaml",
+        "scripts/README.md",
+        "scripts/antenna.py",
+        "scripts/doctor.py",
+        "scripts/rf_example.py",
+        "scripts/toolkit.py",
+        "mcp/server.py",
+        "references/runtime.md",
+        "assets/rf/ws63-example.json",
+        "assets/rf/esp32-c3-example.json",
+        "assets/rf/rules.json",
+        "assets/four-port.html",
+        "examples/README.md",
+        "examples/v1.7/pi/direct.s1p",
+        "examples/v1.9/study.json",
+        "REUSE.toml",
+        "LICENSE",
+        "LICENSES/MIT.txt",
+        "LICENSES/GPL-3.0-or-later.txt",
+        "LICENSES/CC-BY-4.0.txt",
+        "LICENSES/CERN-OHL-P-2.0.txt",
+    )
+    return [
+        name
+        for name in required
+        if not (root / name).is_file() or not (root / name).stat().st_size
+    ]
+
+
 def check(profile):
     rows = []
 
@@ -67,6 +100,14 @@ def check(profile):
         sys.version.split()[0] + " " + sys.executable,
         "Use Python 3.13 x64 for the Windows bundle.",
     )
+    if profile in ("skill", "all"):
+        missing = missing_resources(ROOT)
+        add(
+            "Offline resources",
+            not missing,
+            ", ".join(missing) if missing else "entry points and samples present",
+            "Install from a complete source archive into a new directory.",
+        )
     if profile in ("rf", "nfc", "all", "four-port", "native", "replay"):
         mods = ["numpy"]
         if profile in ("rf", "nfc", "all", "four-port"):
@@ -180,7 +221,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--profile",
-        choices=["rf", "nfc", "eda", "native", "replay", "four-port", "all"],
+        choices=["skill", "rf", "nfc", "eda", "native", "replay", "four-port", "all"],
         default="all",
     )
     parser.add_argument("--json", action="store_true")

@@ -1,10 +1,35 @@
-# 本机运行条件与迁移
+# 安装与运行环境
 
-本机使用 Windows 专业版 lceda-pro 4.1.128、Python 3.13、FastHenry 3.0wr、openEMS 0.37.0 和 CSXCAD 0.7.0。技能包只含脚本、配置和说明，二进制运行环境留在本机。迁移时先查目标环境，已有可用安装优先复用。
+先按任务选择安装范围。所有命令从解压后的仓库或 Skill 根目录运行。下面的 PowerShell 示例使用 Python 3.13，`py -3.13` 可以换成对应解释器的完整路径。
 
-## Windows 快速安装
+| 任务 | 需要准备 | 检查方法 |
+|---|---|---|
+| 体验 [WS63 示例](../examples/README.md)、检查工程或导入扫频 | Python 标准库 | `python scripts/doctor.py --profile skill` |
+| 复算[已有四端口记录](four-port.md) | Python 和 NumPy | `python scripts/doctor.py --profile replay` |
+| 新建全波仿真、计算线圈 | openEMS 或 FastHenry | 选择 `rf` 或 `nfc` |
+| 在副本绘制天线 | 嘉立创 EDA 专业版及命令行接口 | 选择 `eda` |
 
-以下命令在仓库或技能根目录运行。准备 Windows x64、CPython 3.13、可访问 PyPI 和 GitHub 的网络。默认只安装射频环境；嘉立创 EDA 专业版需自行安装并启用 CLI。命令中的 py -3.13 可换成对应 Python 的完整路径。
+## 只安装 Skill 和离线案例
+
+只跑脚本可以直接使用解压目录。要在 Codex 中使用，可以在 PowerShell 中按下列步骤安装并检查文件。若自定义了 Codex 技能目录，请替换目标路径。
+
+```powershell
+$skill = Join-Path $HOME '.codex/skills/lceda-antenna-design'
+python scripts/setup_windows.py --skill-only $skill
+python "$skill/scripts/doctor.py" --profile skill
+```
+
+`--skill-only` 复制当前源码中的 Skill、[命令索引](../scripts/README.md)、案例、依赖文件和许可。全程离线，不创建虚拟环境。目标目录必须是新目录。升级前保留自定义配置备份，选择空闲路径。若设置过 `ANTENNA_SKILL_HOME`，检查时应指向这次安装的位置。安装程序始终使用当前脚本所在的源码。
+
+看到 `[OK] Offline resources` 表明主要入口和样例文件存在。运行下方命令可验证 WS63 案例。打开 `runs/ws-check/review/board1.html` 同时查看保护区和可调位号。
+
+```powershell
+python "$skill/scripts/rf_example.py" ws63 runs/ws-check
+```
+
+## Windows 仿真环境
+
+这一步需要 Windows x64、CPython 3.13，并能访问 PyPI 和 GitHub。默认安装射频环境。若已复制 Skill，直接使用下方命令即可。只有使用工程生成和回读功能时才需要单独安装嘉立创 EDA 专业版并启用 CLI。已核对的版本为嘉立创 EDA 4.1.128、openEMS 0.37.0、CSXCAD 0.7.0 和 FastHenry 3.0wr。
 
 ```powershell
 py -3.13 scripts/setup_windows.py
@@ -14,8 +39,8 @@ $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
 ```
 
 - 脚本将科学计算包安装到独立环境，从 GitHub 下载固定版 openEMS，解压前比较 SHA-256。下载受阻时用 --archive 指定同一个官方 ZIP，仍需要可用的 Python 包源。已安装的 openEMS 目录会复用。
-- 首装技能时追加 `--skill "$env:USERPROFILE/.codex/skills/lceda-antenna-design"`。已有目标目录会中止复制。升级前保留自定义配置备份，换用新目录。
-- 只需要 NFC 时用 --profile nfc。可将 FASTHENRY 指向可运行的程序，或安装 Git 和 MSYS2 的 make、mingw-w64-ucrt-x86_64-gcc，再执行 `py -3.13 scripts/setup_windows.py --profile both --build-fh D:/msys64`。替换为本机 MSYS2 根目录。编译只使用下文指定的上游提交。
+- 如果还没有复制 Skill，也可在第一条安装命令中追加 `--skill "$env:USERPROFILE/.codex/skills/lceda-antenna-design"`。已有目标目录会中止复制。升级前保留自定义配置备份，换用新目录。
+- 只需要 NFC 时用 `--profile nfc`。可将 FASTHENRY 指向可运行的程序，或安装 Git 和 MSYS2 的 make、mingw-w64-ucrt-x86_64-gcc，再执行 `py -3.13 scripts/setup_windows.py --profile nfc --build-fh D:/msys64`。替换为本机 MSYS2 根目录。编译只使用下文指定的上游提交。
 - --root 可更换运行环境位置。后续会话须沿用安装结束时打印的 OPENEMS_INSTALL_PATH、FASTHENRY 和解释器路径。若环境损坏，改用新目录重装。
 - `& $py scripts/doctor.py --profile all --json` 输出结构化结果，成功退出码为 0，缺依赖为 1。缺 EDA 时仍能用 rf 或 nfc。不要直接公开含个人目录的诊断记录。
 

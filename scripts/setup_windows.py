@@ -1,4 +1,4 @@
-"""Bootstrap the Windows RF environment without changing the system Python."""
+"""Copy the offline Skill or set up an isolated Windows simulation environment."""
 
 import argparse
 import hashlib
@@ -11,7 +11,10 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from doctor import BASE, ROOT, locate_fh
+from doctor import BASE, locate_fh, missing_resources
+
+# Upgrade from this checkout even if the active Skill points to an older copy.
+ROOT = Path(__file__).resolve().parents[1]
 
 URL = "https://github.com/thliebig/openEMS-Project/releases/download/v0.37.0/openEMS_x64_v0.37.0_msvc.zip"
 SHA = "e4f14fd6e9be7d0c1fd9c244768c21c1c2b62b8aa81f08253ebf6e06040cda5a"
@@ -19,10 +22,10 @@ FH_COMMIT = "06c2ab71f7aca3a0a5bf0485fdf4cc072728e3a9"
 
 
 def install_skill(dest):
-    if dest.exists():
+    """Stage a self-contained copy next to the destination, then publish it."""
+    if dest.exists() or dest.is_symlink():
         raise FileExistsError(f"{dest} exists. Back up and update deliberately.")
-    dest.mkdir(parents=True)
-    for folder in [
+    folders = (
         "assets",
         "references",
         "agents",
@@ -30,14 +33,29 @@ def install_skill(dest):
         "mcp",
         "examples",
         "LICENSES",
-    ]:
-        shutil.copytree(
-            ROOT / folder,
-            dest / folder,
-            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+    )
+    target = dest.resolve()
+    if any(target.is_relative_to((ROOT / folder).resolve()) for folder in folders):
+        raise ValueError(
+            "Choose a destination outside the bundled resource directories."
         )
-    for name in ["SKILL.md", "LICENSE", "REUSE.toml"]:
-        shutil.copy2(ROOT / name, dest)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        staged = Path(tmp) / "skill"
+        for folder in folders:
+            shutil.copytree(
+                ROOT / folder,
+                staged / folder,
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"),
+            )
+        for name in ("SKILL.md", "LICENSE", "REUSE.toml"):
+            shutil.copy2(ROOT / name, staged)
+        missing = missing_resources(staged)
+        if missing:
+            raise ValueError("Missing Skill resources: " + ", ".join(missing))
+        if target.exists() or target.is_symlink():
+            raise FileExistsError(f"{target} exists. Choose a new directory.")
+        staged.rename(target)
 
 
 def ems_bundle(base, archive):
@@ -174,7 +192,7 @@ def setup(args):
     if args.pi and args.profile != "nfc":
         run(ROOT / "scripts/doctor.py", "--profile", "four-port")
     if args.skill:
-        install_skill(args.skill.resolve())
+        install_skill(args.skill)
     print(f"Python: {py}")
     if base != BASE:
         for key in ("OPENEMS_INSTALL_PATH", "FASTHENRY"):
@@ -187,9 +205,11 @@ if __name__ == "__main__":
     ap.add_argument(
         "--pi", action="store_true", help="Add scikit-rf and Shapely for the pi fixture"
     )
-    ap.add_argument("--root", type=Path, default=BASE)
+    ap.add_argument("--root", type=Path)
     ap.add_argument("--archive", type=Path, help="Previously downloaded official ZIP")
-    ap.add_argument("--profile", choices=["rf", "nfc", "both"], default="rf")
+    ap.add_argument(
+        "--profile", choices=["rf", "nfc", "both"], help="Solver profile (default: rf)"
+    )
     ap.add_argument(
         "--build-fh",
         type=Path,
@@ -202,8 +222,34 @@ if __name__ == "__main__":
         metavar="NEW_DIRECTORY",
         help="Also install the Skill in a new directory",
     )
+    ap.add_argument(
+        "--skill-only",
+        type=Path,
+        metavar="NEW_DIRECTORY",
+        help="Copy just the Skill and examples without downloading or installing dependencies",
+    )
+    args = ap.parse_args()
     try:
-        setup(ap.parse_args())
+        if args.skill_only is not None:
+            if any(
+                (
+                    args.skill,
+                    args.root,
+                    args.profile,
+                    args.archive,
+                    args.pi,
+                    args.build_fh,
+                )
+            ):
+                ap.error(
+                    "--skill-only cannot be combined with environment setup options"
+                )
+            install_skill(args.skill_only)
+            print(f"Installed offline Skill in {args.skill_only}")
+        else:
+            args.root = args.root or BASE
+            args.profile = args.profile or "rf"
+            setup(args)
     except (
         OSError,
         RuntimeError,

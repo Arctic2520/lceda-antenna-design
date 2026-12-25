@@ -1,9 +1,31 @@
 # PCB antenna design for JLCEDA Pro
 
 [![Tests](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
-[中文首页](README.md) · [Chinese guide](README.zh-CN.md) · [Simulation data](examples/v1.4/) · [Roadmap](ROADMAP.md) · [Arctic2520](https://github.com/Arctic2520)
+[中文首页](README.md) · [Chinese guide](README.zh-CN.md) · [Examples](examples/README.md) · [Command index](scripts/README.md) · [Setup](references/runtime.md) · [Roadmap](ROADMAP.md) · [Arctic2520](https://github.com/Arctic2520)
 
 Trace an RF path on a populated board, compare antenna designs with openEMS, draw the winner on a JLCEDA Pro project copy, and tune the matching network from a calibrated sweep. Run the Python tools directly or install the Codex skill.
+
+## First run with Python 3.13
+
+From the repository root, use a fresh output directory. This synthetic WS63 example needs only the Python standard library.
+
+```sh
+python scripts/rf_example.py ws63 runs/ws
+```
+
+Open `runs/ws/review/board1.html`. The example protects C1, L1 and C2 on the chip side and identifies C3, L2 and C4 on the antenna side. Check the schematic before applying any component change to a real board.
+
+## Install the Skill offline
+
+From the extracted repository, copy the Skill into a new directory. The following PowerShell commands use only the Python standard library. They leave existing installations intact.
+
+```powershell
+$skill = Join-Path $HOME '.codex/skills/lceda-antenna-design'
+python scripts/setup_windows.py --skill-only $skill
+python "$skill/scripts/doctor.py" --profile skill
+```
+
+The check covers the entry points, example data and licenses. Install NumPy for saved four-port studies. For new field solves or drawing a project copy, follow the [runtime guide](references/runtime.md).
 
 ## Compare four assemblies on one board
 
@@ -22,7 +44,7 @@ The [native component project](examples/v1.9/native/verified.json) checks schema
 
 ## Review the radio before tuning
 
-Use [the RF review guide](references/rf-protection.md) to check a board against a WS63 or ESP32-C3 schematic profile. Keep the chip-side filter separate from the three antenna matching sites. Run `python scripts/rf_example.py ws63 runs/ws` to see a synthetic board inspection. Open the [offline form](assets/bench.html) locally to record the actual fixture, calibration and file names. Run `python scripts/bench_ledger.py runs/bench --demo` to generate a synthetic six-sweep session with a Smith chart, component records and a comparison of the restored baseline.
+Use [the RF review guide](references/rf-protection.md) to check a board against a WS63 or ESP32-C3 schematic profile. Keep the chip-side filter separate from the three antenna matching sites. Open the [offline form](assets/bench.html) locally to record the actual fixture, calibration and file names. Run `python scripts/bench_ledger.py runs/bench --demo` to generate a synthetic six-sweep session with a Smith chart, component records and a comparison of the restored baseline.
 
 V1.8.1 corrects the bottom silkscreen on the [23 mm hand-soldering board](references/pi.md). Earlier boards use the same copper, mask and drills. Use the underside assembly drawing if the lettering reads backwards.
 
@@ -70,7 +92,7 @@ Three antennas shared the same 23 × 45 mm routed test board, 8 mm of edge clear
 | Meandered monopole | −8.33 | −8.44 | −7.96 | −7.96 dB |
 | Inverted F | −4.98 | −5.05 | −5.14 | −4.98 dB |
 
-Each cell shows the least favorable in-band S11 in dB before component matching. The search and verification runs produced [1,520 samples](examples/v1.4/ports.csv) across [16 simulations](examples/v1.4/runs.json). The worst simulated S11 of −16.56 dB leaves 6.56 dB of headroom and corresponds to about 0.097 dB of mismatch loss. The three checks differ by 1.83 dB, so [mesh and boundary convergence](ROADMAP.md) still needs review. The default ranking compares the smaller of the two frequency margins and then simulated total efficiency. The historical demo uses `--rank legacy` to reproduce the layout. Default placement stops when the dip shift reaches 0.5% or the S11 spread reaches 1 dB. See the [PML and sheet results](examples/v1.6/solver-check/report.md), [TI reference models](examples/v1.6/golden/report.md) and [U.FL board procedure](references/measurement.md).
+Each cell shows the least favorable in-band S11 in dB before component matching. The search and verification runs produced [1,520 samples](examples/v1.4/ports.csv) across [16 simulations](examples/v1.4/runs.json). The worst simulated S11 of −16.56 dB leaves 6.56 dB of headroom and corresponds to about 0.097 dB of mismatch loss. The three checks differ by 1.83 dB, so [mesh and boundary convergence](ROADMAP.md) still needs review. The default ranking compares the smaller of the two frequency margins and then simulated total efficiency. The archived layout used the older ranking rule. See the [comparison method](references/optimization.md) for historical reproduction. Default placement stops when the dip shift reaches 0.5% or the S11 spread reaches 1 dB. See the [PML and sheet results](examples/v1.6/solver-check/report.md), [TI reference models](examples/v1.6/golden/report.md) and [U.FL board procedure](references/measurement.md).
 
 The winning layout passed JLCEDA design rule checks. [Readback](examples/v1.4/readback.json) and the [project diff](examples/v1.4/diff.json) confirmed that all 155 original records were preserved.
 
@@ -88,9 +110,9 @@ Review the RF path under the map. The inspector follows labeled pad nets through
 
 The inspector reads `.epro2` and legacy `.epro` archives locally and can also check geometry in a local `.eprj3` project. Two populated NearLink projects served as checks for BMH63 identification. Confirm the external RF connection against the schematic before routing.
 
-## Reproduce the antenna comparison
+## Compare antennas on a project copy
 
-Use Windows x64, Python 3.13 and JLCEDA Pro with its command line interface. The setup script installs openEMS in a dedicated environment. To install the Codex skill at the same time, append `--skill "$env:USERPROFILE/.codex/skills/lceda-antenna-design"` to the first command with a new destination.
+Use Windows x64, Python 3.13 and JLCEDA Pro with its command line interface. The setup script installs openEMS in a dedicated environment. If you skipped offline installation, you can install the Skill alongside the solver. Append `--skill "$env:USERPROFILE/.codex/skills/lceda-antenna-design"` to the first command with a new destination.
 
 ```powershell
 py -3.13 scripts/setup_windows.py
@@ -98,19 +120,21 @@ $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
 & $py scripts/doctor.py --profile eda
 & $py scripts/demo_project.py runs/source
 $src = 'runs/source/project/Antenna.eprj3'
-& $py scripts/select_antenna.py $src runs/compared --rank legacy --draw
+& $py scripts/select_antenna.py $src runs/compared
 ```
 
-Open `runs/compared/design.html` for a printable design review with the ranking, copper changes after placement and an optional matching study. Use `runs/compared/curves.html` to compare the traces and `report.md` to see the ranking. Edit a copy of the [candidate settings](assets/nearlink_candidates.json) and pass it with `--candidates` to include a straight monopole or an inverted L.
+Open `runs/compared/design.html` to review the ranking. This comparison leaves the board unchanged. When placement is requested with `--draw`, the current stability check stops the historical case with code 4 because its S11 spread is 1.83 dB. Use `runs/compared/curves.html` to compare the traces and `report.md` to see the ranking. Edit a copy of the [candidate settings](assets/nearlink_candidates.json) and pass it with `--candidates` to include a straight monopole or an inverted L.
 
-With `--draw`, a passing inverted F or meandered inverted F can be placed on a copy of an eligible rectangular two-layer project with a defined ground plane. Inspect `placement/changes.svg` and open `placement/project` in JLCEDA Pro. Designs that need an isolated feed stop at the ranking for a network review.
+For a separate [short-tail example](examples/v1.7/README.md), review `& $py scripts/joint.py $src assets/joint_short.json runs/plan --plan-only` first. To run the simulations and place an eligible antenna on a copy, use `& $py scripts/joint.py $src assets/joint_short.json runs/short --draw`. Review `runs/short/report.md` before opening the copy.
+
+With `--draw`, a passing inverted F or meandered inverted F can be placed on a copy of an eligible rectangular two-layer project with a defined ground plane. Inspect `runs/short/placement/changes.svg` and open `runs/short/placement/project` in JLCEDA Pro. Designs that need an isolated feed stop at the ranking for a network review.
 
 ## More design tools
 
 - [Optimize a single antenna](scripts/optimize.py) with a bounded search and independent mesh and air-box checks.
 - [Compare matching networks](scripts/matching.py) using simulated port impedance, ideal components and tolerance sweeps.
 - [Browse model inputs](assets/) for planar antennas, dipoles, patches and NFC coils. Use FastHenry for coil analysis.
-- [Replay the checks](tests/) with `python -m unittest discover -s tests -v`. The tests use archived results and run without an EM solver.
+- [Replay the checks](tests/) with `python -m unittest discover -s tests -v`. Install NumPy before running the suite. Additional circuit, copper and MCP tests require their optional packages. These tests use saved data and run without an EM solver. Check the skipped count.
 
 ## Licensing
 

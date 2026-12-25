@@ -1,0 +1,32 @@
+# 命令索引
+
+在仓库或已安装的 Skill 根目录运行 `python scripts/doctor.py --profile skill`，再用 [WS63 合成样板](../examples/README.md)试跑。检查文件和运行这组案例只需 Python 标准库。各脚本的 `--help` 列出输入和输出参数。
+
+## 检查与仿真
+
+| 想做什么 | 脚本 | 运行前后看什么 |
+|---|---|---|
+| 安装并检查环境 | [setup_windows.py](setup_windows.py) · [doctor.py](doctor.py) | [离线安装](../references/runtime.md)用 `--skill-only`。求解器和 EDA 分开检查 |
+| 查板边、元件和射频网络 | [product.py](product.py) · [rf_example.py](rf_example.py) | 按[原理图](../references/rf-protection.md)核实引脚，打开 `board1.html` |
+| 比较单个结构的参数 | [antenna.py](antenna.py) · [optimize.py](optimize.py) | 先用 `antenna.py --plan-only` 筛查几何，再[搜索和复核](../references/optimization.md) |
+| 切换天线结构 | [select_antenna.py](select_antenna.py) | 先用默认规则核对 `ranking.json`、`curves.html` 与 `design.html` |
+| 比较板边、偏移、材料和线宽 | [joint.py](joint.py) | [联合选型](../references/optimization.md)先用 `--plan-only`，检查 `plan.json` 中排除的组合 |
+| 复算已有时域端口 | [port_review.py](port_review.py) | 用 NumPy 复核[DN007 示例](../examples/v1.8/README.md) |
+| 提取已画好的 NFC 线圈 | [gerber.py](gerber.py) · [antenna.py](antenna.py) | [线圈路径与 FastHenry 求解](../references/nfc.md) |
+
+## 工程与测量
+
+| 想做什么 | 脚本 | 操作边界 |
+|---|---|---|
+| 生成测试工程并核对原板 | [demo_project.py](demo_project.py) · [project.py](project.py) | 在[已有工程](../references/project.md)上用 `--inspect` 只读检查 |
+| 生成独立样板 | [draw.py](draw.py) · [coupons.py](coupons.py) | 复查工程、设计规则和[测量条件](../references/measurement.md) |
+| 比较 0603 匹配方案 | [pi_board.py](pi_board.py) · [pi_solve.py](pi_solve.py) | 区分[手焊板](../references/pi.md)与顶层馈电的选型样板 |
+| 重看四端口与独立全波 | [pi_dashboard.py](pi_dashboard.py) · [pi_screen.py](pi_screen.py) | Python + NumPy，读取保存的端口数据，输出交互报告与筛选结论 |
+| 重跑或恢复四端口研究 | [pi_workflow.py](pi_workflow.py) · [pi_extract.py](pi_extract.py) | 先运行 `plan` 查看任务。求解、续算和波形复核见[四端口指南](../references/four-port.md) |
+| 核对手焊板与原生器件 | [fixture_view.py](fixture_view.py) · [fixture_compare.py](fixture_compare.py) · [native_fixture.py](native_fixture.py) | 两种封装分开验证。原生器件使用独立工程，见[器件同步流程](../references/rf-protection.md) |
+| 同一块板上比较预测与测量 | [pi_bench.py](pi_bench.py) | 保留 J1 的参考面、装配差异与重复测量，见[同板条件](../references/session.md) |
+| 检查和合并扫频 | [sweep_check.py](sweep_check.py) · [stitch.py](stitch.py) | [分段测量](../references/measurement.md)应采用相同参考面和装配 |
+| 根据端口数据计算匹配 | [tune.py](tune.py) · [matching.py](matching.py) | [调谐说明](../references/tuning.md)区分公开实测、仿真和裸负载 |
+| 比较直连、换件和恢复直连 | [bench_ledger.py](bench_ledger.py) · [bench_session.py](bench_session.py) | [同板复测](../references/session.md)保留原始文件和校准记录 |
+
+本地 MCP 服务读写权限和主机确认方式见[运行说明](../references/runtime.md)。开发时可从 [toolkit.py](toolkit.py) 查看工具如何调用脚本，从 [outcome.py](outcome.py) 查看任务如何记录状态。

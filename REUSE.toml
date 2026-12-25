@@ -23,3 +23,9 @@ path = ["examples/v1.5/79AF-01-2.4ghz.s1p", "examples/v1.5/Dart-01-2.4ghz.s1p", 
 precedence = "override"
 SPDX-FileCopyrightText = "2026 FusedStamen"
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["scripts/README.md"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Arctic2520"
+SPDX-License-Identifier = "CC-BY-4.0"

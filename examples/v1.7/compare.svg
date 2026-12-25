@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 336" width="920" height="336" role="img" aria-labelledby="title desc">
+<title id="title">23 mm 走线板的两次蛇形倒 F 仿真</title>
+<desc id="desc">左图按短尾配置绘制板端局部铜形。右图是带内最差 S11，首轮候选 c00 为负 9.11 dB，短尾方案为负 13.02 dB。虚线为负 10 dB 门槛。两组数值设置不同。</desc>
+<defs><pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" fill="none" stroke="#209c94" stroke-opacity=".32"/></pattern><clipPath id="crop"><rect x="28" y="81" width="322" height="183" rx="7"/></clipPath></defs>
+<rect x="1" y="1" width="918" height="334" rx="16" fill="#0b192a" stroke="#33495f"/>
+<g font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif">
+<text x="29" y="47" text-anchor="start" font-size="26" font-weight="700" fill="#f0f6ff">23 mm 蛇形倒 F</text>
+<text x="350" y="46" text-anchor="end" font-size="17" font-weight="500" fill="#abc2d5">顶层局部</text>
+<g clip-path="url(#crop)"><rect x="28" y="81" width="322" height="184" fill="#103538"/><rect x="28" y="81" width="322" height="184" fill="url(#grid)"/>
+<rect x="42" y="193" width="294" height="504" fill="#176764"/>
+<rect x="122.5" y="109" width="14" height="70" fill="#ffcb72"/>
+<rect x="66.5" y="109" width="14" height="84" fill="#ffcb72"/>
+<rect x="80.5" y="109" width="42" height="14" fill="#ffcb72"/>
+<rect x="136.5" y="109" width="28" height="14" fill="#ffcb72"/>
+<rect x="164.5" y="109" width="14" height="56" fill="#ffcb72"/>
+<rect x="178.5" y="151" width="28" height="14" fill="#ffcb72"/>
+<rect x="206.5" y="109" width="14" height="56" fill="#ffcb72"/>
+<rect x="220.5" y="109" width="28" height="14" fill="#ffcb72"/>
+<rect x="248.5" y="109" width="14" height="56" fill="#ffcb72"/>
+<rect x="262.5" y="151" width="28" height="14" fill="#ffcb72"/>
+<rect x="290.5" y="109" width="14" height="56" fill="#ffcb72"/>
+<rect x="304.5" y="109" width="14" height="14" fill="#ffcb72"/>
+<circle cx="129.5" cy="172.0" r="7" fill="#ffdd91"/>
+<circle cx="129.5" cy="172.0" r="3.25" fill="#0b192a"/>
+<circle cx="129.5" cy="200.0" r="7" fill="#ffdd91"/>
+<circle cx="129.5" cy="200.0" r="3.25" fill="#0b192a"/>
+<text x="257" y="242" text-anchor="middle" font-size="16" font-weight="500" fill="#c1eee8">参考地</text>
+</g>
+<path d="M28.5 264V88Q28.5 81.5 35 81.5H343Q349.5 81.5 349.5 88V264" fill="none" stroke="#428780"/>
+<path d="M28 278L350 278" stroke="#30455d" stroke-width="1" />
+<text x="29" y="308" text-anchor="start" font-size="19" font-weight="650" fill="#ffcb72">短尾方案</text>
+<text x="350" y="308" text-anchor="end" font-size="18" font-weight="500" fill="#abc2d5">尾段 1 mm</text>
+<path d="M381 26L381 310" stroke="#30455d" stroke-width="1" />
+<text x="412" y="47" text-anchor="start" font-size="26" font-weight="700" fill="#f0f6ff">带内最差 S11</text>
+<text x="890" y="47" text-anchor="end" font-size="19" font-weight="500" fill="#abc2d5">2402–2480 MHz</text>
+<path d="M430.0 116L430.0 161" stroke="#293e54" stroke-width="1" />
+<path d="M430.0 209L430.0 253" stroke="#293e54" stroke-width="1" />
+<text x="430.0" y="277" text-anchor="middle" font-size="16" font-weight="400" fill="#abc2d5">−16</text>
+<path d="M538.75 116L538.75 161" stroke="#293e54" stroke-width="1" />
+<path d="M538.75 209L538.75 253" stroke="#293e54" stroke-width="1" />
+<text x="538.75" y="277" text-anchor="middle" font-size="16" font-weight="400" fill="#abc2d5">−14</text>
+<path d="M647.5 116L647.5 161" stroke="#293e54" stroke-width="1" />
+<path d="M647.5 209L647.5 253" stroke="#293e54" stroke-width="1" />
+<text x="647.5" y="277" text-anchor="middle" font-size="16" font-weight="400" fill="#abc2d5">−12</text>
+<path d="M756.25 116L756.25 161" stroke="#bfd2df" stroke-width="1.6" stroke-dasharray="5 5"/>
+<path d="M756.25 209L756.25 253" stroke="#bfd2df" stroke-width="1.6" stroke-dasharray="5 5"/>
+<text x="756.25" y="277" text-anchor="middle" font-size="16" font-weight="650" fill="#f0f6ff">−10</text>
+<path d="M865.0 116L865.0 161" stroke="#293e54" stroke-width="1" />
+<path d="M865.0 209L865.0 253" stroke="#293e54" stroke-width="1" />
+<text x="865.0" y="277" text-anchor="middle" font-size="16" font-weight="400" fill="#abc2d5">−8</text>
+<text x="412" y="106" text-anchor="start" font-size="22" font-weight="600" fill="#f0f6ff">首轮候选</text>
+<text x="886" y="106" text-anchor="end" font-size="28" font-weight="700" fill="#ffad81">−9.11 dB</text>
+<path d="M430 137L865 137" stroke="#385268" stroke-width="4" stroke-linecap="round"/>
+<path d="M804.88 137L756.25 137" stroke="#ffad81" stroke-width="6" stroke-linecap="round"/>
+<circle cx="804.88" cy="137" r="10" fill="#0b192a"/>
+<circle cx="804.88" cy="137" r="7.5" fill="#ffad81"/>
+<text x="412" y="198" text-anchor="start" font-size="22" font-weight="600" fill="#f0f6ff">短尾复核</text>
+<text x="886" y="198" text-anchor="end" font-size="28" font-weight="700" fill="#54e4c3">−13.02 dB</text>
+<path d="M430 229L865 229" stroke="#385268" stroke-width="4" stroke-linecap="round"/>
+<path d="M592.11 229L756.25 229" stroke="#54e4c3" stroke-width="6" stroke-linecap="round"/>
+<circle cx="592.11" cy="229" r="10" fill="#0b192a"/>
+<circle cx="592.11" cy="229" r="7.5" fill="#54e4c3"/>
+<path d="M411 303L439 303" stroke="#d3e2ed" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="449" y="309" text-anchor="start" font-size="18" font-weight="500" fill="#abc2d5">门槛 −10 dB</text>
+<text x="888" y="309" text-anchor="end" font-size="18" font-weight="500" fill="#abc2d5">openEMS 仿真</text>
+</g>
+</svg>

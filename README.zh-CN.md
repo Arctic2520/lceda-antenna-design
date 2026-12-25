@@ -2,13 +2,19 @@
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 
-[功能与版本计划](ROADMAP.md)　·　[已有工程使用说明](references/project.md)　·　[验收记录](ACCEPTANCE.md)
+[首页](README.md) · [按任务找案例](examples/README.md) · [命令索引](scripts/README.md) · [安装与环境](references/runtime.md) · [验收记录](ACCEPTANCE.md) · [开发计划](ROADMAP.md)
+
+## 先运行一个本地案例
+
+在仓库根目录运行 `python scripts/rf_example.py ws63 runs/ws-guide`，打开 `runs/ws-guide/review/board1.html`。这是合成的 WS63 检查案例，只需 Python 3.13 标准库。每次使用新输出目录。
+
+只用 Codex 做离线检查时，按[安装说明](references/runtime.md)执行 `--skill-only`，用 `doctor.py --profile skill` 核对样例和依赖文件。要查自己的板，先按[原工程只读检查](references/project.md)核对板框、参考地与可用的板边。需要仿真时再安装求解器。嘉立创 EDA 专业版的命令行接口用于生成测试工程或绘制副本。
 
 ## 先看芯片侧，再看天线端
 
 [射频保护指南](references/rf-protection.md)提供 WS63 和 ESP32-C3 两套原理图核对示例，涵盖双引脚天线、独立短接符、额外支路和净空冲突。只有审核结果允许调整的三个天线端位号会参与匹配。独立试验工程将底面 R1、C1、C2 分别对应到 S1、P1、P2。原理图同步和铺铜后，检查六个引脚、短路臂、BOM、坐标文件和 Gerber。
 
-[离线采集表](assets/bench.html)可以填写记录和导出 session.json。[复测台账](references/session.md)支持整组导入、摘要校验和原始数据复算。[对照记录](examples/v1.8/README.md)区分公开数据、合成测试与实机验证。
+将[离线采集表](assets/bench.html)保存到本机，用浏览器打开后填写记录并导出 `session.json`。[复测台账](references/session.md)支持整组导入、摘要校验和原始数据复算。[对照记录](examples/v1.8/README.md)区分公开数据、合成测试与实机验证。
 
 ## 在 23 mm π 型板上比较装配
 
@@ -36,9 +42,9 @@ python scripts/pi_screen.py examples/v1.9 runs/screen
 
 见 [DN007 四组扫频](examples/v1.8/dn007-ablation/report.md)和[本地工具确认流程](references/runtime.md)。
 
-## V1.7 在带走线的板上选位置
+## 在带走线的板上选位置
 
-先执行 `python scripts/demo_project.py runs/source` 生成带底层 TEST 走线的样板。在射频环境中运行以下命令。
+先按[环境说明](references/runtime.md)核对射频求解器和嘉立创 EDA 命令行接口。在配置好的射频环境中执行 `python scripts/demo_project.py runs/source`，生成带底层 TEST 走线的样板。后续命令分别用于几何筛查、通过复核后绘制副本以及创建独立手焊板。
 
 ```sh
 python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_23mm.json runs/plan --plan-only
@@ -48,12 +54,12 @@ python scripts/pi_board.py runs/pi
 
 第一条只列出能放下的组合和排除理由。第二条单独求解短尾方案，达到门限且数值稳定后在副本落图。第三条生成独立的 [0603 手焊板](references/pi.md)，保留原版辐射臂。详见[选型方法](references/optimization.md)、[两种端口的对照数据](examples/v1.7/README.md)及[测量与分段文件处理](references/measurement.md)。
 
-## V1.6 数值复核与样板
+## 数值复核与样板
 
 | 项目 | 复现方法与判据 | 当前结果 |
 |---|---|---|
 | 边界与铜损 | [三种结构、两种边界及导电薄片](examples/v1.6/solver-check/report.md) | 蛇形倒 F 加密网格切换边界后相差 1.81 dB，超过 1 dB |
-| 选型保护 | 在下文测试板命令中省略 `--rank legacy` | 历史三次谷点偏移 0.217%，最差值相差 1.83 dB。默认停止落图，返回 4。保留历史选项可复现原副本 |
+| 选型保护 | 按默认规则检查稳定性 | 历史三次谷点偏移 0.217%，最差值相差 1.83 dB。请求绘制时停止落图，返回 4。历史选项仅用于复核旧版结果 |
 | 公开参考设计 | [独立建模与曲线对照](examples/v1.6/golden/report.md)，谷点偏差目标 2% 以内 | AN043 约 −1.26%，DN007 约 +12.29%。后者需重建过渡和参考地 |
 | 射频接口 | 用 `product.py --profile` 对照[接口示例](assets/interface-example.json)，运行 test_v16.py | 合成单端路径通过，错误封装、引脚和保护区段阻止位号分配。真实产品板尚需原理图确认 |
 | 测试板 | 按[装配与测量说明](references/measurement.md)生成三种结构和一块负载板 | 四板均完成工程回读和 DRC，等待制板与测量 |
@@ -75,11 +81,13 @@ python -m unittest discover -s tests -p test_v15.py -v
 
 两组[公开实测数据](examples/v1.5/)来自独立天线。星闪产品工程没有明确的外接馈点。23 mm 测试板另行回放 16 次仿真记录并重新生成副本，回读保留 155 条原记录，DRC 通过。打开选型目录的 design.html 查看设计报告。
 
-## V1.4 星闪产品板检查与自动选型
+## 星闪产品板检查与自动选型
 
 用 `python scripts/product.py device.epro2 runs/edges --depth 8` 检查距板边 8 mm 的区域。也可传入旧版 `.epro` 或本地 `.eprj3`。打开每块板的 `boardN.html`，切换板边和铜层，点击列表定位占用空间的图元。两个真实工程均识别到 BMH63。板边预览按几何包围盒筛查，异形边界与器件外形需复核。两个工程都没有确认外接馈点，保留原板。
 
-在下文的 `demo_project.py` 生成测试板后，运行 `& $py scripts/select_antenna.py $src runs/selection --rank legacy --draw`。程序在同一块板上比较三种结构，用常规网格、加密网格和扩大空气域三次仿真中最差的频带内 S11 排名。蛇形倒 F 为 −16.56 dB，蛇形单极子为 −7.96 dB，倒 F 为 −4.98 dB。仅蛇形倒 F 通过 −10 dB 门限，工程副本通过 DRC，原有 155 条记录全部保留。[查看仿真与回读数据](examples/v1.4/)
+要比较三种结构，先按下文生成测试板，并在 PowerShell 中设置好 `$py` 和 `$src`。运行 `& $py scripts/select_antenna.py $src runs/selection`，先看 `design.html` 和 `ranking.json`。新设计沿用默认的稳定性检查。若只需复核旧版排名，查看[历史数据](examples/v1.4/report.md)及[旧版判据](references/optimization.md)。
+
+旧版以三次仿真中最差的带内 S11 排名。蛇形倒 F 为 −16.56 dB，蛇形单极子为 −7.96 dB，倒 F 为 −4.98 dB。蛇形倒 F 达到了当时的 −10 dB 目标，副本通过 DRC，[155 条原记录全部保留](examples/v1.4/diff.json)。三次结果相差 1.83 dB，超过当前 1 dB 的稳定性要求。
 
 ## 板上已经有走线，天线还能放在哪里？
 
@@ -117,7 +125,7 @@ $src = 'runs/routed-source/project/Antenna.eprj3'
 
 先看 `runs/added/changes.svg` 和 `report.md`。确认后用嘉立创 EDA 打开 `runs/added/project/Antenna.eprj3`。原工程与副本分别存放，工程标识相同，请分别打开。只检查板框和预留区时，可执行 `--inspect` 或 `--plan-only`。替换旧天线还需要提供与原铜形一致的起始配置并指定 `--replace-known`。
 
-### 在 Codex 中使用
+### 在 Codex 中检查已有工程
 
 按[安装说明](references/runtime.md)部署技能后，可以这样描述改板需求。
 
@@ -156,7 +164,7 @@ V1.2 固定了 23 × 45 mm 板框、8 mm 净空、馈点和辐射臂末端。优
 
 元件值由初筛数据选出，在加密网格下保持不变。电路计算忽略器件损耗、引脚和焊盘寄生参数。嘉立创样板保留直连铜形。若能修改铜形，建议先测优化后的直连版本，再用矢量网络分析仪决定是否加装匹配元件。
 
-## 复现 23 mm 示例
+## 复现 23 mm 独立样板
 
 在 Windows x64 上准备 Python 3.13，在仓库根目录打开 PowerShell。首次安装会创建独立运行环境并下载校验 openEMS。已有依赖时可跳过第一行，已有技能目录时省略 `--skill` 及路径。每次运行请指定新目录。
 
@@ -179,9 +187,9 @@ $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
 
 程序保存工程后会重新打开，核对铜面、焊盘、网络和板框，执行设计规则检查（DRC）。保留完整的 `runs/pcb23/project` 目录。用嘉立创 EDA 专业版打开 `Antenna.eprj3`，展开 Board1 后双击 PCB1。
 
-## 在 Codex 中使用
+## 在 Codex 中优化独立样板
 
-安装完成后，可以直接把板框、频段、允许调整的参数和验收目标交给 [天线设计技能](SKILL.md)。例如，下面的请求可以复现首页的优化任务。
+安装完成后，可以直接把板框、频段、允许调整的参数和验收目标交给 [天线设计技能](SKILL.md)。以下请求使用固定板宽的独立样板。
 
 > 用 $lceda-antenna-design 运行 23 mm 星闪示例。板长 45 mm，顶部净空 8 mm，馈点和天线末端固定。目标为 2402 至 2480 MHz 内 S11 不高于 −10 dB。先优化铜形，再复算匹配网络，分别给出结果。复核通过后生成嘉立创样板。
 
@@ -221,7 +229,7 @@ $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
 
 ## 测试
 
-只需 Python 3.13 就能回放示例的搜索过程，复算阻抗匹配并核对保存的样板数据。
+完整测试集需 Python 3.13 和 NumPy。独立电路、铜形与 MCP 检查还需相应的可选依赖，详见[环境说明](references/runtime.md)。查看测试末尾的 `skipped` 数量，确认有哪些项目未运行。
 
 ```powershell
 python -m unittest discover -s tests -v
