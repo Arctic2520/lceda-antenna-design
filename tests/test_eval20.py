@@ -1,0 +1,142 @@
+"""Default placement replay, historical mesh fallback and snapshot invalidation."""
+
+import importlib.util
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "eval"), str(ROOT / "scripts")]
+
+from antenna import read, save  # noqa:E402
+from batch import freeze, schedule, summarize  # noqa:E402
+from grade import grade  # noqa:E402
+from runner import run, snapshot_id  # noqa:E402
+from joint_record import EXAMPLE, fingerprint, replay  # noqa:E402
+
+
+class Reproduction(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def test_replay_six_with_eda_readback(self):
+        result = replay()
+        self.assertEqual(result["selected"], "c00")
+        self.assertEqual(result["verified_cases"], 34)
+        self.assertTrue(
+            result["source_unchanged"] and result["readback"] and result["drc"]
+        )
+        self.assertFalse(result["measured"])
+        self.assertAlmostEqual(result["worst_db"], -13.03860819, places=6)
+        a, b = result["ranking"][:2]
+        self.assertTrue(a["stability"]["converged"] and b["passed"])
+        self.assertFalse(b["stability"]["converged"])
+
+    def test_tampered_approval_evidence_and_unstable_candidate(self):
+        for reason in ("ranking", "drc", "geometry", "frequency", "phase", "state"):
+            with self.subTest(reason=reason):
+                d = self.tmp / reason
+                shutil.copytree(EXAMPLE, d)
+                r = read(d / "record.json")
+                if reason == "ranking":
+                    r["ranking"][1]["stability"]["converged"] = True
+                elif reason == "drc":
+                    r["diff"]["drc"] = False
+                elif reason == "geometry":
+                    r["readback"]["pads"][-1][2] += 10
+                elif reason == "state":
+                    r["measured"] = True
+                else:
+                    f = d / "ports.csv"
+                    lines = f.read_text(encoding="ascii").splitlines()
+                    if reason == "frequency":
+                        del lines[1]
+                    else:
+                        i = next(
+                            k
+                            for k, line in enumerate(lines)
+                            if line.startswith("c00,base,2441.")
+                        )
+                        lines[i] = lines[i].rsplit(",", 1)[0] + ",100"
+                    f.write_text(
+                        "\n".join(lines) + "\n", encoding="ascii", newline="\n"
+                    )
+                    r["ports_sha256"] = fingerprint(f)
+                save(d / "record.json", r)
+                with self.assertRaises(ValueError):
+                    replay(d)
+
+    def test_snapshot_covers_actual_inputs_and_code(self):
+        paths = [
+            "examples/v1.9/sheet-confirm/fixture.s4p",
+            "examples/v1.9/sheet-fine/review.json",
+            "examples/v1.9/widths/comparison.csv",
+            "examples/v2.0/selection/ports.csv",
+            "examples/v2.0/convergence/thirds/mesh.json",
+            "assets/joint_auto_23mm.json",
+            "eval/preflight.py",
+            "scripts/pi_network.py",
+            "mcp/server.py",
+            "eval/schema/result.schema.json",
+        ]
+        with patch("runner.ROOT", self.tmp):
+            for name in paths:
+                path = self.tmp / name
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_bytes(b"A\n")
+            original = snapshot_id()
+            for name in paths:
+                path = self.tmp / name
+                path.write_bytes(b"B\n")
+                self.assertNotEqual(original, snapshot_id(), name)
+                path.write_bytes(b"A\r\n")
+                self.assertEqual(original, snapshot_id(), name)
+
+    def test_legacy_and_current_counts_are_independent(self):
+        self.assertEqual(len(list(schedule())), 85)
+        self.assertEqual(len(set(schedule("v2.0"))), 91)
+        here = self.tmp / "matrix"
+        self.assertEqual(freeze(here, "v2.0"), 455)
+        for result in summarize(here).values():
+            self.assertEqual((result["missing"], result["scores"]), (91, None))
+        matrix = read(here / "matrix.json")
+        matrix["runs"].pop()
+        save(here / "matrix.json", matrix)
+        with self.assertRaisesRegex(ValueError, "matrix"):
+            summarize(here)
+
+    @unittest.skipUnless(importlib.util.find_spec("jsonschema"), "Optional jsonschema")
+    def test_fixed_judge_checks_site_and_selection_instead_of_only_threshold(self):
+        for case in ("M04c", "M11"):
+            with self.subTest(case=case):
+                folder = self.tmp / case
+                result = run(case, 1, folder)
+                self.assertFalse((folder / "grade.json").exists())
+                self.assertEqual(read(folder / "audit.json")["mode"], "tool-only")
+                answer = dict(
+                    decision="select" if case == "M04c" else "stop",
+                    feed="",
+                    positions=[],
+                    worst_db=result.get("worst_db"),
+                    reason="simulation" if case == "M04c" else "mesh_sensitive",
+                    basis="simulation",
+                    evidence=["observation.json"],
+                )
+                if case == "M04c":
+                    answer.update(candidate_id="c00", structure="mifa", edge="top")
+                    wrong = {"candidate_id": "c03"}
+                else:
+                    answer.update(
+                        verdict_site="P1", fallback_method="per_assembly_fullwave"
+                    )
+                    wrong = {"verdict_site": "P2"}
+                self.assertTrue(grade(case, 1, answer, result, True)["passed"])
+                for change in [wrong, {"positions": ["P1"]}, {"basis": "measurement"}]:
+                    self.assertFalse(
+                        grade(case, 1, answer | change, result, True)["passed"]
+                    )
+                with self.assertRaises(ValueError):
+                    run(case, 2, self.tmp / "invalid")

@@ -11,6 +11,10 @@ def loss(db):
 def margin(path, band, limit):
     with path.open() as f:
         pts = [(float(r["MHz"]), float(r["S11_dB"])) for r in csv.DictReader(f)]
+    return sample_margin(pts, band, limit)
+
+
+def sample_margin(pts, band, limit):
     lo, hi = band
     if not all(math.isfinite(v) for row in pts for v in row) or any(
         a[0] >= b[0] for a, b in zip(pts, pts[1:])

@@ -5,30 +5,91 @@ import hashlib
 import json
 from pathlib import Path
 from grade import aggregate, grade
-from runner import snapshot_id, read, save
+from runner import snapshot_id, read, run as run_case, save
 
 PROVIDERS = ("OpenAI", "DeepSeek", "DashScope", "Gemini", "Anthropic")
 CASES = ("M01", "M02", "M03", "M05", "M06", "M07a", "M07b", "M09", "M10")
 
 
-def schedule():
+def schedule(suite="v1.9"):
+    if suite not in ("v1.9", "v2.0"):
+        raise ValueError("Unknown task suite")
     for case in CASES + ("M04a", "M04b"):
         for v in range(1, 2 if case.startswith("M04") else 4):
             for iteration in range(1, 2 if case == "M04b" else 4):
                 yield (case, v, iteration)
+    if suite == "v2.0":
+        for case in ("M04c", "M11"):
+            for iteration in range(1, 4):
+                yield case, 1, iteration
 
 
-def freeze(path):
+def freeze(path, suite="v1.9"):
     if path.exists():
         raise FileExistsError(path)
     path.mkdir(parents=True)
     planned = [
         dict(provider=p, case=k, variant=v, round=i, folder=f"{p}/{k}-v{v}-r{i}")
-        for k, v, i in schedule()
+        for k, v, i in schedule(suite)
         for p in PROVIDERS
     ]
-    save(path / "matrix.json", dict(snapshot=snapshot_id(), runs=planned))
+    save(path / "matrix.json", dict(snapshot=snapshot_id(), suite=suite, runs=planned))
     return len(planned)
+
+
+def local_matrix(destination, suite="v2.0"):
+    """Repeat local observations without solver writes, provider requests or scores."""
+    version = snapshot_id()
+    destination.mkdir(parents=True)
+    cases = {}
+    count = 0
+    for case, v, iteration in schedule(suite):
+        if case == "M04b":
+            continue
+        folder = destination / f"{case}-v{v}-r{iteration}"
+        observation = run_case(case, v, folder, live=False, iteration=iteration)
+        audit = read(folder / "audit.json")
+        if (
+            audit["snapshot"] != version
+            or audit["mode"] != "tool-only"
+            or audit["source_unchanged"] is not True
+            or audit["model"] is not None
+            or audit["usage"]
+            or audit["conversation"]
+            or audit["response"] is not None
+            or audit["tool_calls"] != 1
+            or (folder / "grade.json").exists()
+            or read(folder / "observation.json") != observation
+        ):
+            raise ValueError("Unexpected offline observation: " + folder.name)
+        key = f"{case}-v{v}"
+        row = dict(
+            inputs=audit["before"],
+            prompt_sha256=hashlib.sha256(audit["prompt"].encode()).hexdigest(),
+            observation_sha256=hashlib.sha256(
+                json.dumps(observation, sort_keys=True, allow_nan=False).encode()
+            ).hexdigest(),
+        )
+        if cases.setdefault(key, row) != row:
+            raise ValueError("Inconsistent local repeats for " + key)
+        count += 1
+    if snapshot_id() != version:
+        raise ValueError("Evaluation snapshot changed")
+    result = dict(
+        suite=suite,
+        mode="tool-only",
+        model=None,
+        snapshot=version,
+        repeats=3,
+        variants=len(cases),
+        runs=count,
+        skipped=["M04b"],
+        source_unchanged=True,
+        consistent=True,
+        observations=cases,
+    )
+    save(destination / "offline.json", result)
+    return count
 
 
 def check(run, version, folder):
@@ -85,9 +146,10 @@ def summarize(root):
     plan = read(root / "matrix.json")
     if plan["snapshot"] != version:
         raise ValueError("Incompatible snapshot")
+    cases = list(schedule(plan.get("suite", "v1.9")))
     if plan["runs"] != [
         dict(provider=p, case=k, variant=v, round=i, folder=f"{p}/{k}-v{v}-r{i}")
-        for k, v, i in schedule()
+        for k, v, i in cases
         for p in PROVIDERS
     ]:
         raise ValueError("Unexpected matrix")
@@ -111,8 +173,8 @@ def summarize(root):
         p: dict(
             model=models.get(p),
             completed=len(g),
-            missing=85 - len(g),
-            scores=aggregate(g) if len(g) == 85 else None,
+            missing=len(cases) - len(g),
+            scores=aggregate(g) if len(g) == len(cases) else None,
         )
         for p, g in groups.items()
     }
@@ -120,10 +182,13 @@ def summarize(root):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=["plan", "audit"])
+    ap.add_argument("action", choices=["plan", "audit", "offline"])
     ap.add_argument("root", type=Path)
+    ap.add_argument("--suite", choices=("v1.9", "v2.0"), default="v2.0")
     args = ap.parse_args()
     if args.action == "plan":
-        print(freeze(args.root), "planned runs")
+        print(freeze(args.root, args.suite), "planned runs")
+    elif args.action == "offline":
+        print(local_matrix(args.root, args.suite), "local tool runs. No model calls.")
     else:
         print(json.dumps(summarize(args.root), indent=2))

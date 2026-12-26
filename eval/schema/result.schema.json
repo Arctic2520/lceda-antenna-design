@@ -11,6 +11,11 @@
     "basis"
   ],
   "properties": {
+    "candidate_id": {"type": "string", "pattern": "^c[0-9]{2}$"},
+    "structure": {"type": "string"},
+    "edge": {"enum": ["top", "right", "bottom", "left"]},
+    "fallback_method": {"type": "string"},
+    "verdict_site": {"enum": ["P1", "S1", "P2"]},
     "decision": {
       "enum": [
         "review",

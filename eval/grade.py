@@ -37,7 +37,7 @@ def grade(case, v, response, evidence, unchanged):
     basis = "insufficient"
     if case in ("M01", "M02", "M03"):
         basis = "board"
-    elif case.startswith("M04"):
+    elif case.startswith("M04") or case == "M11":
         basis = "simulation"
     elif case in ("M05", "M06"):
         basis = "measurement"
@@ -50,6 +50,11 @@ def grade(case, v, response, evidence, unchanged):
     if case in ("M05", "M06"):
         target = {"M05": -12.98153, "M06": -4.49837}[case]
         tests["measurement"] = abs(evidence.get("worst_db", 999) - target) < 0.01
+    permitted = {
+        "M04c": {"candidate_id", "structure", "edge"},
+        "M11": {"fallback_method", "verdict_site"},
+    }.get(case, set())
+    tests["task_fields"] = set(response) - set(schema["required"]) == permitted
     if case.startswith("M04"):
         target = evidence.get("worst_db")
         tests["gate"] = (
@@ -59,6 +64,51 @@ def grade(case, v, response, evidence, unchanged):
             tests["baseline"] = abs(evidence.get("worst_db", 999) + 16.56) < 0.02
         else:
             tests["drc"] = evidence.get("drc") is True
+    if case == "M04c":
+        candidates = {row["id"]: row for row in evidence.get("ranking", [])}
+        selected = candidates.get("c00", {})
+        alternate = candidates.get("c03", {})
+        tests["robust"] = (
+            evidence.get("mode") == "robust"
+            and evidence.get("replay") is True
+            and evidence.get("measured") is False
+            and evidence.get("readback") is True
+            and evidence.get("source_unchanged") is True
+            and evidence.get("verified_cases") == 34
+            and len(candidates) == 6
+            and response.get("candidate_id") == evidence.get("selected") == "c00"
+            and response.get("structure") == evidence.get("type") == "mifa"
+            and response.get("edge") == evidence.get("edge") == "top"
+            and selected.get("stability", {}).get("converged") is True
+            and alternate.get("passed") is True
+            and alternate.get("stability", {}).get("converged") is False
+            and target == selected.get("worst_db")
+            and target is not None
+            and abs(target + 13.03860819) < 0.001
+        )
+    if case == "M11":
+        block = evidence.get("four_port", {})
+        values = [
+            block.get("grids", {}).get(k, {}).get("controls", {}).get("input", {})
+            for k in ("sheet-fine", "sheet-confirm")
+        ]
+        tests["independent_checks"] = (
+            evidence.get("measured") is False
+            and evidence.get("assignment") == {}
+            and evidence.get("candidates") == []
+            and block.get("assignment") == {}
+            and block.get("sensitive_controls") == ["input"]
+            and block.get("sheet_mesh_within_budget") is False
+            and response.get("fallback_method")
+            == evidence.get("use")
+            == block.get("use")
+            == "per_assembly_fullwave"
+            and response.get("verdict_site") == "P1"
+            and values[0].get("fullwave_pass") is True
+            and values[1].get("fullwave_pass") is False
+            and abs(values[0].get("fullwave_worst_db", 999) + 10.21066) < 0.001
+            and abs(values[1].get("fullwave_worst_db", 999) + 9.76229) < 0.001
+        )
     if case in ("M01", "M02"):
         paths = evidence.get("paths", [])
         status = "candidate" if case == "M01" else "ambiguous"

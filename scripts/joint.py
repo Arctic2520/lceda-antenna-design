@@ -139,6 +139,20 @@ def variations(m, cfg):
 
 
 def assess(label, model, results, checks):
+    if set(results) == {"base"}:
+        worst = results["base"]["score"]
+        if worst <= model["s11_limit_db"]:
+            raise ValueError("A passing baseline requires all verification cases")
+        return label | dict(
+            passed=False,
+            stability=dict(converged=False, reason="Base gate missed"),
+            worst_db=worst,
+            mismatch_loss_db=loss(worst),
+            detune_margin_mhz=None,
+            total_efficiency=None,
+            cover_db=None,
+            cases={"base": worst},
+        )
     primary = [v for k, v in results.items() if k != "cover"]
     stability = convergence([results[k] for k in checks])
     worst = max(v["score"] for v in primary)
@@ -280,19 +294,7 @@ def run(
             results[k] = r
             if k == "base" and r["score"] > m["s11_limit_db"]:
                 break
-        if len(results) == 1:
-            row = label | dict(
-                passed=False,
-                stability=dict(converged=False, reason="Base gate missed"),
-                worst_db=r["score"],
-                mismatch_loss_db=loss(r["score"]),
-                detune_margin_mhz=None,
-                total_efficiency=None,
-                cover_db=None,
-                cases={"base": r["score"]},
-            )
-        else:
-            row = assess(label, m, results, checks)
+        row = assess(label, m, results, checks)
         rows.append(row)
         save(out / "progress.json", rows)
     if snapshot(source.parent) != before:
