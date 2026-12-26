@@ -2,10 +2,437 @@
   "kind": "simulation",
   "measured": false,
   "config_sha256": "1d2cdb47d52a06cc8f95cba274ff0d0fae817b8ba364b41ff2918acd74f75aea",
+  "config_file_sha256": "4196dfcd08a8cb3c11e65fcbda5dfbb6abc3ae8b694cbd1e1b4e15c45d8e8635",
+  "inspection": {
+    "size_mm": [
+      23.0,
+      45.0
+    ],
+    "frame": "rectangle",
+    "depth_mm": 8,
+    "counts": {
+      "META": 1,
+      "PRIMITIVE": 52,
+      "CANVAS": 1,
+      "LAYER": 60,
+      "LAYER_PHYS": 9,
+      "ACTIVE_LAYER": 1,
+      "RULE_TEMPLATE": 1,
+      "RULE": 16,
+      "SILK_OPTS": 2,
+      "D3_ATTRIBUTE": 1,
+      "PREFERENCE": 1,
+      "PANELIZE": 1,
+      "POLY": 1,
+      "NET": 2,
+      "LINE": 1,
+      "FILL": 1,
+      "PAD": 3
+    },
+    "modules": [],
+    "bridges": [],
+    "pad_centers": [],
+    "rf_paths": [],
+    "feed_candidates": [],
+    "unresolved": 0,
+    "unresolved_items": [],
+    "method": "edge_envelope",
+    "items": [
+      {
+        "kind": "LINE",
+        "id": "3347bcfa935f7dda",
+        "layer": 2,
+        "net": "TEST",
+        "box": [
+          4.0,
+          29.5,
+          19.0,
+          30.5
+        ],
+        "edges": [
+          "right",
+          "left"
+        ],
+        "line": [
+          4.50000116,
+          30.000000959999998,
+          18.5000011,
+          30.000000959999998,
+          1.00000054
+        ]
+      },
+      {
+        "kind": "FILL",
+        "id": "b5ef9aa829d8faf2",
+        "layer": 1,
+        "net": "GND",
+        "box": [
+          1.0,
+          8.0,
+          22.0,
+          44.0
+        ],
+        "edges": [
+          "right",
+          "bottom",
+          "left"
+        ],
+        "line": null
+      },
+      {
+        "kind": "PAD",
+        "id": "05093f5f9093cb25",
+        "layer": 2,
+        "net": "TEST",
+        "box": [
+          4.0,
+          29.5,
+          5.0,
+          30.5
+        ],
+        "edges": [
+          "left"
+        ],
+        "line": null
+      },
+      {
+        "kind": "PAD",
+        "id": "582b17902591ec93",
+        "layer": 2,
+        "net": "TEST",
+        "box": [
+          18.0,
+          29.5,
+          19.0,
+          30.5
+        ],
+        "edges": [
+          "right"
+        ],
+        "line": null
+      },
+      {
+        "kind": "PAD",
+        "id": "cb57624b31045730",
+        "layer": 1,
+        "net": "GND",
+        "box": [
+          10.0,
+          35.0,
+          11.0,
+          36.0
+        ],
+        "edges": [],
+        "line": null
+      }
+    ],
+    "edges": {
+      "top": {
+        "count": 0,
+        "hits": []
+      },
+      "right": {
+        "count": 3,
+        "hits": [
+          {
+            "index": 0,
+            "id": "3347bcfa935f7dda",
+            "kind": "LINE",
+            "layer": 2,
+            "net": "TEST",
+            "box_mm": [
+              4.0,
+              29.5,
+              19.0,
+              30.5
+            ],
+            "reason": "intersects_edge_strip"
+          },
+          {
+            "index": 1,
+            "id": "b5ef9aa829d8faf2",
+            "kind": "FILL",
+            "layer": 1,
+            "net": "GND",
+            "box_mm": [
+              1.0,
+              8.0,
+              22.0,
+              44.0
+            ],
+            "reason": "intersects_edge_strip"
+          },
+          {
+            "index": 3,
+            "id": "582b17902591ec93",
+            "kind": "PAD",
+            "layer": 2,
+            "net": "TEST",
+            "box_mm": [
+              18.0,
+              29.5,
+              19.0,
+              30.5
+            ],
+            "reason": "intersects_edge_strip"
+          }
+        ]
+      },
+      "bottom": {
+        "count": 1,
+        "hits": [
+          {
+            "index": 1,
+            "id": "b5ef9aa829d8faf2",
+            "kind": "FILL",
+            "layer": 1,
+            "net": "GND",
+            "box_mm": [
+              1.0,
+              8.0,
+              22.0,
+              44.0
+            ],
+            "reason": "intersects_edge_strip"
+          }
+        ]
+      },
+      "left": {
+        "count": 3,
+        "hits": [
+          {
+            "index": 0,
+            "id": "3347bcfa935f7dda",
+            "kind": "LINE",
+            "layer": 2,
+            "net": "TEST",
+            "box_mm": [
+              4.0,
+              29.5,
+              19.0,
+              30.5
+            ],
+            "reason": "intersects_edge_strip"
+          },
+          {
+            "index": 1,
+            "id": "b5ef9aa829d8faf2",
+            "kind": "FILL",
+            "layer": 1,
+            "net": "GND",
+            "box_mm": [
+              1.0,
+              8.0,
+              22.0,
+              44.0
+            ],
+            "reason": "intersects_edge_strip"
+          },
+          {
+            "index": 2,
+            "id": "05093f5f9093cb25",
+            "kind": "PAD",
+            "layer": 2,
+            "net": "TEST",
+            "box_mm": [
+              4.0,
+              29.5,
+              5.0,
+              30.5
+            ],
+            "reason": "intersects_edge_strip"
+          }
+        ]
+      }
+    },
+    "pcb_index": 1,
+    "geometry_check": {
+      "available": true,
+      "format_version": "4.1.128",
+      "warnings": [],
+      "size_mm": [
+        23.0,
+        45.0
+      ],
+      "origin_mm": [
+        0.0,
+        0.0
+      ],
+      "edges": {
+        "top": {
+          "strip_mm": 8.0,
+          "nearest_id": "b5ef9aa829d8faf2"
+        },
+        "right": {
+          "strip_mm": 1.0,
+          "nearest_id": "b5ef9aa829d8faf2"
+        },
+        "bottom": {
+          "strip_mm": 1.0,
+          "nearest_id": "b5ef9aa829d8faf2"
+        },
+        "left": {
+          "strip_mm": 1.0,
+          "nearest_id": "b5ef9aa829d8faf2"
+        }
+      },
+      "blockers": [],
+      "complete": true
+    },
+    "project_sha256": "9a8906044802b6beb3649c0cc5c59ec1fa415ace783425b7edcc4dc8da3c6eee",
+    "title": "PCB1"
+  },
+  "inspection_sha256": "2df7887666c960992a284638cce2967e5090f7fa83232ea2c62057dea21e08b4",
+  "rejected_positions": [
+    {
+      "id": "c06",
+      "edge": "right",
+      "offset_mm": -0.25,
+      "type": "mifa",
+      "feed_mm": 6.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c07",
+      "edge": "right",
+      "offset_mm": -0.25,
+      "type": "mifa",
+      "feed_mm": 6.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c08",
+      "edge": "right",
+      "offset_mm": -0.25,
+      "type": "ifa",
+      "feed_mm": 6.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c09",
+      "edge": "right",
+      "offset_mm": -1.25,
+      "type": "mifa",
+      "feed_mm": 5.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c10",
+      "edge": "right",
+      "offset_mm": -1.25,
+      "type": "mifa",
+      "feed_mm": 5.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c11",
+      "edge": "right",
+      "offset_mm": -1.25,
+      "type": "ifa",
+      "feed_mm": 5.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c12",
+      "edge": "bottom",
+      "offset_mm": -0.25,
+      "type": "mifa",
+      "feed_mm": 6.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c13",
+      "edge": "bottom",
+      "offset_mm": -0.25,
+      "type": "mifa",
+      "feed_mm": 6.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c14",
+      "edge": "bottom",
+      "offset_mm": -0.25,
+      "type": "ifa",
+      "feed_mm": 6.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c15",
+      "edge": "bottom",
+      "offset_mm": -1.25,
+      "type": "mifa",
+      "feed_mm": 5.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c16",
+      "edge": "bottom",
+      "offset_mm": -1.25,
+      "type": "mifa",
+      "feed_mm": 5.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c17",
+      "edge": "bottom",
+      "offset_mm": -1.25,
+      "type": "ifa",
+      "feed_mm": 5.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c18",
+      "edge": "left",
+      "offset_mm": -0.25,
+      "type": "mifa",
+      "feed_mm": 6.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c19",
+      "edge": "left",
+      "offset_mm": -0.25,
+      "type": "mifa",
+      "feed_mm": 6.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c20",
+      "edge": "left",
+      "offset_mm": -0.25,
+      "type": "ifa",
+      "feed_mm": 6.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c21",
+      "edge": "left",
+      "offset_mm": -1.25,
+      "type": "mifa",
+      "feed_mm": 5.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c22",
+      "edge": "left",
+      "offset_mm": -1.25,
+      "type": "mifa",
+      "feed_mm": 5.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    },
+    {
+      "id": "c23",
+      "edge": "left",
+      "offset_mm": -1.25,
+      "type": "ifa",
+      "feed_mm": 5.75,
+      "reason": "无法唯一识别顶层矩形 GND 参考地及预留边，请核对板框和地边距。"
+    }
+  ],
   "source_sha256": "766eb6f8d8ecbda8227f4a58089fff50ff439eb4bf1720fd4d83712e721ae0a6",
-  "approval_sha256": "650df55c656970bf9497bc4514e2cd09cdb4e19a799d974b89470672e8c104c9",
+  "approval_sha256": "ebfc40775318134f82078abf062b5b079ed5e73f9479772b25e72c5a2b589876",
   "copper_sha256": "91141f8dc8a1d12bd42ae71fa6a288ec8fd0c0f41887809d7a49ad2c63c8ede1",
-  "evidence_sha256": "2b14d62b55323b650454ee65a77fe8bd16efcbd297f76c5ccfb6551b85c44f05",
+  "evidence_sha256": "08b9fbdff5ee3dc8d2a2d013063b2bbc803ca720e432c70576043c69e19bf481",
   "readback": {
     "pads": [
       [
@@ -240,24 +667,27 @@
       ]
     ],
     "vias": [],
-    "legend": []
+    "legend": [],
+    "ready_polls": 36,
+    "readback_attempts": 1,
+    "empty_board_lists": 0
   },
   "diff": {
     "added": [
-      "6b56ca9057e949d8",
-      "4a16422fc5024b02",
-      "99ab67709a884fbb",
-      "589678d66ed34018",
-      "df62bba9ebe44eef",
-      "3cea3dac9254492a",
-      "3e471b8184384ea3",
-      "a858b01fae794f54",
-      "c9ebe4405f874d0f",
-      "029c5fec2e624c67",
-      "4c377340c1304751",
-      "02808581b6284e6d",
-      "42e6dc7e5d304269",
-      "ad36d3a8a34b4df6"
+      "176920c911ca47a0",
+      "a98faf1704524970",
+      "c9c3dff0cb134372",
+      "d0db4a24eec34a45",
+      "94409a6e2fa744c9",
+      "e502d206316445be",
+      "bd7895d3b9c24f38",
+      "dfbc8293fc174bb4",
+      "eab00f09166c4823",
+      "3682bbfe8d824c18",
+      "c161ea0b3ab249fd",
+      "747618d2a2a84dd3",
+      "80db69e1c8ff49cf",
+      "0e0cd73bfb054642"
     ],
     "removed": [],
     "preserved_records": 155,
@@ -266,7 +696,7 @@
     "source_before": "766eb6f8d8ecbda8227f4a58089fff50ff439eb4bf1720fd4d83712e721ae0a6",
     "source_after": "766eb6f8d8ecbda8227f4a58089fff50ff439eb4bf1720fd4d83712e721ae0a6",
     "pcb_before": "26f0cfb3d02901962d6c2b43a7aa0f69e174abf2c50696632ce75f2b97189a94",
-    "pcb_after": "3673b8b20dc41c60edd77119df026ae5f51a0ae0811a35188c39a82e049ca727",
+    "pcb_after": "596e1e2c866e73eec3d47a4ca69409fd5fbfa33f68a88d02482f77c08f820b7e",
     "drc": true
   },
   "viable": [

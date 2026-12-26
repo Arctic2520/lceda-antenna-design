@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from types import SimpleNamespace
 
 from antenna import read, verified_case
 from demo_project import routed
@@ -14,7 +15,9 @@ from draw import overlap, verify
 from joint import assess, variations, sort_rows
 from matching import db
 from metrics import sample_margin
-from placement_review import digest, evidence_digest
+from placement_review import digest, evidence_digest, preview_record
+from pcb_copy import proposed
+from product import edge_summary, SIDES
 from planar import geometry
 from screening import converged
 
@@ -57,12 +60,17 @@ def export(solved, checked, output):
     plan = read(solved / "plan.json")
     decision = read(checked / "decision.json")
     preview = read(solved / "preview.json")
+    inspection = read(checked / "board.json")
     rows = read(solved / "ranking.json")
     if (
         cfg != plan["config"]
         or not decision["copy_verified"]
         or decision["stage"] != "verified"
         or decision["source_sha256"] != plan["source_hash"]
+        or decision["edges"] != inspection["edges"]
+        or decision["project_sha256"] != inspection["project_sha256"]
+        or read(checked / "plan.json") != plan
+        or decision["changes"] != read(checked / "placement/diff.json")
         or preview != read(checked / "preview.json")
         or preview["plan_sha256"] != digest(plan)
         or preview["ranking_sha256"] != digest(rows)
@@ -80,6 +88,10 @@ def export(solved, checked, output):
         kind="simulation",
         measured=False,
         config_sha256=digest(cfg),
+        config_file_sha256=preview["config_file_sha256"],
+        inspection=inspection,
+        inspection_sha256=digest(inspection),
+        rejected_positions=plan["rejected"],
         source_sha256=plan["source_hash"],
         approval_sha256=preview["approval_sha256"],
         copper_sha256=preview["copper_sha256"],
@@ -129,6 +141,91 @@ def export(solved, checked, output):
     return replay(output)
 
 
+def verify_review(record, cfg, g):
+    """Rebuild the original 8 mm inspection, copper commands and approval digest."""
+    from pi_replay import valid_digest
+
+    board = record["inspection"]
+    geom = board["geometry_check"]
+    if (
+        not valid_digest(board["project_sha256"])
+        or digest(board) != record["inspection_sha256"]
+        or board["size_mm"] != [23, 45]
+        or board["frame"] != "rectangle"
+        or board["depth_mm"] != 8
+        or board["unresolved"]
+        or board["unresolved_items"]
+        or not geom["available"]
+        or not geom["complete"]
+        or geom["blockers"]
+        or geom["origin_mm"] != [0, 0]
+        or geom["size_mm"] != board["size_mm"]
+        or len(board["items"]) != 5
+        or len({v["id"] for v in board["items"]}) != 5
+    ):
+        raise ValueError("Expected an unmodified routed demo inspection")
+    expected = [
+        ("LINE", 2, "TEST", [4, 29.5, 19, 30.5]),
+        ("FILL", 1, "GND", [1, 8, 22, 44]),
+        ("PAD", 2, "TEST", [4, 29.5, 5, 30.5]),
+        ("PAD", 2, "TEST", [18, 29.5, 19, 30.5]),
+        ("PAD", 1, "GND", [10, 35, 11, 36]),
+    ]
+    for item in board["items"]:
+        expected.remove((item["kind"], item["layer"], item["net"], item["box"]))
+        x, y, a, b = item["box"]
+        if item["edges"] != [
+            e for e, gap in zip(SIDES, (y, 23 - a, 45 - b, x)) if gap < 8
+        ]:
+            raise ValueError("A copper envelope changed sides")
+    [ground] = [v["id"] for v in board["items"] if v["kind"] == "FILL"]
+    if board["edges"] != edge_summary(board) or geom["edges"] != {
+        k: dict(strip_mm=width, nearest_id=ground)
+        for k, width in zip(SIDES, (8, 1, 1, 1))
+    }:
+        raise ValueError("Unexpected four-edge inspection or copper clearances")
+    design = dict(
+        source_hash=record["source_sha256"],
+        config=cfg,
+        viable=record["viable"],
+        rejected=record["rejected_positions"],
+    )
+    if len(design["rejected"]) != record["rejected"]:
+        raise ValueError("Missing geometric rejection")
+    plan = dict(
+        edge="top",
+        ground=ground,
+        available_mm=8.0,
+        margin_mm=1.0,
+        remove=[],
+        reuse_pads=[],
+        existing_boxes=1,
+    )
+    fixture = SimpleNamespace(
+        raw={}, dimensions=lambda i: board["size_mm"], x=0.0, y=0.0
+    )
+    changes = proposed(fixture, plan, g)
+    raw = CONFIG.read_bytes().replace(b"\r\n", b"\n")
+    if not any(
+        hashlib.sha256(data).hexdigest() == record["config_file_sha256"]
+        for data in (raw, raw.replace(b"\n", b"\r\n"))
+    ):
+        raise ValueError("Different configuration file")
+    preview = preview_record(
+        design,
+        record["ranking"][0],
+        plan,
+        g,
+        record["evidence_sha256"],
+        record["config_file_sha256"],
+        changes,
+        record["ranking"],
+    )
+    if any(preview[k] != record[k] for k in ("copper_sha256", "approval_sha256")):
+        raise ValueError("Confirmation differs from the rebuilt copper or design")
+    return {edge: board["edges"][edge]["count"] for edge in SIDES}
+
+
 def sample(points, cfg):
     band = cfg["band_mhz"]
     f = cfg["target_mhz"]
@@ -152,7 +249,7 @@ def sample(points, cfg):
     )
 
 
-def replay(folder=EXAMPLE):
+def replay(folder=EXAMPLE, *, traces=None):
     from pi_replay import check_numeric, valid_digest
 
     cfg = read(CONFIG)
@@ -195,6 +292,10 @@ def replay(folder=EXAMPLE):
             pts = samples.pop(key)
             checksums[ident + "/" + name] = digest(p)
             results[name] = sample(pts, p)
+            if traces is not None:
+                traces.setdefault(ident, {})[name] = [
+                    [f, round(value, 6)] for f, value in pts if 2290 <= f <= 2590
+                ]
             if name == "fine":
                 rad, accepted = record["fine_power"][ident]
                 if not 0 < rad <= accepted or not math.isfinite(accepted):
@@ -221,6 +322,7 @@ def replay(folder=EXAMPLE):
         raise ValueError("This record has no verified winner")
     label = next(item for item in record["viable"] if item["id"] == best["id"])
     g = geometry(fixture_model(label, cfg))
+    counts = verify_review(record, cfg, g)
     original = routed()
     extra = overlap(g["fills"])[1:]
     actual = original | dict(
@@ -246,6 +348,8 @@ def replay(folder=EXAMPLE):
         mode="robust",
         replay=True,
         source_unchanged=True,
+        edge_counts=counts,
+        approval_matches=True,
         drc=True,
         readback=True,
         verified_cases=len(checksums),

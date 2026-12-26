@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src 'self' file:;style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none'">
+<title>23 mm 板的天线选型与检查</title>
+<style>
+:root{--ink:#112f41;--soft:#516a78;--teal:#006856;--line:#dae4e6;--paper:#fff;--bg:#f0f5f5}
+*{box-sizing:border-box}body{font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);margin:0;font-variant-numeric:tabular-nums}
+main,nav{width:min(1110px,94%);margin:auto}header{background:#102d3c;color:white}
+nav,.head,.buttons,.bottom{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+nav{padding:14px 0;font-size:14px;letter-spacing:.03em}nav span{color:#b2dacf}
+a{color:var(--teal);font-weight:600;text-underline-offset:4px}
+a:hover{text-decoration-thickness:2px}a:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #da8a26;outline-offset:3px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,37px);line-height:1.3;letter-spacing:-.02em;margin:7px 0}
+h2{font-size:22px;line-height:1.45}h3{font-size:18px}p{color:var(--soft)}
+.head{margin:28px 0 20px}.head a{border:1px solid #aac9c3;background:#fff;border-radius:7px;padding:7px 14px;text-decoration:none}
+small,.note{color:var(--soft);font-size:14px}.kicker{font-size:13px;font-weight:700;color:var(--teal);letter-spacing:.09em}
+.overview{width:100%;display:block;border-radius:15px;background:white;box-shadow:0 0 0 1px var(--line)}
+section,article{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:23px}
+section{margin-top:22px}.layout{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(245px,1fr);align-items:center;gap:30px;margin:12px 0 8px}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}label{display:flex;align-items:center;gap:8px;color:var(--soft);font-size:14px}
+select{font:inherit;color:var(--ink);padding:7px;background:white;border:1px solid #afc6c5;border-radius:6px;max-width:100%}
+#plot{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}#plot text{font-family:inherit;fill:#486371}
+aside{background:#eff8f5;border:1px solid #d8e9e4;border-radius:12px;padding:17px 20px}aside h3{color:var(--teal)}
+dl{margin:10px 0 0}dl div{display:flex;justify-content:space-between;font-size:15px;padding:6px 0;border-top:1px solid #d9e8e5}dd{font-weight:600;margin-left:8px}dt{color:var(--soft)}
+#reason{font-size:15px;margin:10px 0 4px;min-height:3em}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+article{display:flex;flex-direction:column;gap:9px}article p{font-size:15px}article div{margin-top:auto}
+article[hidden]{display:none}article a{display:inline-block;margin-right:16px}footer{padding:4px 0 26px}
+button{cursor:pointer}.links{display:flex;gap:20px;flex-wrap:wrap}.links a{margin-right:0}
+.mobile{display:none}
+@media screen and (max-width:820px){.layout,.cards{grid-template-columns:minmax(0,1fr)}.head{margin-top:16px}.layout{gap:8px}section,article{padding:16px}
+.chooser{display:grid;gap:12px;grid-template-columns:minmax(0,0.85fr) minmax(0,1.2fr);align-items:center}
+.overview{width:calc(100% * 1100 / 388);border-radius:0}.zoom{overflow:hidden;border-radius:13px;width:100%;max-width:388px;margin:auto}
+.mobile{display:block;padding:6px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.mobile button{font:inherit;font-size:14px;color:inherit;text-align:left;display:grid;width:100%;background:white;padding:9px 6px;gap:5px;grid-template-columns:1.25fr 1fr .7fr;border:none;border-radius:6px}
+.mobile button[aria-pressed=true]{background:#e1f4ed;color:#005043;font-weight:600}.mobile span:last-child{text-align:right}
+.mobile button+button{border-top:1px solid var(--bg)}
+h2{font-size:20px}#reason{min-height:0}.controls{gap:8px}nav{gap:2px}.head{gap:8px}.controls label{width:100%}.controls select{flex:1;min-width:0}
+}
+@media screen and (max-width:660px){.chooser{grid-template-columns:minmax(0,1fr)}.mobile button{font-size:clamp(12px,3.7vw,16px)}}
+@media print{body{background:white}section,article{break-inside:avoid}nav{color:black}main{width:100%}}
+</style></head>
+<body>
+<header><nav><b>嘉立创 EDA 天线设计助手</b><span>离线复算　/　23 × 45 mm</span></nav></header>
+<main>
+<div class="head">
+<div><h1>从四条板边选出一副天线</h1>
+<p>8 mm 检查区内，上、右、下、左分别命中 <span id="counts"></span> 个图元。几何检查后，24 个组合剩下 6 个。</p></div>
+<a href="edges.html">查看四边与图层 ↗</a>
+</div>
+<div class="chooser">
+<div class="zoom"><img class="overview" src="selection.svg" alt="左侧为选中的蛇形倒 F，右侧为六个候选的最差 S11。c00 通过，c03 数值不稳定。"></div>
+<div class="mobile" id="options" role="group" aria-label="切换仿真候选"></div></div>
+<section>
+<div class="buttons">
+<h2>逐组查看带内反射</h2>
+<div class="controls">
+<label>候选<select id="candidate"></select></label>
+<label>工况<select id="trial"></select></label>
+</div>
+</div>
+<div class="layout">
+<div>
+<svg id="plot" viewBox="0 0 666 303" role="img" aria-label="仿真反射曲线，阴影为 2402 至 2480 MHz，橙色虚线为负 10 dB"></svg>
+<p class="note" id="readout" aria-live="polite"></p>
+</div>
+<aside aria-live="polite">
+<h3 id="verdict"></h3>
+<dl>
+<div><dt>当前工况最差 S11</dt><dd id="score"></dd></div>
+<div><dt>候选最差 S11</dt><dd id="worst"></dd></div>
+<div><dt>谷点相对漂移</dt><dd id="shift"></dd></div>
+<div><dt>最差值极差</dt><dd id="spread"></dd></div>
+</dl>
+<p id="reason"></p>
+</aside>
+</div>
+<div class="bottom"><p class="note">绿色阴影为目标频段。以基准、加密、空气域和四个材料与线宽角点判定，盖板单列。</p>
+<a href="selection.json">选型明细</a></div>
+</section>
+<div class="cards">
+<article>
+<span class="kicker">射频保护　/　合成故障</span>
+<h2>这两种情况会停止改板</h2>
+<p>WS63 的 R9 引入了额外支路，ESP32-C3 的天线净空内出现接地过孔。两例均没有可编辑位号。</p>
+<div class="links"><a href="branch/review/board1.html">定位 R9</a><a href="keepout/review/board1.html">定位接地过孔</a></div>
+</article>
+<article>
+<span class="kicker">π 型手焊板　/　历史对照</span>
+<h2>同一装配跨过了 −10 dB 门限</h2>
+<p>在 P1 并联 0.8 pF 后，两档网格的全波结果分别为 <span id="comparison"></span>。保留逐装配结果，自动选值停止。</p>
+<div><a href="historical/index.html">核对 P1 与 P2</a></div>
+</article>
+<article id="ws" hidden>
+<span class="kicker">WS63E　/　公开四层参考板</span><h2>分别追踪通信和雷达通路</h2>
+<p>用原理图核对 U1 的 1 脚和 40 脚，沿铜形检查连接与回流。保留两组近芯片滤波器。此板层叠需核实。</p>
+<div><a id="ws-link">查看两条路径</a></div>
+</article>
+<article id="refined" hidden>
+<span class="kicker">π 型手焊板　/　端口加密</span><h2>三档网格交叉复核</h2>
+<p id="conclusion"></p>
+<div><a id="terminal-link">查看装配曲线和判断依据</a></div>
+</article>
+</div>
+<footer class="bottom"><small>射频指标来自仿真，副本回读和 DRC 取自保存的记录。本次未启动求解器或编辑器。</small><a href="review.json">复算记录</a></footer>
+</main>
+<script>
+"use strict";
+const data=@REPLAY@;
+const $=id=>document.getElementById(id);
+const show=(id,msg)=>{$(id).textContent=msg};
+const db=(v,d=3)=>v.toFixed(d).replace("-","−")+" dB";
+const band=([f])=>f>=2402&&f<=2480;
+const rows=[...data.selection.ranking].sort((a,b)=>a.id.localeCompare(b.id));
+const names={base:"基准网格",fine:"加密网格",air:"扩大空气域",cover:"介质盖板（单列）",
+ "er-1_w-1":"εr 4.1，线宽 0.95 mm","er-1_w+1":"εr 4.1，线宽 1.05 mm",
+ "er+1_w-1":"εr 4.5，线宽 0.95 mm","er+1_w+1":"εr 4.5，线宽 1.05 mm"};
+show("counts",Object.values(data.selection.edge_counts).join("、"));
+show("comparison",data.historical.p1_db.map(v=>db(v,2)).join(" 和 "));
+if(data.reference){$("ws").hidden=false;$("ws-link").href="ws63e/index.html"}else $("ws").remove();
+if(data.refined){
+ $("refined").hidden=false;
+ $("terminal-link").href="terminal/index.html";
+ const s=data.refined;
+ show("conclusion", s.status==="per_assembly_fullwave"?
+    "有 "+s.failed_checks.length+" 项复核未通过，保留逐装配全波数据。未分配元件。":
+    "检查 "+s.candidates+" 组理想电容，其中 "+s.eligible+" 组满足数值与容差条件。实物选件仍需同板验证。");
+}else $("refined").remove();
+for(const r of rows){
+ $("candidate").add(new Option(r.id+"  ·  "+r.type.toUpperCase()+"  /  "+r.feed_mm+" mm",r.id));
+ const b=document.createElement("button");b.id="choose-"+r.id;
+ for(const label of [r.id+"  "+r.type.toUpperCase(),db(r.worst_db,2),r.id===data.selection.selected?"选中":r.passed?"不稳定":"未达标"]){
+  const span=document.createElement("span");span.textContent=label;b.append(span);
+ }
+ b.onclick=()=>{$("candidate").value=r.id;choose(true);$("candidate").scrollIntoView({block:"center"})};
+ $("options").append(b);
+}
+const plot=$("plot");
+function graph(points){
+ const small=plot.clientWidth<480,w=small?368:666,h=small?218:303;
+ const left=small?39:62,right=w-23,bottom=h-47,top=19;
+ plot.setAttribute("viewBox","0 0 "+w+" "+h);
+ const x=f=>left+(f-2300)*(right-left)/280;
+ const shown=points.filter(([f])=>f>=2300&&f<=2580);
+ const lower=Math.min(-20,Math.floor(Math.min(...shown.map(p=>p[1]))/10)*10);
+ const y=d=>top+d/lower*(bottom-top), step=lower<-40?10:5;
+ const lab=(x,y,t,a="middle")=>'<text font-size="'+(small?14:16)+'" text-anchor="'+a+'" x="'+x+'" y="'+y+'">'+t+'</text>';
+ let svg='<rect x="'+x(2402)+'" width="'+(x(2480)-x(2402))+'" y="19" height="'+(bottom-top)+'" fill="#e1f4ed"/>';
+ for(let t=0;t>=lower;t-=step) svg+='<path d="M'+left+' '+y(t)+'H'+right+'" stroke="#dbe6e8"/>'+lab(left-9,y(t)+6,t,"end");
+ for(let f=2300;f<=2580;f+=small?70:40) svg+=lab(x(f),bottom+23,f);
+ svg+=lab(left,14,"dB","start")+lab(right,h-4,"MHz","end");
+ svg+='<path d="M'+left+' '+y(-10)+'H'+right+'" stroke="#bc5d25" stroke-dasharray="5 4" stroke-width="1.8"/>';
+ svg+='<polyline fill="none" stroke="#007462" stroke-width="3" stroke-linejoin="round" points="'+shown.map(([f,d])=>x(f)+","+y(d)).join(" ")+'"/>';
+ svg+='<g id="cursor"><path stroke="#173446" stroke-width="1.4" stroke-dasharray="3 4" d="M0 19V'+bottom+'"/><circle r="5.5" fill="#173446" stroke="white" stroke-width="2"/></g>';
+ plot.innerHTML=svg;
+ function showPoint([f,d],title){
+   $("cursor").setAttribute("transform","translate("+x(f)+" 0)");
+   $("cursor").querySelector("circle").setAttribute("cy",y(d));
+   show("readout",title+"  ·  "+Number(f.toFixed(4))+" MHz   /   "+db(d));
+ }
+ const reset=()=>showPoint(shown.filter(band).reduce((a,b)=>a[1]>b[1]?a:b),"带内最差点");
+ reset();
+ plot.onpointermove=e=>{
+   const r=plot.getBoundingClientRect(),px=(e.clientX-r.left)*w/r.width;
+   showPoint(shown.reduce((a,b)=>Math.abs(x(a[0])-px)<Math.abs(x(b[0])-px)?a:b),"仿真采样点");
+ };
+ plot.onpointerleave=reset;
+}
+function choose(refresh){
+ const row=rows.find(r=>r.id===$("candidate").value);
+ for(const r of rows) $("choose-"+r.id).setAttribute("aria-pressed",r===row);
+ if(refresh){
+   $("trial").replaceChildren();
+   for(const k of Object.keys(row.cases)) $("trial").add(new Option(names[k]||k,k));
+   $("trial").value=Object.keys(row.cases).find(k=>k!=="cover"&&row.cases[k]===row.worst_db);
+ }
+ const k=$("trial").value,s=row.stability,win=row.id===data.selection.selected;
+ show("verdict",row.id+"   /   "+(win?"选中":row.passed?"数值复核未通过":"未达到目标"));
+ show("score",db(row.cases[k]));show("worst",db(row.worst_db));
+ show("shift",Number.isFinite(s.shift_percent)?s.shift_percent.toFixed(3)+"%":"初筛停止");
+ show("spread",Number.isFinite(s.spread_db)?db(s.spread_db):"初筛停止");
+ show("reason",win?"全带达到 −10 dB，谷点漂移小于 0.5%，极差小于 1 dB。":
+ row.passed?"带内达标，但极差超过 1 dB，不能据此落图。":
+ Object.keys(row.cases).length===1?"基准值已超过门限，未继续计算其他工况。":"至少一个工况超过了 −10 dB 门限。");
+ graph(data.traces[row.id][k]);
+}
+$("candidate").value=data.selection.selected;$("candidate").onchange=()=>choose(true);
+$("trial").onchange=()=>choose(false);choose(true);
+window.addEventListener("resize",()=>choose(false));
+</script></body></html>

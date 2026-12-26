@@ -21,6 +21,13 @@ def file_sum(path):
 
 def make_preview(board, design, win, plan, g, evidence, config_bytes=None, *, ranking):
     changes = proposed(board, plan, g)
+    return preview_record(
+        design, win, plan, g, digest(evidence), config_bytes, changes, ranking
+    )
+
+
+def preview_record(design, win, plan, g, evidence_hash, config_bytes, changes, ranking):
+    """Bind the board, every trial and the exact new copper to one approval."""
     body = dict(
         schema=1,
         source_sha256=design["source_hash"],
@@ -33,7 +40,7 @@ def make_preview(board, design, win, plan, g, evidence, config_bytes=None, *, ra
         geometry_sha256=digest(g),
         copper_sha256=digest(changes),
         additions=changes,
-        evidence_sha256=digest(evidence),
+        evidence_sha256=evidence_hash,
         limit_db=design["config"]["common"]["s11_limit_db"],
         band_mhz=design["config"]["common"]["band_mhz"],
     )

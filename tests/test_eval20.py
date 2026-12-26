@@ -17,9 +17,57 @@ from grade import grade  # noqa:E402
 from runner import run, snapshot_id  # noqa:E402
 from joint_record import EXAMPLE, fingerprint, replay  # noqa:E402
 from selection_plot import figure  # noqa:E402
+from placement_review import digest  # noqa:E402
+from review_examples import build  # noqa:E402
 
 
 class Reproduction(unittest.TestCase):
+    def test_offline_walkthrough_has_no_side_effects_on_input(self):
+        out = self.tmp / "离线复算"
+        with patch("subprocess.run", side_effect=AssertionError("External command")):
+            summary = build(out)
+            self.assertEqual(summary, read(out / "review.json"))
+            self.assertEqual(summary["historical"]["candidates"], 0)
+            self.assertEqual(summary["historical"]["use"], "per_assembly_fullwave")
+            self.assertFalse(summary["field_solver_run"] or summary["live_eda"])
+            self.assertEqual(
+                [q["blocked_ids"] for q in summary["guards"]], [["R9"], ["gnd-via"]]
+            )
+            page = (out / "index.html").read_text(encoding="utf8")
+            self.assertNotIn("@REPLAY@", page)
+            self.assertNotIn(str(EXAMPLE), page)
+            for path in (
+                "edges.html",
+                "historical/index.html",
+                "selection.svg",
+                "branch/review/board1.html",
+                "keepout/review/board1.html",
+            ):
+                self.assertTrue((out / path).is_file())
+                self.assertIn(path, page)
+            with self.assertRaises(FileExistsError):
+                build(out)
+            with self.assertRaises(ValueError):
+                build(EXAMPLE / "nested")
+            self.assertEqual(summary, read(out / "review.json"))
+
+    def test_copper_evidence_and_edge_counts_are_bound_to_the_review(self):
+        for key in ("approval", "evidence", "source", "copper", "position", "edge"):
+            with self.subTest(key):
+                folder = self.tmp / key
+                shutil.copytree(EXAMPLE, folder)
+                data = read(folder / "record.json")
+                if key == "position":
+                    data["rejected_positions"][0]["edge"] = "left"
+                elif key == "edge":
+                    data["inspection"]["edges"]["right"]["count"] = 0
+                    data["inspection_sha256"] = digest(data["inspection"])
+                else:
+                    data[key + "_sha256"] = "1" * 64
+                save(folder / "record.json", data)
+                with self.assertRaises(ValueError):
+                    replay(folder)
+
     def test_overview_tracks_the_replayed_data(self):
         from xml.etree import ElementTree
 
@@ -41,6 +89,8 @@ class Reproduction(unittest.TestCase):
         )
         self.assertFalse(result["measured"])
         self.assertAlmostEqual(result["worst_db"], -13.03860819, places=6)
+        self.assertTrue(result["approval_matches"])
+        self.assertEqual(list(result["edge_counts"].values()), [0, 3, 1, 3])
         a, b = result["ranking"][:2]
         self.assertTrue(a["stability"]["converged"] and b["passed"])
         self.assertFalse(b["stability"]["converged"])
