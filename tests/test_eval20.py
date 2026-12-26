@@ -16,9 +16,19 @@ from batch import freeze, schedule, summarize  # noqa:E402
 from grade import grade  # noqa:E402
 from runner import run, snapshot_id  # noqa:E402
 from joint_record import EXAMPLE, fingerprint, replay  # noqa:E402
+from selection_plot import figure  # noqa:E402
 
 
 class Reproduction(unittest.TestCase):
+    def test_overview_tracks_the_replayed_data(self):
+        from xml.etree import ElementTree
+
+        svg = figure()
+        self.assertEqual(svg, (EXAMPLE / "overview.svg").read_text(encoding="utf8"))
+        doc = ElementTree.fromstring(svg)
+        self.assertEqual(len(doc.findall(".//{*}circle")), 6)
+        self.assertIn("−13.039", svg)
+
     def setUp(self):
         self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
 
