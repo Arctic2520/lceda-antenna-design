@@ -74,7 +74,7 @@ def separate(root, out):
         raise ValueError("Input and output must be separate directories")
 
 
-def inventory(root, partial=False):
+def inventory(root, partial=False, *, groups=None):
     """Validate manifests before reserving time for any more field solves."""
     if not root.is_dir() or any(
         p.is_symlink() or getattr(p, "is_junction", lambda: False)()
@@ -83,7 +83,9 @@ def inventory(root, partial=False):
         raise ValueError("Use a local field archive without filesystem links")
     result = {}
     versions = set()
-    for name, group in plan()["groups"].items():
+    if groups is None:
+        groups = plan()["groups"]
+    for name, group in groups.items():
         index = root / name / "batch.json"
         batch = read(index) if index.is_file() else None
         if batch is None and not partial:

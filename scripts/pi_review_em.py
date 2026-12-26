@@ -13,6 +13,7 @@ from pi_board import layout
 from pi_extract import (
     ASSEMBLIES,
     HOLDOUT,
+    LOCAL_DIVISIONS,
     JOBS,
     PORTS,
     STATES,
@@ -199,10 +200,10 @@ def verify_job(
     ):
         raise ValueError("Missing solver convergence")
     ports = check_model(out, job, width, p1_only)
-    if control in ("thirds", "quarters"):
-        from pi_refine import grid_check
+    if control in LOCAL_DIVISIONS:
+        from pi_refine import terminal_grid
 
-        grid_check(read(out / "mesh.json"), control + "36")
+        terminal_grid(read(out / "mesh.json"), control)
     dimensions = list(map(len, read(out / "mesh.json")))
     if read(out / "probe.json") != dict(
         job=job, grid=dimensions, active_ports=list(ports), reference_ohm=Z0

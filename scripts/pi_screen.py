@@ -7,7 +7,7 @@ from pathlib import Path
 from antenna import read, save
 from outcome import outcome, notice
 from pi_extract import STATES
-from pi_network import LIMIT_DB, checked_load, db, ideal, terminate
+from pi_network import LIMIT_DB, MAX_ERROR_DB, checked_load, db, ideal, terminate
 from pi_replay import s4p
 from pi_stability import replay_study, sheet_groups
 
@@ -22,7 +22,7 @@ def state(site, tenths):
     return parts
 
 
-def score(networks, site):
+def score(networks, site, *, check_spread=False):
     # Use integer tenths throughout selection so a common corner is only solved once.
     raw = {}
     for i in range(2, 32):
@@ -48,6 +48,15 @@ def score(networks, site):
                 ),
             )
         )
+        if check_spread:
+            rows = [raw[k] for k in (i - 1, i, i + 1)]
+            spread = max(max(row) - min(row) for row in rows)
+            cases[-1].update(
+                max_grid_spread_db=spread,
+                within_grid_budget=spread <= MAX_ERROR_DB,
+                eligible=worst <= LIMIT_DB and spread <= MAX_ERROR_DB,
+                values_db=rows,
+            )
     return cases
 
 

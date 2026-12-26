@@ -102,6 +102,38 @@ def grid_check(grid, name):
     )
 
 
+def terminal_grid(grid, control):
+    """Count the actual cells across the fixed 0.8 mm terminal gaps and J1."""
+    n = LOCAL_DIVISIONS[control]
+    if len(grid) != 3:
+        raise ValueError("Expected three coordinate axes")
+    spans = [
+        (0, 8, 8.45, n),
+        (0, 8.45, 8.8, n),
+        (1, 11.5, 12.3, n),
+        (2, -1.8, -1, n),
+        *((2, z, z + 0.25, n) for z in (-1, -0.75, -0.5, -0.25)),
+    ]
+    for index, a, b, count in spans:
+        lines = np.asarray(grid[index], float)
+        if intervals(lines, a, b) != count or not np.allclose(
+            lines[(lines >= a - 1e-7) & (lines <= b + 1e-7)],
+            np.linspace(a, b, count + 1),
+            atol=1e-7,
+            rtol=0,
+        ):
+            raise ValueError("Incorrect terminal mesh for " + control)
+    return dict(
+        mesh=36,
+        grid=list(map(len, grid)),
+        s1_cells=n,
+        p1_cells=2 * n,
+        p2_cells=2 * n,
+        board_cells=4 * n,
+        launch_cells=n,
+    )
+
+
 def check_vertical_grids(grids):
     """Hold the entire opposite half-space fixed, including smoothing and PML."""
     a, b, c, d = [grids[key] for key in ("base", "board24", "launch24", "vertical24")]

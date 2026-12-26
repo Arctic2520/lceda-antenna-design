@@ -27,8 +27,8 @@ HOLDOUT = {"P1": 0.4, "S1": 1.2, "P2": 0.5}
 ASSEMBLIES = {**STATES, "holdout": HOLDOUT}
 Z0 = 50
 VERTICAL = ("vertical", "board", "launch")
-SERIES_CONTROLS = (*VERTICAL, "quarters")
-LOCAL_DIVISIONS = {"thirds": 3, "quarters": 4}
+SERIES_CONTROLS = VERTICAL
+LOCAL_DIVISIONS = {"thirds": 3, "quarters": 4, "fifths": 5}
 
 
 def gaps(width):
@@ -99,7 +99,7 @@ def terminals(width, p1_only=False):
 
 def valid_resolution(mesh, width, sampling, fine, control):
     return control is None or (
-        control == "thirds"
+        control in LOCAL_DIVISIONS
         and mesh == 36
         and fine is True
         and width == 0.8
@@ -113,7 +113,7 @@ def simulate(out, job, mesh, width, sampling, fine=False, p1_only=False, control
 
     series_only = control in SERIES_CONTROLS and (job, mesh, width, sampling, fine) == (
         "series",
-        36 if control == "quarters" else 24,
+        24,
         0.8,
         "face",
         True,
@@ -337,7 +337,7 @@ def run(
 ):
     if not valid_resolution(mesh, width, sampling, fine, control):
         raise ValueError(
-            "Thirds require mesh 36, 0.8 mm face ports and local refinement"
+            "Thirds, quarters and fifths require mesh 36, 0.8 mm face ports and local refinement"
         )
     if not 16 <= mesh <= 48 or width not in (0.0, 0.6, 0.7, 0.8) or jobs not in (1, 2):
         raise ValueError("Unsupported mesh, gap width or concurrency")
@@ -405,8 +405,8 @@ if __name__ == "__main__":
     parser.add_argument("--p1-only", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument(
         "--mesh-control",
-        choices=(*SERIES_CONTROLS, "thirds"),
-        help="Use thirds with --mesh 36 --local-refine for the confirmation runs. Other controls are reserved for pi_refine.",
+        choices=(*SERIES_CONTROLS, *LOCAL_DIVISIONS),
+        help="Use thirds, quarters or fifths with --mesh 36 --local-refine. Vertical controls apply to the S1 experiment only.",
     )
     parser.add_argument("--worker", choices=(*JOBS, "holdout"), help=argparse.SUPPRESS)
     parser.add_argument(
