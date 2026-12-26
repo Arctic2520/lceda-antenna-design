@@ -188,13 +188,17 @@ def prepare(
             n = len(c["structures"]) * len(c["edges"]) * len(c["offsets_mm"])
             if not 1 <= n <= 96:
                 raise ValueError("Invalid search grid")
-            solves = n * (
-                3
-                + int(bool(c["common"].get("verify_pml")))
-                + 4 * int(c.get("tolerance_corners") is not None)
-                + int("cover" in c)
+            from joint import candidates, variations
+            from pcb_source import Board
+
+            possible, _ = candidates(Board(p), c)
+            solves = sum(
+                len(group)
+                for _, _, model, _ in possible
+                for group in variations(model, c)
             )
-            args = [p, cfg, dest] + (["--draw"] if draw else [])
+            # Do not authorize unknown geometry during the solver request.
+            args = [p, cfg, dest]
         else:
             library = (
                 Path(__file__).resolve().parents[1] / "assets/nearlink_candidates.json"
@@ -238,6 +242,7 @@ def prepare(
     return dict(
         solves_upper_bound=solves,
         operation=op,
+        **({"review_copper": bool(draw)} if op == "joint" else {}),
         script=script,
         arguments=list(map(str, args)),
         destination=str(dest),
@@ -249,6 +254,78 @@ def prepare(
 def approved(root, job, **request):
     if prepare(root, **request) != job:
         raise ValueError("Plan changed since confirmation")
+    return _run(job)
+
+
+def placement_job(root, job):
+    from pcb_copy import snapshot, fingerprint
+    from placement_review import approval_details, digest, file_sum
+
+    root = Path(root).resolve(strict=True)
+    if job["operation"] != "joint" or not job.get("review_copper"):
+        raise ValueError("No placement requested")
+    source, cfg, review = map(Path, job["arguments"])
+    target = root / "placed"
+    if (
+        review != root / "results"
+        or review.resolve(strict=True) != review
+        or not source.resolve(strict=True).is_relative_to(root)
+        or not cfg.resolve(strict=True).is_relative_to(root)
+        or target.exists()
+        or target.is_symlink()
+        or target.is_junction()
+    ):
+        raise ValueError("Keep the review and the new copy in the current workspace")
+    manifest = snapshot(review)
+    for key, sha in job["inputs"].items():
+        if file_sum(checked(root, key)) != sha:
+            raise ValueError("Source or configuration changed since solver approval")
+    preview = read(review / "preview.json")
+    decision = read(review / "decision.json")
+    token = preview["approval_sha256"]
+    summary = approval_details(preview)
+    if (
+        decision["stage"] != "pending"
+        or decision["confirmation"] != summary
+        or read(review / "status.json")["exit_code"] != 0
+        or digest({k: v for k, v in preview.items() if k != "approval_sha256"}) != token
+        or fingerprint(snapshot(source.parent)) != preview["source_sha256"]
+        or file_sum(cfg) != preview["config_file_sha256"]
+    ):
+        raise ValueError("Recheck the approval preview")
+    return dict(
+        operation="place_reviewed",
+        script="joint",
+        solves_upper_bound=0,
+        destination=str(target),
+        review=str(review / "index.html"),
+        summary=summary,
+        review_sha256=fingerprint(manifest),
+        arguments=list(
+            map(
+                str,
+                [
+                    source,
+                    cfg,
+                    target,
+                    "--replay",
+                    review,
+                    "--draw",
+                    "--confirm-preview",
+                    token,
+                ],
+            )
+        ),
+    )
+
+
+def place_reviewed(root, job, proposal):
+    if placement_job(root, job) != proposal:
+        raise ValueError("Preview changed since confirmation")
+    return _run(proposal)
+
+
+def _run(job):
     dest = Path(job["destination"])
     script = job["script"]
     proc = subprocess.run(
@@ -267,7 +344,7 @@ def approved(root, job, **request):
         if (dest / "status.json").is_file()
         else dict(status="tool_error", exit_code=proc.returncode)
     )
-    for key in ("tuning", "ranking", "selection", "segments"):
+    for key in ("tuning", "ranking", "selection", "segments", "decision"):
         if (dest / (key + ".json")).is_file():
             answer[key] = read(dest / (key + ".json"))
     return answer

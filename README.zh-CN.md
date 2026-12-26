@@ -48,9 +48,11 @@ python scripts/pi_screen.py examples/v1.9 runs/screen
 
 ```sh
 python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_23mm.json runs/plan --plan-only
-python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/short --draw
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/short
 python scripts/pi_board.py runs/pi
 ```
+
+打开 `runs/short/index.html` 核实铜形。需要在四边按相同设置比较结构或确认后绘制副本时，按[联合选型](references/optimization.md)执行。
 
 第一条只列出能放下的组合和排除理由。第二条单独求解短尾方案，达到门限且数值稳定后在副本落图。第三条生成独立的 [0603 手焊板](references/pi.md)，保留原版辐射臂。详见[选型方法](references/optimization.md)、[两种端口的对照数据](examples/v1.7/README.md)及[测量与分段文件处理](references/measurement.md)。
 

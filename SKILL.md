@@ -26,7 +26,7 @@ description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。
 
 原板集成见[副本操作](references/project.md)。仅在明确要求替换且旧配置吻合时使用 --replace-known。核对原文件摘要、diff.json、readback.json、设计规则检查和 changes.svg。隔离失败副本，说明尚未连接的馈线或未装配的器件。独立 U.FL 样板见[装配与测量](references/measurement.md)。
 
-比较板边、位置或材料敏感性时，用 joint.py 配合 assets/joint_23mm.json，先 --plan-only 再求解。按最差角点判断，单列盖板。区分短尾工程的顶层馈点与测试板底层馈线。制作 π 型手焊板或模拟装配时按[换件说明](references/pi.md)运行 pi_board.py 和 pi_solve.py。
+比较板边、位置或材料敏感性时，用 joint.py 配合 assets/joint_auto_23mm.json，先 --plan-only 再求解。按最差角点判断，单列盖板。打开 index.html 展示拟改铜形，用户确认后用 --replay、--draw 和 --confirm-preview 核对原结果，只交付重开与 DRC 通过的工程副本。区分短尾工程的顶层馈点与测试板底层馈线。制作 π 型手焊板或模拟装配时按[换件说明](references/pi.md)运行 pi_board.py 和 pi_solve.py。
 
 ## 23 mm π 型板
 

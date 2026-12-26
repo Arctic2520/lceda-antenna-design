@@ -80,13 +80,33 @@ optimization.json 的 passed 只表示直连门限。stability 比较全扫频�
 
 ## 板边、偏移与结构联合选型
 
+先生成带走线的演示板。常规配置复现历史搜索，短尾配置单独求解。要在同一网格设置下比较两种尾长和普通倒 F，使用 [四边联合选型配置](../assets/joint_auto_23mm.json)。
+
+
 ```sh
 python scripts/demo_project.py runs/source
 python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_23mm.json runs/plan --plan-only
 python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_23mm.json runs/all
-python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/short --draw
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/short
 python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/review --replay runs/short
 ```
+
+在新目录中运行统一参数的对照。确认前两条命令的输出目录与其他任务分开。
+
+```sh
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_auto_23mm.json runs/auto-plan --plan-only
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_auto_23mm.json runs/auto
+```
+
+打开 `runs/auto/index.html`。在预览中核实候选编号、馈点、最差工况、拟新增的铜形和原始文件摘要。通过且可绘制时，报告会给出完整的确认摘要。确定需要副本后，用报告中的 64 位摘要替换下方 HASH。
+
+```sh
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_auto_23mm.json runs/checked --replay runs/auto --draw --confirm-preview HASH
+```
+
+程序从原始求解记录重算排名，核对源工程、配置、逐项铜形和证据摘要，再打开临时副本。回读和 DRC 通过后，查看 `runs/checked/placement/project`、`diff.json`、`readback.json` 和 `changes.svg`。新旧确认不通用。只读回放不复制完整原始数据，绘制时应指向保留算例的求解目录或续算目录。
+
+使用 MCP 的 joint 且请求绘制时，宿主第一次确认求解预算。求解通过后再单独展示预览位置和铜形摘要。第二次取消只保留仿真记录。宿主不能询问时，在独立终端核对后操作。验收前请核对以下条件。
 
 1. 每次使用新目录。配置中的 edges、offsets_mm 和 structures 笛卡尔积上限为 96。偏移同时移动馈电和短路支路。先看 plan.json 的 viable 与 rejected，确认预留区。样例只在上边有可识别的参考地。
 2. 名义全带最差 S11 超过门限即停止该候选。其他候选复核网格与空气域，再检查可选的四组材料和线宽端点。盖板单列。谷点变化须小于 0.5%，最差值差须小于 1 dB。优先比较通过且稳定的候选，按双向频偏余量中较小者降序排列。仅在全部可选方案都有总效率时以其打破平局。

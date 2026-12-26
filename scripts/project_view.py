@@ -60,7 +60,7 @@ def render(source, out):
     {panel(source, 24, "Original", plan, diff)}
     {panel(target, 278, "Copy", plan, diff)}
     <rect x="551" y="101" width="462" height="391" rx="16" fill="white"/>
-    <text x="581" y="145" font-size="17" fill="#466576">Direct feed / Worst S11 across three checks</text>
+    <text x="581" y="145" font-size="17" fill="#466576">Direct feed / Worst S11 across required cases</text>
     <text x="579" y="208" font-size="52" font-weight="700" fill="#007260">{opt["worst_db"]:.2f} dB</text>
     <text x="581" y="248" font-size="18">Goal {opt["limit_db"]:g} dB · margin {opt["limit_db"] - opt["worst_db"]:.2f} dB</text>
     <path d="M581 274H981" stroke="#dce6e5"/>

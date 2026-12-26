@@ -84,7 +84,8 @@ def pad(num, x, y, d):
     )
 
 
-def patch(board, plan, g, target):
+def proposed(board, plan, g):
+    """Exact primitives used by both the preview and writer, before assigning IDs."""
     i = EDGES.index(plan["edge"])
     w, h = board.dimensions(i)
 
@@ -94,20 +95,10 @@ def patch(board, plan, g, target):
 
     if g["board_mm"] != [w, h] or g["topology"] not in ("ifa", "mifa"):
         raise ValueError("仿真尺寸或结构与工程不符。")
-    added = []
-    lines = [s for key, (_, _, s) in board.raw.items() if key not in plan["remove"]]
-    ticket = max(m.get("ticket", 0) for m, _, _ in board.raw.values())
+    records = []
 
     def new(kind, data):
-        key = uuid.uuid4().hex[:16]
-        added.append(key)
-        meta = dict(type=kind, id=key, ticket=ticket + len(added))
-        lines.append(
-            "||".join(
-                json.dumps(v, ensure_ascii=False, separators=(",", ":"))
-                for v in [meta, data]
-            )
-        )
+        records.append([kind, data])
 
     for layer, net, *box in overlap(g["fills"])[1:]:
         if layer != 1 or net != "GND":
@@ -140,6 +131,25 @@ def patch(board, plan, g, target):
             if num in nums:
                 raise ValueError("测试焊盘编号已占用。")
             new("PAD", pad(num, X, Y, d))
+    return records
+
+
+def patch(board, plan, g, target):
+    added = []
+    lines = [s for key, (_, _, s) in board.raw.items() if key not in plan["remove"]]
+    ticket = max(m.get("ticket", 0) for m, _, _ in board.raw.values())
+
+    for kind, data in proposed(board, plan, g):
+        key = uuid.uuid4().hex[:16]
+        added.append(key)
+        meta = dict(type=kind, id=key, ticket=ticket + len(added))
+        lines.append(
+            "||".join(
+                json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+                for v in [meta, data]
+            )
+        )
+
     target.write_text("|\n".join(lines), encoding="utf8", newline="\n")
     return added
 

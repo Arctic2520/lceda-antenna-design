@@ -12,6 +12,7 @@ from pcb_source import Board, EDGES
 from pcb_copy import snapshot, fingerprint, apply
 from planar import geometry, SCAN, cover
 from project_view import render
+from placement_review import publish, confirm, evidence_digest, make_preview, file_sum
 
 
 def finite(x):
@@ -175,7 +176,30 @@ def sort_rows(rows):
     return sorted(rows, key=key)
 
 
-def run(source, cfg, out, plan_only=False, draw=False, replay=None, resume=None):
+def run(
+    source,
+    cfg,
+    out,
+    plan_only=False,
+    draw=False,
+    replay=None,
+    resume=None,
+    *,
+    approval=None,
+    config_path=None,
+):
+    if approval and (not replay or not draw):
+        raise ValueError("Confirmation requires --replay and --draw")
+    if draw and (not replay or not approval or plan_only):
+        raise ValueError(
+            "Review index.html first. Then use --replay, --draw and --confirm-preview"
+        )
+    config_file_hash = file_sum(config_path) if config_path else None
+    if config_path and read(config_path) != cfg:
+        raise ValueError("Configuration changed before planning")
+    mode = (
+        "plan" if plan_only else "replay" if replay else "resume" if resume else "solve"
+    )
     if replay and resume:
         raise ValueError("Specify one recovery mode")
     if resume and out.resolve().is_relative_to(resume.resolve()):
@@ -199,11 +223,14 @@ def run(source, cfg, out, plan_only=False, draw=False, replay=None, resume=None)
     )
     save(out / "plan.json", design)
     if not plans:
+        publish(out, pcb, design, 0, "no_geometry", mode=mode)
         return 3
     if (replay or resume) and read((replay or resume) / "plan.json") != design:
         raise ValueError("Replay source or settings changed")
     jobs = [(label, p, m, plan, *variations(m, cfg)) for label, p, m, plan in plans]
+    budget = sum(len(checks) + len(extra) for *_, checks, extra in jobs)
     if plan_only:
+        publish(out, pcb, design, budget, "plan", mode=mode)
         return 0
     rows = []
     for label, p, m, plan, checks, extra in jobs:
@@ -274,24 +301,45 @@ def run(source, cfg, out, plan_only=False, draw=False, replay=None, resume=None)
     save(out / "ranking.json", ranked)
     report(out, ranked)
     win = ranked[0]
+
+    def emit(stage, preview=None, changes=None):
+        publish(out, pcb, design, budget, stage, ranked, preview, changes, mode)
+
     if not win["passed"]:
+        emit("goal_missed")
         return 3
     if not win["stability"]["converged"]:
+        emit("unstable")
         return 4
+    if win["type"] not in ("ifa", "mifa"):
+        emit("simulation_only")
+        return 4 if draw else 0
+    label, params, model, _ = next(p for p in plans if p[0]["id"] == win["id"])
+    actual, plan = pcb.prepare(params, edge=label["edge"])
+    if actual != model:
+        raise ValueError("Different placement geometry")
+    g = geometry(model)
+    if config_path and config_file_hash != file_sum(config_path):
+        raise ValueError("Configuration changed during comparison")
+    evidence = evidence_digest(replay or out, ranked)
+    preview = make_preview(
+        pcb, design, win, plan, g, evidence, config_file_hash, ranking=ranked
+    )
+    emit("pending", preview)
     if draw:
-        if win["type"] not in ("ifa", "mifa"):
-            return 4
-        label, params, model, _ = next(p for p in plans if p[0]["id"] == win["id"])
-        actual, plan = pcb.prepare(params, edge=label["edge"])
-        if actual != model:
-            raise ValueError("Different placement geometry")
+        confirm(approval, replay, preview, evidence, config_path)
         dest = out / "placement"
         dest.mkdir()
         save(dest / "plan.json", plan | dict(source_hash=fingerprint(before)))
         save(dest / "derived.json", model)
         save(dest / "verification.json", win | dict(limit_db=model["s11_limit_db"]))
-        apply(pcb, plan, geometry(model), dest, before)
-        render(pcb, dest)
+        try:
+            changes = apply(pcb, plan, g, dest, before)
+            render(pcb, dest)
+        except Exception:
+            emit("unverified", preview)
+            raise
+        emit("verified", preview, changes)
     return 0
 
 
@@ -352,6 +400,9 @@ if __name__ == "__main__":
     group = ap.add_mutually_exclusive_group()
     group.add_argument("--plan-only", action="store_true")
     group.add_argument("--draw", action="store_true")
+    ap.add_argument(
+        "--confirm-preview", help="SHA-256 of the reviewed proposal from a prior run"
+    )
     args = ap.parse_args()
     with outcome(args.output):
         try:
@@ -364,6 +415,8 @@ if __name__ == "__main__":
                     args.draw,
                     args.replay,
                     args.resume,
+                    approval=args.confirm_preview,
+                    config_path=args.config,
                 )
             )
         except (ValueError, KeyError, RuntimeError, OSError, TypeError) as exc:

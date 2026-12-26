@@ -61,7 +61,7 @@ The [π fixture](examples/v1.7/pi/assembly.svg) retains the V1.6 radiator with a
 ```sh
 python scripts/demo_project.py runs/source
 python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_23mm.json runs/plan --plan-only
-python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/short --draw
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/short
 python scripts/pi_board.py runs/pi
 python scripts/pi_solve.py runs/series --s1 C1.5
 ```
@@ -125,7 +125,7 @@ $src = 'runs/source/project/Antenna.eprj3'
 
 Open `runs/compared/design.html` to review the ranking. This comparison leaves the board unchanged. When placement is requested with `--draw`, the current stability check stops the historical case with code 4 because its S11 spread is 1.83 dB. Use `runs/compared/curves.html` to compare the traces and `report.md` to see the ranking. Edit a copy of the [candidate settings](assets/nearlink_candidates.json) and pass it with `--candidates` to include a straight monopole or an inverted L.
 
-For a separate [short-tail example](examples/v1.7/README.md), review `& $py scripts/joint.py $src assets/joint_short.json runs/plan --plan-only` first. To run the simulations and place an eligible antenna on a copy, use `& $py scripts/joint.py $src assets/joint_short.json runs/short --draw`. Review `runs/short/report.md` before opening the copy.
+For the [short-tail example](examples/v1.7/README.md), run `& $py scripts/joint.py $src assets/joint_short.json runs/short`. Inspect `runs/short/index.html` and the proposed copper. If the design passes and you approve the change, replace HASH with the complete approval digest and run `& $py scripts/joint.py $src assets/joint_short.json runs/checked --replay runs/short --draw --confirm-preview HASH`. Check the readback and DRC before opening the copy. The [joint selection guide](references/optimization.md) also covers the matched four-edge search.
 
 With `--draw`, a passing inverted F or meandered inverted F can be placed on a copy of an eligible rectangular two-layer project with a defined ground plane. Inspect `runs/short/placement/changes.svg` and open `runs/short/placement/project` in JLCEDA Pro. Designs that need an isolated feed stop at the ranking for a network review.
 

@@ -709,7 +709,7 @@ def geometry_check(source):
 
 
 def board_data(source, depth=8, feed=None, profile=None):
-    if not 0 < depth < 1000:
+    if type(depth) not in (int, float) or not 0 < depth < 1000:
         raise ValueError("Invalid depth")
     snapshot = project_digest(source)
     docs = load(source)

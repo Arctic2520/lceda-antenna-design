@@ -10,7 +10,7 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from toolkit import execute, prepare, approved  # noqa: E402
+from toolkit import execute, prepare, approved, placement_job, place_reviewed  # noqa: E402
 
 server = FastMCP("antenna")
 root = Path(os.environ["ANTENNA_WORKSPACE"]).resolve(strict=True)
@@ -41,6 +41,7 @@ async def submit(ctx, op, file, **options):
                 "args": job["arguments"],
                 "input_sha256": job["digest"],
                 "output": job["destination"],
+                "separate_copper_review": job.get("review_copper", False),
             },
             ensure_ascii=False,
         )
@@ -63,7 +64,41 @@ async def submit(ctx, op, file, **options):
             or response.data.approve is not True
         ):
             return dict(status="declined")
-        return await asyncio.to_thread(approved, root, job, **request)
+        result = await asyncio.to_thread(approved, root, job, **request)
+        if not (
+            job.get("review_copper")
+            and result.get("exit_code") == 0
+            and result.get("decision", {}).get("stage") == "pending"
+        ):
+            return result
+        proposal = await asyncio.to_thread(placement_job, root, job)
+        result["review"] = proposal["review"]
+        try:
+            second = await ctx.elicit(
+                message="Review the selected copper and approve a new PCB copy only. "
+                + json.dumps(
+                    {k: proposal[k] for k in ("review", "summary", "destination")},
+                    ensure_ascii=False,
+                ),
+                schema=Approval,
+            )
+        except Exception:
+            return dict(
+                result,
+                status="approval_required",
+                message="No copy created. Review index.html and confirm the exact proposal in a separate terminal.",
+            )
+        if (
+            second.action != "accept"
+            or second.data is None
+            or second.data.approve is not True
+        ):
+            return dict(
+                result,
+                status="declined",
+                message="Simulation retained. No PCB copy created.",
+            )
+        return await asyncio.to_thread(place_reviewed, root, job, proposal)
 
 
 @server.tool(annotations=READ)
@@ -122,7 +157,7 @@ async def place(file: str, ctx: Context) -> dict:
 
 @server.tool(annotations=WRITE)
 async def joint(file: str, config: str, ctx: Context, draw: bool = False) -> dict:
-    """Compare reserved edges and offsets for a nested eprj3 and JSON config. Host approval required. Drawing is opt-in and copy-only."""
+    """Evaluate edges, offsets and structures for a nested eprj3 and JSON config. With draw=True, ask separately for solver and then exact copper approval. Only the new copy can change."""
     return await submit(ctx, "joint", file, config=config, draw=draw)
 
 

@@ -6,7 +6,7 @@ import secrets
 import sys
 from pathlib import Path
 from antenna import read
-from toolkit import prepare, approved
+from toolkit import prepare, approved, placement_job, place_reviewed
 
 
 def review(root, request):
@@ -27,7 +27,24 @@ def review(root, request):
         != challenge
     ):
         return {"status": "declined"}
-    return approved(root, plan, **request)
+    result = approved(root, plan, **request)
+    if (
+        plan.get("review_copper")
+        and result.get("exit_code") == 0
+        and result.get("decision", {}).get("stage") == "pending"
+    ):
+        proposal = placement_job(root, plan)
+        print(json.dumps(proposal, indent=2, ensure_ascii=False))
+        challenge = secrets.token_hex(4)
+        if (
+            input(
+                f"Review index.html. Type {challenge} for a new PCB copy or press Enter to stop: "
+            ).strip()
+            != challenge
+        ):
+            return dict(result, status="declined", review=proposal["review"])
+        return place_reviewed(root, plan, proposal)
+    return result
 
 
 if __name__ == "__main__":
