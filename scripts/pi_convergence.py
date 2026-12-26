@@ -343,6 +343,40 @@ def study(root, *, circuit_check=False, sealed=True):
     return result
 
 
+def summary(root):
+    """Read-only tool result. Publish numerical gates without issuing a part choice."""
+    from pi_resolve import screen
+
+    data = study(root)
+    result, _ = screen(root, data, validate=False)
+    return dict(
+        kind="simulation",
+        board=data["policy"]["board"],
+        source="terminal_refinement",
+        port_order=list(PORTS),
+        measured=False,
+        assignment={},
+        limit_db=LIMIT_DB,
+        use=data["use"],
+        failed_checks=data["failed_checks"],
+        assembly_states=STATES,
+        holdout=HOLDOUT,
+        max_error_db=data["max_reconstruction_error_db"],
+        max_change_db=data["max_cross_grid_change_db"],
+        grid_counts={g: data["grids"][g]["grid"] for g in GRIDS},
+        controls={
+            g: {
+                k: {"fullwave_db": v["fullwave_db"], "circuit_db": v["circuit_db"]}
+                for k, v in (r["cases"] | {"holdout": r["holdout"]}).items()
+            }
+            for g, r in data["runs"].items()
+        },
+        screen_status=result["status"],
+        simulated_combinations=result["candidates"],
+        eligible=result["eligible"],
+    )
+
+
 def export_grid(batch, held, folder):
     canonical_copy(folder / "review.json", folder / "review.json")
     for filename in ("mesh.json", "ports.json", "quadrature.json"):

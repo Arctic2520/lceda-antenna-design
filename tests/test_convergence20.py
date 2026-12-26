@@ -26,6 +26,7 @@ from pi_convergence import (  # noqa:E402
     progress,
     inputs,
     solve,
+    summary,
 )
 from pi_extract import valid_resolution, LOCAL_DIVISIONS  # noqa:E402
 from pi_refine import terminal_grid  # noqa:E402
@@ -160,6 +161,37 @@ class IndependentGates(unittest.TestCase):
 
     def setUp(self):
         self.records = {k: copy.deepcopy(self.record) for k in GRIDS}
+
+    def test_read_only_summary_preserves_stop_and_protects_user_sweeps(self):
+        from toolkit import execute
+
+        self.records["thirds"]["cases"]["input"].update(
+            fullwave_db=-10.1, fullwave_pass=True, circuit_db=-10.15, circuit_pass=True
+        )
+        study_result = compare_grids(self.records) | {
+            "grids": {n: {"grid": [10, 12, 14 + i]} for i, n in enumerate(GRIDS)}
+        }
+        with patch("pi_convergence.study", return_value=study_result):
+            result = summary(REFERENCE)
+            self.assertEqual(result["use"], FALLBACK)
+            self.assertEqual(result["assignment"], {})
+            self.assertEqual(result["simulated_combinations"], 0)
+            self.assertIn(
+                "thirds_quarters.fullwave.input.verdict", result["failed_checks"]
+            )
+            self.assertEqual(len(result["controls"]["thirds"]), 5)
+        with patch("pi_convergence.summary", return_value=result) as load:
+            d = Path(self.enterContext(tempfile.TemporaryDirectory()))
+            p = d / "test.s1p"
+            p.write_bytes(b"# BAD")
+            with self.assertRaisesRegex(ValueError, "bundled"):
+                execute(d, "pi_terminal", p.name)
+            load.assert_not_called()
+            p.write_bytes((ROOT / "examples/v1.7/pi/direct.s1p").read_bytes())
+            response = execute(d, "pi_terminal", p.name)
+            self.assertEqual(response["candidates"], [])
+            self.assertEqual(response["four_port"], result)
+            load.assert_called_once_with(ROOT / "examples/v2.0/convergence")
 
     def test_nonadjacent_pair_matters_even_when_neighbors_pass(self):
         for label, delta in zip(GRIDS, (-0.6, 0, 0.6)):

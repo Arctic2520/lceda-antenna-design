@@ -89,7 +89,7 @@ def execute(root, op, file, *, profile=None, depth=8):
         if p.suffix.lower() != ".s1p":
             raise ValueError("Expected S1P")
         return inspect(p)
-    if op in ("pi_sites", "pi_compare"):
+    if op in ("pi_sites", "pi_compare", "pi_terminal"):
         from line_screen import screen
         from tune import window
 
@@ -105,10 +105,15 @@ def execute(root, op, file, *, profile=None, depth=8):
             assignment={},
             candidates=screen(rows, -10),
         )
-        if op == "pi_compare":
-            from pi_stability import reference_summary
+        if op in ("pi_compare", "pi_terminal"):
+            if op == "pi_terminal":
+                from pi_convergence import summary
 
-            four_port = reference_summary(reference.parents[2] / "v1.9")
+                four_port = summary(reference.parents[2] / "v2.0/convergence")
+            else:
+                from pi_stability import reference_summary
+
+                four_port = reference_summary(reference.parents[2] / "v1.9")
             # A transmission-line estimate and an independent loaded solve use
             # different launch models. Never merge their rankings.
             return dict(

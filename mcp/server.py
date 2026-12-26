@@ -5,6 +5,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Literal
 from mcp.server.fastmcp import FastMCP, Context
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
@@ -143,8 +144,18 @@ def sweep_quality(file: str) -> dict:
 
 
 @server.tool(annotations=READ)
-def pi_sites(file: str, include_four_port: bool = False) -> dict:
-    """Screen only the bundled 23 mm J1 simulation. Optional four-port controls replay separate public solver traces. No hardware assignment or new solve."""
+def pi_sites(
+    file: str,
+    include_four_port: bool = False,
+    grid_profile: Literal["historical", "terminal"] = "historical",
+) -> dict:
+    """Inspect the bundled 23 mm J1 simulation. Set include_four_port for historical controls or choose terminal for the three refined grids. No new solve or hardware assignment."""
+    if grid_profile == "terminal":
+        if not include_four_port:
+            raise ValueError(
+                "The terminal grid profile requires include_four_port=true"
+            )
+        return execute(root, "pi_terminal", file)
     return execute(root, "pi_compare" if include_four_port else "pi_sites", file)
 
 
