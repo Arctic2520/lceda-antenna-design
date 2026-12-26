@@ -1,8 +1,23 @@
-# V1.9 目标验收表
+# PCB 天线设计目标验收表
 
 作者 [Arctic2520](https://github.com/Arctic2520) · [返回使用说明](README.md)
 
-下表列出各版本的测试条件、预期结果和复现步骤。首个提交导入了本地原型，后续变更见[提交历史](https://github.com/Arctic2520/lceda-antenna-design/commits/main/)。
+下表列出各版本的测试条件、预期结果和复现步骤。变更见[提交历史](https://github.com/Arctic2520/lceda-antenna-design/commits/main/)。
+
+## V2.0 P0 检查范围
+
+用 `python scripts/review_examples.py runs/review` 生成本地报告。报告读入保存的仿真与回读，现场求解和绘制按[操作步骤](references/optimization.md)另行验证。
+
+| 验收项 | 检查方法 | 结果 |
+|---|---|---|
+| 四边检查 | 对 23 × 45 mm 走线板用 8 mm 深度检查，对照 CLI、MCP、报告与图元编号 | 上、右、下、左命中数为 0、3、1、3，实际无铜带为 8、1、1、1 mm |
+| 自动选型 | [同一设置下比较 24 个组合](examples/v2.0/README.md)，频段 2402–2480 MHz，目标 S11 ≤ −10 dB | 几何排除 18 个，34 次求解。c00 最差 −13.039 dB，谷点漂移 0.437%，极差 0.781 dB。c03 极差 2.366 dB，停止 |
+| 独立对照 | [常规与短尾配置](references/optimization.md)分别求解 | 本轮 18 次和 8 次。常规方案最差 −9.107 dB，返回 3。独立短尾最差 −12.990 dB，通过数值复核 |
+| 确认与回读 | [副本记录](examples/v2.0/selection/record.json)对照原件摘要与重开数据 | 新增 12 个 FILL 和 2 个 PAD，无删除，保留 1 段 TEST 原走线。嘉立创专业版 4.1.128 回读与 DRC 通过 |
+| 授权与恢复 | 用本地 MCP 宿主测试取消、重新授权和缺少一个算例的恢复 | 取消写入后无落图副本。恢复测试复用 33 组，补算 1 组。源文件、配置、求解依据或铜形不符时停止 |
+| 射频保护 | [公开 WS63E 四层板](references/ws63-reference.md)与[故障用例](examples/README.md)分开检查 | 参考板的通信、雷达两路均能核对，未改板。合成 WS63 的 R9 支路和 ESP32-C3 的接地过孔均阻止改动 |
+| 四端口回退 | [历史对照](examples/v1.9/README.md)从 S4P 和独立带载记录复算 P1 并联 0.8 pF | 最差 S11 从 −10.211 变为 −9.762 dB。达标判断改变，返回 `per_assembly_fullwave`，候选为 0 |
+| 固定工具回放 | [V2.0 矩阵](eval/README.md)每个固定输入复跑三轮 | 30 个输入共 90 次，单列需要现场求解的 M04b。真实模型成绩和同板复测均需原始记录 |
 
 ## V1.9 检查范围
 

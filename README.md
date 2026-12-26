@@ -3,21 +3,33 @@
 [![自动测试](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
 [安装 Skill](references/runtime.md) · [中文手册](README.zh-CN.md) · [案例](examples/README.md) · [目标验收表](ACCEPTANCE.md) · [English](README.en.md)
 
-用 Codex 或 Python 检查嘉立创 EDA 专业版工程的板边净空和射频馈点，调用 openEMS 比较候选天线。方案通过复核后，可在 PCB 工程副本上绘制天线。打样后，导入矢量网络分析仪的 S1P 文件，比较换件前后的反射。
+给出一份嘉立创 EDA 专业版工程和目标频段，助手会检查四条板边的净空，沿原理图核对射频路径，用 openEMS 比较放得下的天线。确认铜形后，助手在工程副本上绘制，再重开副本核对网络、走线和设计规则（DRC）。打样后，可导入矢量网络分析仪的 S1P 文件比较换件前后的反射。
 
-![23 mm 走线板的短尾铜形和两组带内最差 S11 仿真值。首轮候选 −9.11 dB，短尾方案 −13.02 dB，门槛 −10 dB。](examples/v1.7/compare.svg)
+![23 × 45 mm 走线板的顶层铜形和六组仿真结果。c00 最差 S11 为 −13.039 dB，c03 的数值复核未通过。](examples/v2.0/selection/overview.svg)
 
-在这块 **23 × 45 mm 星闪测试板**上，程序检查了 4 条板边、2 个馈点偏移和 2 种结构。16 个组合中有 4 个能放下。材料和线宽变化后，首轮候选的带内最差反射系数 S11 从 −16.02 dB 升至 −9.11 dB，未达到 −10 dB 要求。另用短尾方案复核，最差值为 −13.02 dB，副本通过设计规则检查（DRC）。两次仿真的网格设置也有差异。[查看配置和仿真记录](examples/v1.7/README.md)
+在这块 **23 × 45 mm 走线板**上，4 条板边、2 个馈点偏移和 3 种铜形共组成 24 个方案。6 个通过几何检查，2 个覆盖 2402–2480 MHz 全带，其中只有 **c00** 通过网格与空气域复核。它的尾段长 1 mm，带内最差 S11 为 **−13.039 dB**。副本保留原走线，新增 12 个铜形和 2 个测试焊盘，回读和 DRC 通过。[查看结果与判断依据](examples/v2.0/README.md)
 
-## 先看一份射频检查报告
+## 离线查看选型过程
 
-在 GitHub 的 **Code** 菜单选择 **Download ZIP**，解压后进入含 `SKILL.md` 的目录。这个合成案例只用 Python 3.13 标准库，无需安装嘉立创 EDA 或求解器。每次运行请用新目录。
+下载仓库 ZIP 并解压，在含 `SKILL.md` 的目录运行。需要 Python 3.13 和 NumPy。每次使用新输出目录。
+
+```sh
+python scripts/review_examples.py runs/review
+```
+
+打开 `runs/review/index.html`。切换 34 组仿真工况，查看哪一组决定了最差值，再点开四边检查图。报告还会标出两种应停止改板的故障，并重算 π 型板的网格差异。复算使用随包数据，无需联网、编辑器或模型接口。
+
+## 跟着原理图查馈点
+
+只安装了 Python 时，可以先运行合成的 WS63 示例。
 
 ```sh
 python scripts/rf_example.py ws63 runs/ws
 ```
 
-打开 `runs/ws/review/board1.html`。在这份 WS63 示例里，芯片侧的 C1、L1、C2 需要保留，天线侧的 C3、L2、C4 可以参与匹配。实际板上的位号需用原理图核对。[试试净空被占用的情况](examples/README.md)
+打开 `runs/ws/review/board1.html`。在这份 WS63 示例里，芯片侧的 C1、L1、C2 需要保留，天线侧的 C3、L2、C4 可以参与匹配。[试试净空被占用的情况](examples/README.md)
+
+[公开 WS63E 四层板](references/ws63-reference.md)有两条独立路径。U1 的 1 脚连接通信天线，40 脚连接雷达接收天线。两条路径上的近芯片滤波器都保留。对于内置天线的 BMH63 模组，需要先确认外接接口。
 
 ## 检查自己的 PCB
 
@@ -63,4 +75,4 @@ python scripts/pi_dashboard.py examples/v1.9 runs/compare
 
 按 [REUSE.toml](REUSE.toml) 查看各文件的授权范围。用户提供的工程仍归原权利人所有。复用包内设计时请保留对应的许可与署名。外部求解器、器件库和厂商参考资料沿用各自的许可。
 
-[Arctic2520](https://github.com/Arctic2520) · V1.9 · #嘉立创EDA AI生态热身赛
+[Arctic2520](https://github.com/Arctic2520) · V2.0 P0 · #嘉立创EDA AI生态热身赛

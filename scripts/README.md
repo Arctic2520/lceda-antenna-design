@@ -6,6 +6,9 @@
 
 | 想做什么 | 脚本 | 运行前后看什么 |
 |---|---|---|
+| 看离线选型、阻断与回退 | [review_examples.py](review_examples.py) | 用 NumPy 生成[演示报告](../examples/v2.0/README.md)，打开 `index.html` |
+| 从复阻抗复算并核对铜形 | [joint_record.py](joint_record.py) · [selection_plot.py](selection_plot.py) | 先核对 34 组曲线和原来的确认摘要，再按同一数据生成 SVG |
+| 核对三档端口网格 | [pi_convergence.py](pi_convergence.py) | `plan` 查看预算。`replay` 只复算，`solve` 才运行 openEMS。[复核方法](../references/convergence.md) |
 | 安装并检查环境 | [setup_windows.py](setup_windows.py) · [doctor.py](doctor.py) | [离线安装](../references/runtime.md)用 `--skill-only`。求解器和 EDA 分开检查 |
 | 查板边、元件和射频网络 | [product.py](product.py) · [rf_example.py](rf_example.py) | 按[原理图](../references/rf-protection.md)核实引脚，打开 `board1.html` |
 | 核对 WS63E 收发和雷达接收路径 | [ws63_board.py](ws63_board.py) | 用[公开四层板](../references/ws63-reference.md)核对原理图与 PCB，打开 `index.html` |

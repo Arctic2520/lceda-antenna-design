@@ -1,10 +1,16 @@
-# 嘉立创 PCB 天线设计与仿真 · V1.9
+# 嘉立创 PCB 天线设计与仿真 · V2.0 P0
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 
 [首页](README.md) · [按任务找案例](examples/README.md) · [命令索引](scripts/README.md) · [安装与环境](references/runtime.md) · [验收记录](ACCEPTANCE.md) · [开发计划](ROADMAP.md)
 
-## 先运行一个本地案例
+## 离线复算和射频检查
+
+在解压目录内用 Python 3.13 和 NumPy 运行 `python scripts/review_examples.py runs/review`。打开 `runs/review/index.html`，按候选和工况查看曲线。首次进入时指向 c00 的最差工况，即介电常数 4.5、线宽 1.05 mm。切换到 c03 后，S11 仍达到 −10 dB，但数值复核极差为 2.366 dB，需要停止。报告内的重开和 DRC 字段来自当时的工程记录。
+
+安装 Shapely 2 并下载[公开 WS63E 工程](references/ws63-reference.md)后，运行 `python scripts/review_examples.py runs/review-board --ws63-archive ws63e.zip`。新报告会显示 U1.1 的通信路径和 U1.40 的雷达接收路径。核对原理图、网络与回流时保留各自的滤波器。公开板只用于走线检查。缺少外部天线端口证据的 BMH63 模组也只做检查。
+
+### 使用标准库复现合成样例
 
 在仓库根目录运行 `python scripts/rf_example.py ws63 runs/ws-guide`，打开 `runs/ws-guide/review/board1.html`。这是合成的 WS63 检查案例，只需 Python 3.13 标准库。每次使用新输出目录。
 
@@ -44,17 +50,23 @@ python scripts/pi_screen.py examples/v1.9 runs/screen
 
 ## 在带走线的板上选位置
 
-先按[环境说明](references/runtime.md)核对射频求解器和嘉立创 EDA 命令行接口。在配置好的射频环境中执行 `python scripts/demo_project.py runs/source`，生成带底层 TEST 走线的样板。后续命令分别用于几何筛查、通过复核后绘制副本以及创建独立手焊板。
+先按[环境说明](references/runtime.md)核对 openEMS 和嘉立创 EDA 命令行接口。用以下命令生成 23 × 45 mm 走线样板，查看几何计划，再按同一组设置比较三个结构参数组合。
 
 ```sh
-python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_23mm.json runs/plan --plan-only
-python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_short.json runs/short
-python scripts/pi_board.py runs/pi
+python scripts/demo_project.py runs/source
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_auto_23mm.json runs/plan --plan-only
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_auto_23mm.json runs/auto
 ```
 
-打开 `runs/short/index.html` 核实铜形。需要在四边按相同设置比较结构或确认后绘制副本时，按[联合选型](references/optimization.md)执行。
+`runs/auto/index.html` 显示四边检查、每个淘汰原因和拟添加铜形。[随包结果](examples/v2.0/README.md)实际求解 34 次，上限为 48 次。核对源工程、目标频段、工况和铜形后，若决定绘制，把下方 HASH 换成本轮完整确认摘要。
 
-第一条只列出能放下的组合和排除理由。第二条单独求解短尾方案，达到门限且数值稳定后在副本落图。第三条生成独立的 [0603 手焊板](references/pi.md)，保留原版辐射臂。详见[选型方法](references/optimization.md)、[两种端口的对照数据](examples/v1.7/README.md)及[测量与分段文件处理](references/measurement.md)。
+```sh
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_auto_23mm.json runs/checked --replay runs/auto --draw --confirm-preview HASH
+```
+
+只有 `decision.json` 记为 `verified` 且 `copy_verified` 为真，才使用 `runs/checked/placement/project`。核对 `diff.json`、`readback.json` 和 `changes.svg`。任一输入或铜形变化都需重新预览。求解中断后按[联合选型指南](references/optimization.md)使用 `--resume` 在新目录继续。通过 MCP 操作时，求解和落图分别确认。
+
+[常规配置和独立短尾方案](examples/v1.7/README.md)保留各自的仿真设置。制作底层馈线的 [0603 手焊板](references/pi.md)时运行 `python scripts/pi_board.py runs/pi`，按 J1 参考面单独验证。
 
 ## 数值复核与样板
 

@@ -5,7 +5,31 @@
 
 Trace an RF path on a populated board, compare antenna designs with openEMS, draw the winner on a JLCEDA Pro project copy, and tune the matching network from a calibrated sweep. Run the Python tools directly or install the Codex skill.
 
-## First run with Python 3.13
+## Replay the 23 mm board
+
+With Python 3.13 and NumPy, run `python scripts/review_examples.py runs/review` and open `runs/review/index.html`. The local report includes 34 solver cases, two synthetic RF faults and the historical four-port controls. No network, EDA session or model account is needed. The saved DRC result belongs to the routed demo copy.
+
+[Six designs](examples/v2.0/README.md) fit the 23 × 45 mm board. Only the top-edge meandered inverted F with a 1 mm tail at the 6.75 mm feed parameter passed both the −10 dB target and the numerical checks. The pad center is at 7.25 mm. Across 2402–2480 MHz the worst simulated S11 was −13.039 dB. The second passing response varied by 2.366 dB under refinement, above the 1 dB limit.
+
+To repeat the search with openEMS and JLCEDA Pro, inspect the proposed copper before entering the approval digest from this run in place of HASH.
+
+```sh
+python scripts/demo_project.py runs/demo
+python scripts/joint.py runs/demo/project/Antenna.eprj3 assets/joint_auto_23mm.json runs/check --plan-only
+python scripts/joint.py runs/demo/project/Antenna.eprj3 assets/joint_auto_23mm.json runs/auto
+```
+
+Open `runs/auto/index.html`. If you approve the changes, run the following command in a fresh destination.
+
+```sh
+python scripts/joint.py runs/demo/project/Antenna.eprj3 assets/joint_auto_23mm.json runs/approved --replay runs/auto --draw --confirm-preview HASH
+```
+
+Use `runs/approved/placement/project` only after `decision.json` reports `copy_verified: true`. An interrupted solve can resume into a new directory with `--resume runs/auto`. The MCP host asks separately before solving and before writing the PCB copy.
+
+For an independent read-only review, download the [public WS63E board](references/ws63-reference.md), install Shapely 2 and run `python scripts/ws63_board.py ws63e.zip runs/ws63e`. The RFIO and RFI paths use separate filters on U1 pins 1 and 40. Keep both networks intact. Review the stackup discrepancy before any impedance analysis. BMH63 modules require explicit evidence of an external feed.
+
+## First run with the Python standard library
 
 From the repository root, use a fresh output directory. This synthetic WS63 example needs only the Python standard library.
 

@@ -5,7 +5,8 @@
 | 任务 | 需要准备 | 检查方法 |
 |---|---|---|
 | 体验 [WS63 示例](../examples/README.md)、检查工程或导入扫频 | Python 标准库 | `python scripts/doctor.py --profile skill` |
-| 复算[已有四端口记录](four-port.md) | Python 和 NumPy | `python scripts/doctor.py --profile replay` |
+| 查看[联合选型](../examples/v2.0/README.md)和[四端口复算](four-port.md) | Python 和 NumPy | `python scripts/doctor.py --profile replay` |
+| 交叉核对[公开 WS63E 参考板](ws63-reference.md) | Python、NumPy、Shapely 2 | `python scripts/doctor.py --profile ws63` |
 | 新建全波仿真、计算线圈 | openEMS 或 FastHenry | 选择 `rf` 或 `nfc` |
 | 在副本绘制天线 | 嘉立创 EDA 专业版及命令行接口 | 选择 `eda` |
 
@@ -58,7 +59,7 @@ $py = Join-Path $env:LOCALAPPDATA 'CodexAntenna/py/Scripts/python.exe'
 
 - `replay` 检查离线数值复算环境。`four-port` 再检查 openEMS、CSXCAD、scikit-rf 与 Circuit。已有射频环境可安装 `scikit-rf==2.3.0`。
 - `native` 需要 Shapely 2 和嘉立创专业版 CLI。已复核版本为 `shapely==2.2.0`。原生器件试验单独使用 `--system-library`，会到系统库核对器件。
-- MCP 的 `pi_sites(file, include_four_port=True)` 只接受随包的 23 mm 直连仿真文件，用 `four_port` 给出独立的四端口数值对照和网格敏感装配。`line_reference` 保留均匀线估算，顶层候选与位号分配留空。默认调用仍使用均匀传输线初筛。两种输出都保留空位号分配，均不启动求解或改板。
+- MCP 的 `pi_sites(file, include_four_port=True)` 只接受随包的 23 mm J1 直连仿真。`grid_profile="historical"` 复算历史网格，`grid_profile="terminal"` 复算三档端口网格。`line_reference` 保留均匀线估算，`four_port` 单列独立对照，顶层候选和位号分配留空。省略 `include_four_port` 时只做均匀线初筛。以上操作均不运行电磁求解或改板。
 
 详见[四端口复核](four-port.md)和[原生器件检查](rf-protection.md)。
 

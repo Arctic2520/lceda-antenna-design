@@ -11,6 +11,10 @@ description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。
 
 以本文件所在目录为根目录，可用 ANTENNA_SKILL_HOME 指定安装位置。优先用 ANTENNA_PY 指向求解环境，否则用当前 Python。按任务运行 `python scripts/doctor.py --profile skill` 核对离线资源，复算已有四端口数据用 replay，求解、线圈、绘制分别用 rf、nfc、eda。首次使用可查[命令索引](scripts/README.md)和[案例](examples/README.md)。安装和命令返回值见[运行环境](references/runtime.md)。使用绝对输入路径和新的输出目录，核对 status.json、日志和证据文件。
 
+## 离线演示
+
+用 `python scripts/review_examples.py 新目录` 从随包的复阻抗和四端口记录生成报告。展示 c00 与 c03 的最差工况、两例射频阻断和 P1 历史回退。用 `--ws63-archive` 加载公开参考板。说明回读和 DRC 取自记录，本次没有启动求解器或编辑器。
+
 ## 计算与仿真
 
 - 计算射频天线时先读[射频说明](references/rf.md)。平面倒 F、蛇形倒 F、蛇形单极子、直单极子、倒 L 和偶极子另见[几何限制](references/planar.md)。先用 antenna.py 的 --plan-only 检查几何，再求解。贴片方向图和薄片效率需要远场数据。
@@ -33,6 +37,8 @@ description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。
 手焊与打样用[独立焊盘工程](references/pi.md)。先检查已有板能否复用。原生器件试验单独新建工程，核对原理图同步、BOM、DNP、桥接铜、铺铜、Gerber 与故障副本，不把试验板交付打样。
 
 比较直连、串联和旁路位置时，先读[四端口流程](references/four-port.md)。离线用 `pi_dashboard.py` 重算已保存的数值。整组求解先运行 `pi_workflow.py plan`。用 `solve` 生成场数据，`review` 只复核已有原始记录。单批提取用 `pi_extract.py`。中断后可用 `--resume-from` 核对已完成的任务。在常规、加密与复核网格上核对逐案全波、排序、达标判断与留出装配。返回 `per_assembly_fullwave` 时保留逐案全波，不自动选值。厂商模型只按已核实的参考面和文件摘要使用。按[同板复测流程](references/session.md)用 `pi_bench.py` 核对真实装配的 J1 记录。
+
+[端口网格复核](references/convergence.md)用 `pi_convergence.py`。先执行 `plan` 查看 27 个任务。离线验证用 `replay`。全波求解需要单独授权，`status` 只查已完成的清单。区分历史对照和局部加密的三档网格。理想电容筛选输出只用于确定待复核装配，未验证的元件不写入工程。
 
 ## 实测调谐
 

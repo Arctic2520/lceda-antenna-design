@@ -1,6 +1,10 @@
 # 天线设计案例
 
-第一次运行可从下方的射频检查开始。已有工程或仿真数据时，按表格选择记录。命令均在仓库或已安装的 Skill 根目录运行，每次请用新目录。
+命令均在仓库或已安装的 Skill 根目录运行，每次请用新目录。只用 Python 标准库时，先看下方两次射频检查。
+
+## 在同一份报告中查看选型和回退
+
+安装 NumPy 后运行 `python scripts/review_examples.py runs/demo`，打开 `runs/demo/index.html`。查看 [23 mm 走线板](v2.0/README.md)的四边图元、6 个候选和 34 组工况。点开 c03，观察带内最差 S11 达标时，数值变化为什么仍能阻止绘制。两份合成故障分别显示多出的支路和落入净空的接地过孔。底层馈线的 [π 型手焊板](v1.9/README.md)另按 J1 参考面复算。
 
 ## 先运行两次射频检查
 
@@ -17,6 +21,8 @@ python scripts/rf_example.py ws63 runs/blocked --mode keepout
 
 | 要回答的问题 | 打开记录 | 读图或判断依据 |
 |---|---|---|
+| 哪个候选能在走线板上落图？ | [选型图](v2.0/selection/overview.svg) · [复算与回读](v2.0/README.md) | 比较带内最差值、数值稳定性与拟改铜形 |
+| 哪些元件要保留？ | [WS63E 原理图与 PCB](../references/ws63-reference.md) | 对照射频引脚与实际铜形，区分通信和雷达接收 |
 | 16 mm 宽的板能放下这些候选吗？ | [16 mm](v1.1/16mm/screening.md) · [23 mm](v1.1/23mm/screening.md) · [40 mm](v1.1/40mm/screening.md) | 先排除铜形越界的组合，再看[扫频结果](v1.1/23mm/compare.csv) |
 | 如何在固定板宽下搜索铜形？ | [搜索报告](v1.2/report.md) · [阻抗记录](v1.2/impedance.csv) | 核对搜索、独立复核和理想匹配预测 |
 | 已有走线会被改动吗？ | [新增](v1.3/routed/report.md) · [替换](v1.3/replace/report.md) · [冲突](v1.3/blocked.json) | 对照原始记录、铜形差异与停止条件 |
