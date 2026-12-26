@@ -11,26 +11,14 @@ from bench_session import validate
 from antenna import read
 from tune import touchstone
 from screening import plan
-from product import load, analyze, library
+from product import board_data, project_digest
 
 
-def inspect_data(path, profile=None):
-    docs = load(path)
-    catalog = library(docs)
-    return [
-        analyze(
-            rows,
-            d.get("local_library", catalog),
-            8,
-            profile.get("source") if profile else None,
-            profile,
-        )
-        for d, rows in docs
-        if d["docType"] == "PCB"
-    ]
+def inspect_data(path, profile=None, *, depth=8):
+    return board_data(path, depth, profile.get("source") if profile else None, profile)
 
 
-def execute(root, op, file, *, profile=None):
+def execute(root, op, file, *, profile=None, depth=8):
     root = Path(root).resolve(strict=True)
     p = checked(root, file)
     if op in ("inspect", "trace", "rf_review"):
@@ -42,8 +30,6 @@ def execute(root, op, file, *, profile=None):
         ):
             raise ValueError("Linked project")
         if op == "rf_review":
-            from product import project_digest
-
             cfg = read(checked(root, profile))
             if not isinstance(cfg, dict) or not cfg.get("rule"):
                 raise ValueError("Expected a reviewed radio rule")
@@ -52,13 +38,25 @@ def execute(root, op, file, *, profile=None):
             if len(boards) != 1 or project_digest(p) != before:
                 raise ValueError("Expected one stable PCB")
             return dict(project_sha256=before, **boards[0]["interface_check"])
-        boards = inspect_data(p)
-        if not boards:
-            raise ValueError("Empty project")
+        boards = inspect_data(p, depth=depth)
         if op == "trace":
+            if any(d.get("inspection_error") for d in boards):
+                raise ValueError(
+                    "Select one PCB with a supported contour before tracing"
+                )
             return [d["rf_paths"] for d in boards]
         return [
             dict(
+                pcb_index=d["pcb_index"],
+                project_sha256=d["project_sha256"],
+                inspection_error=d.get("inspection_error"),
+                method=d["method"],
+                depth_mm=d["depth_mm"],
+                frame=d["frame"],
+                edges=d["edges"],
+                unresolved=d["unresolved"],
+                unresolved_items=d["unresolved_items"],
+                geometry_check=d["geometry_check"],
                 size_mm=d["size_mm"],
                 **(
                     {

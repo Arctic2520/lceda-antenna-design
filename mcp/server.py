@@ -67,9 +67,9 @@ async def submit(ctx, op, file, **options):
 
 
 @server.tool(annotations=READ)
-def inspect(file: str) -> list:
-    """Inspect a relative project path. Return board sizes and candidate top-edge conflicts. No edits or clearance guarantee."""
-    return execute(root, "inspect", file)
+def inspect(file: str, depth_mm: float = 8) -> list:
+    """Inspect all four edge strips, layers and unresolved items. 'conflicts' is top-only for older clients. Envelope hits never authorize placement. Check geometry_check and use joint for eligibility."""
+    return execute(root, "inspect", file, depth=depth_mm)
 
 
 @server.tool(annotations=READ)

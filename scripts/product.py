@@ -14,6 +14,7 @@ from antenna import save
 from rf_path import RADIO, trace, summary
 
 UNIT = 0.0254
+SIDES = {"top": "上边", "right": "右边", "bottom": "下边", "left": "左边"}
 
 
 def documents(text):
@@ -181,7 +182,30 @@ def bounds(path):
     return min(x), min(y), max(x), max(y)
 
 
+def edge_summary(data):
+    """Keep one hit per displayed envelope. Multi-edge hits are intentional."""
+    result = {}
+    for edge in SIDES:
+        hits = [
+            dict(
+                index=i,
+                id=t["id"],
+                kind=t["kind"],
+                layer=t["layer"],
+                net=t["net"],
+                box_mm=t["box"],
+                reason="intersects_edge_strip",
+            )
+            for i, t in enumerate(data["items"])
+            if edge in t["edges"]
+        ]
+        result[edge] = dict(count=len(hits), hits=hits)
+    return result
+
+
 def analyze(rows, lib, depth, feed=None, profile=None):
+    if type(depth) not in (int, float) or not 0 < depth < 1000:
+        raise ValueError("Invalid edge inspection depth in mm")
     outline = [v["path"] for k, i, v in rows if k == "POLY" and v.get("layerId") == 11]
     if len(outline) != 1:
         raise ValueError("Expected one board contour")
@@ -206,7 +230,10 @@ def analyze(rows, lib, depth, feed=None, profile=None):
     parts = []
     modules = []
     feeds = []
-    unknown = 0
+    unknown = []
+
+    def unresolved(reason):
+        unknown.append(dict(id=str(i), kind=k, layer=layer, reason=reason))
 
     def add(kind, key, box, layer, net="", line=None):
         x, y, u, v = box
@@ -217,7 +244,9 @@ def analyze(rows, lib, depth, feed=None, profile=None):
         edges = [
             e
             for e, dist in zip(("top", "right", "bottom", "left"), (b, w - c, h - d, a))
-            if dist < depth - 1e-6
+            # Use the same 0.1 µm lattice at both ends. A rounded right/bottom
+            # box subtracted from a raw mil extent must not create a phantom hit.
+            if round(dist, 4) < depth - 1e-6
         ]
         items.append(
             dict(
@@ -263,7 +292,7 @@ def analyze(rows, lib, depth, feed=None, profile=None):
             elif r:
                 add(k, i, (x - r, y - r, x + r, y + r), layer, net)
             else:
-                unknown += 1
+                unresolved("missing_pad_geometry")
         elif k in ("POUR", "FILL", "REGION"):
             if k == "FILL" and (v.get("isBridgingCopper") or v.get("networkList")):
                 networks = v.get("networkList")
@@ -285,14 +314,14 @@ def analyze(rows, lib, depth, feed=None, profile=None):
                     )
                 )
                 if not valid:
-                    unknown += 1
+                    unresolved("invalid_copper_bridge")
                 net = " ↔ ".join(networks) if valid else "待核对"
                 k = "BRIDGE"
             for path in v["path"]:
                 try:
                     add(k, i, bounds(path), layer, net)
                 except (ValueError, TypeError, IndexError):
-                    unknown += 1
+                    unresolved("unsupported_contour")
         elif k == "COMPONENT":
             a = attrs[i]
             ref = a.get("Designator") or i
@@ -366,14 +395,14 @@ def analyze(rows, lib, depth, feed=None, profile=None):
                 if r:
                     boxes.append((X - r, Y - r, X + r, Y + r))
                 else:
-                    unknown += 1
+                    unresolved("unknown_footprint_pad")
             if profile and "rule" in profile:
                 parts[-1]["contacts"] = contacts
             if boxes:
                 lefts, t, r, b = zip(*boxes)
                 add(k, ref, (min(lefts), min(t), max(r), max(b)), layer, model)
             else:
-                unknown += 1
+                unresolved("footprint_without_bounds")
                 add("ANCHOR", ref, (x - 4, -y - 4, x + 4, -y + 4), layer, model)
         elif (
             profile
@@ -398,9 +427,9 @@ def analyze(rows, lib, depth, feed=None, profile=None):
             )
             and not (k == "POLY" and layer == 11)
         ):
-            unknown += 1
+            unresolved("unreviewed_primitive")
         elif k in ("UNMAPPED", "ARC", "TEARDROP"):
-            unknown += 1
+            unresolved("unsupported_primitive")
     data = dict(
         size_mm=[round(w, 3), round(h, 3)],
         frame="rectangle" if outline[0][0] == "R" else "endpoint envelope",
@@ -411,9 +440,12 @@ def analyze(rows, lib, depth, feed=None, profile=None):
         pad_centers=pad_centers,
         rf_paths=trace(parts, feed),
         feed_candidates=feeds,
-        unresolved=unknown,
+        unresolved=len(unknown),
+        unresolved_items=unknown,
+        method="edge_envelope",
         items=items,
     )
+    data["edges"] = edge_summary(data)
 
     if profile and "rule" in profile:
         check, path = review(parts, profile, data)
@@ -468,7 +500,32 @@ def analyze(rows, lib, depth, feed=None, profile=None):
     return data
 
 
+def edge_panel(data):
+    check = data.get("geometry_check") or {}
+    exact = check.get("edges") if check.get("complete") else None
+    rows = []
+    for side, label in SIDES.items():
+        strip = exact[side]["strip_mm"] if exact else None
+        near = exact[side].get("nearest_id") if exact else None
+        extent = f"{strip:.3f} mm" if strip is not None else "待核对"
+        rows.append(
+            f"<tr><th>{label}</th><td>{data['edges'][side]['count']}</td><td>{extent}</td><td>{escape(str(near or '—'))}</td></tr>"
+        )
+    return (
+        "<details open><summary>四边初筛与铜层检查</summary>"
+        "<table><thead><tr><th>板边</th><th>检查区图元数</th><th>整边空带</th><th>最近铜形 ID</th></tr></thead>"
+        "<tbody>" + "".join(rows) + "</tbody></table>"
+        "<p>整边空带按支持的原工程铜层模型计算。请另行核对天线净空和参考地。</p></details>"
+    )
+
+
 def render(data):
+    if data.get("inspection_error"):
+        return (
+            '<!doctype html><meta charset="utf-8"><title>板框待核对</title><h1>板框待核对</h1><p>'
+            + escape(data["inspection_error"])
+            + "</p><p>无法检查四边，请先确认板框。未生成落图方案。</p>"
+        )
     w, h = data["size_mm"]
     depth = data["depth_mm"]
     colors = {
@@ -554,11 +611,19 @@ def render(data):
         body.append(
             f'<rect x="{x}" y="{y}" width="{u - x}" height="{v - y}" fill="#59ceb1" fill-opacity=".14" stroke="#59ceb1" stroke-dasharray=".6 .2" stroke-width=".12"><title>Antenna keepout</title></rect>'
         )
+    edges = data.get("edges") or edge_summary(data)
     opts = "".join(
-        f'<option value="{e}">{label}</option>'
-        for e, label in zip(
-            ["top", "right", "bottom", "left"], ["上边", "右边", "下边", "左边"]
-        )
+        f'<option value="{e}">{label} · {edges[e]["count"]} 个图元</option>'
+        for e, label in SIDES.items()
+    )
+    issues = "".join(
+        f"<li>{escape(str(u['kind']))} · {escape(str(u['id']))} · L{escape(str(u['layer']))} · {escape(u['reason'])}</li>"
+        for u in data.get("unresolved_items", [])
+    )
+    detail = (
+        f"<details><summary>查看未解析图元</summary><ul>{issues}</ul></details>"
+        if issues
+        else ""
     )
     if focus:
         opts = '<option value="rf">射频区域</option>' + opts
@@ -588,7 +653,9 @@ def render(data):
     return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>板边与射频路径检查</title>
 <style>body{{background:#f2f6fa;color:#163240;font:16px/1.5 system-ui;margin:3vw}}main{{display:grid;grid-template-columns:3fr 2fr;gap:24px}}svg{{width:100%;max-height:72vh;background:#102b38}}button{{display:block;width:100%;padding:8px;text-align:left;background:white;border:0;border-bottom:1px solid #ccd5dd;overflow-wrap:anywhere}}button:hover,button.active{{background:#ffd7cd}}g{{opacity:.28}}g.hit{{opacity:1}}summary{{cursor:pointer;color:#15577d}}code{{overflow-wrap:anywhere}}g.active>*{{stroke:#ff412e;stroke-width:.45;fill:#ff674c;fill-opacity:.6}}#list{{max-height:60vh;overflow:auto}}select{{padding:8px}}@media(max-width:720px){{main{{display:block}}}}</style>
 <h1>板边与射频路径检查 · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · 板边检查深度 {depth} mm</p>{bridge_note}{panel(check)}<main><div><svg id="board" viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>青色走线 · 黄色过孔和焊盘 · 蓝色器件包围框 · 粉色限制区</p><p>橙色器件为保留位，绿色器件为可调位。红色标出已定位的异常对象。</p></div><div><select id="edge" aria-label="检查区域">{opts}</select> <select id="layers" aria-label="铜层"><option value="all">全部铜层</option><option value="1">顶层</option><option value="2">底层</option></select> <b id="count"></b><p>单击列表可在板图中高亮对应图元。</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}
-<p>采用器件包围框和近似边界初筛，未解析图元共 {data["unresolved"]} 个。结果仅供复核，原工程保持不变。</p>
+<style>table{{border-collapse:collapse}}th,td{{padding:.35em .85em;border-bottom:1px solid #c3d4de;text-align:left;overflow-wrap:anywhere}}</style>
+{edge_panel(data)}
+<p>按图元包围框初筛，同一图元可能进入多条板边的检查区。未解析图元共 {data["unresolved"]} 个。落图前需另查参考地、净空和射频结果。</p>{detail}
 <script>
 const $=id=>document.getElementById(id),w={w},h={h},d={depth}
 const clear=()=>document.querySelectorAll('.active').forEach(x=>x.classList.remove('active'))
@@ -597,7 +664,8 @@ function update(){{
   $('board').setAttribute('viewBox',rf?'{view}':'0 0 {w} {h}')
   $('strip').style.display=rf?'none':''
   if(!rf){{
-    const box={{top:[0,0,w,d],bottom:[0,h-d,w,d],left:[0,0,d,h],right:[w-d,0,d,h]}}[e]
+    const dx=Math.min(w,d),dy=Math.min(h,d)
+    const box={{top:[0,0,w,dy],bottom:[0,h-dy,w,dy],left:[0,0,dx,h],right:[w-dx,0,dx,h]}}[e]
     ;['x','y','width','height'].forEach((k,i)=>$('strip').setAttribute(k,box[i]))
   }}
   clear()
@@ -628,13 +696,21 @@ def project_digest(source):
     return h.hexdigest()
 
 
-def audit(source, out, depth=8, feed=None, profile=None):
+def geometry_check(source):
+    """A conservative copper strip, separate from the visual edge filter."""
+    if source.suffix.lower() != ".eprj3":
+        return dict(available=False, reason="read_only_archive")
+    from pcb_source import Board
+
+    try:
+        return dict(available=True, **Board(source).inspect())
+    except (ValueError, KeyError, OSError, IndexError, TypeError) as exc:
+        return dict(available=False, reason="unsupported_board", detail=str(exc))
+
+
+def board_data(source, depth=8, feed=None, profile=None):
     if not 0 < depth < 1000:
         raise ValueError("Invalid depth")
-    if source.suffix.lower() == ".eprj3" and out.resolve().is_relative_to(
-        source.resolve().parent
-    ):
-        raise ValueError("Use an external output")
     snapshot = project_digest(source)
     docs = load(source)
     if project_digest(source) != snapshot:
@@ -643,13 +719,50 @@ def audit(source, out, depth=8, feed=None, profile=None):
     pcbs = [(d.get("local_library", lib), r) for d, r in docs if d["docType"] == "PCB"]
     if not pcbs:
         raise ValueError("No PCB document")
-    out.mkdir(parents=True)
     if profile and "rule" in profile and len(pcbs) != 1:
         raise ValueError("Select one PCB for the RF profile")
+    geometry = geometry_check(source)
+    boards = []
     for idx, (catalog, r) in enumerate(pcbs, 1):
-        data = analyze(r, catalog, depth, feed, profile)
+        outlines = sum(k == "POLY" and p.get("layerId") == 11 for k, _, p in r)
+        if len(pcbs) > 1 and not profile and not feed and outlines != 1:
+            # Report the failed sibling explicitly instead of losing all valid boards.
+            data = dict(
+                inspection_error="Expected one board contour",
+                size_mm=None,
+                edges=None,
+                unresolved=None,
+                unresolved_items=[],
+                depth_mm=depth,
+                frame=None,
+                method="unavailable",
+                modules=[],
+                items=[],
+                bridges=[],
+                counts={},
+                rf_paths=[],
+                feed_candidates=[],
+            )
+        else:
+            data = analyze(r, catalog, depth, feed, profile)
+        data["pcb_index"] = idx
+        data["geometry_check"] = geometry
+        if project_digest(source) != snapshot:
+            raise ValueError("Project changed during inspection")
         data["project_sha256"] = snapshot
         data["title"] = next((v.get("title") for k, i, v in r if k == "META"), str(idx))
+        boards.append(data)
+    return boards
+
+
+def audit(source, out, depth=8, feed=None, profile=None):
+    if source.suffix.lower() == ".eprj3" and out.resolve().is_relative_to(
+        source.resolve().parent
+    ):
+        raise ValueError("Use an external output")
+    boards = board_data(source, depth, feed, profile)
+    out.mkdir(parents=True)
+    for idx, data in enumerate(boards, 1):
         save(out / f"board{idx}.json", data)
         (out / f"board{idx}.html").write_text(render(data), encoding="utf8")
         print(
