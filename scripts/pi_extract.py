@@ -24,7 +24,22 @@ STATES = {
 JOBS = (*PORTS, *STATES)
 # Freeze this combination independently of any search or component fit.
 HOLDOUT = {"P1": 0.4, "S1": 1.2, "P2": 0.5}
-ASSEMBLIES = {**STATES, "holdout": HOLDOUT}
+
+
+def capacitor(site, tenths):
+    """One ideal capacitor on the calibrated fixture. Shunts retain the S1 link."""
+    if site not in PORTS[1:] or type(tenths) is not int or not 2 <= tenths <= 31:
+        raise ValueError("Use one matching capacitor between 0.2 and 3.1 pF")
+    parts = {} if site == "S1" else {"S1": "link"}
+    parts[site] = tenths / 10
+    return parts
+
+
+# Supplemental drives never enter the four controls or the holdout.
+CONFIRMATION = {
+    f"check-{site}-{n}": capacitor(site, n) for site in PORTS[1:] for n in range(2, 32)
+}
+ASSEMBLIES = {**STATES, "holdout": HOLDOUT, **CONFIRMATION}
 Z0 = 50
 VERTICAL = ("vertical", "board", "launch")
 SERIES_CONTROLS = VERTICAL
@@ -408,7 +423,9 @@ if __name__ == "__main__":
         choices=(*SERIES_CONTROLS, *LOCAL_DIVISIONS),
         help="Use thirds, quarters or fifths with --mesh 36 --local-refine. Vertical controls apply to the S1 experiment only.",
     )
-    parser.add_argument("--worker", choices=(*JOBS, "holdout"), help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--worker", choices=(*PORTS, *ASSEMBLIES), help=argparse.SUPPRESS
+    )
     parser.add_argument(
         "--sampling",
         choices=("center", "face"),

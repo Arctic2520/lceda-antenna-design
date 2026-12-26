@@ -6,20 +6,12 @@ from pathlib import Path
 
 from antenna import read, save
 from outcome import outcome, notice
-from pi_extract import STATES
+from pi_extract import STATES, capacitor as state
 from pi_network import LIMIT_DB, MAX_ERROR_DB, checked_load, db, ideal, terminate
 from pi_replay import s4p
 from pi_stability import replay_study, sheet_groups
 
 SITES = ("P1", "S1", "P2")
-
-
-def state(site, tenths):
-    if site not in SITES or type(tenths) is not int or not 2 <= tenths <= 31:
-        raise ValueError("Use one matching capacitor between 0.2 and 3.1 pF")
-    parts = {} if site == "S1" else {"S1": "link"}
-    parts[site] = tenths / 10
-    return parts
 
 
 def score(networks, site, *, check_spread=False):
