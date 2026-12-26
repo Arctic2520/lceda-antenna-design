@@ -154,9 +154,7 @@ def patch(board, plan, g, target):
     return added
 
 
-def readback(board):
-    if not cli("format", "validate", "--file", board.pcb)["ok"]:
-        raise ValueError("副本格式校验失败。")
+def _read_once(board):
     opened = cli("open", "--path", board.project, "--headless", "true")
     sid = opened["sessionId"]
     try:
@@ -177,6 +175,32 @@ def readback(board):
         cli("session", "close", "--session", sid, "--destroy")
     data.pop("gerber", None)
     return data
+
+
+def readback(board):
+    """Retry only an empty editor list, in a fresh read-only session on identical files."""
+    if not cli("format", "validate", "--file", board.pcb)["ok"]:
+        raise ValueError("副本格式校验失败。")
+    original = snapshot(board.project.parent)
+    for attempt in (1, 2):
+        try:
+            data = _read_once(board)
+        except RuntimeError as exc:
+            error = exc.args[0] if len(exc.args) == 1 else None
+            if (
+                attempt != 1
+                or not isinstance(error, dict)
+                or error.get("code") != "EXECUTION_ERROR"
+                or error.get("message") != "Missing expected PCB []"
+            ):
+                raise
+            time.sleep(0.6)
+            if snapshot(board.project.parent) != original:
+                raise ValueError("副本内容已变化，停止重新打开。") from exc
+        else:
+            data["readback_attempts"] = attempt
+            data["empty_board_lists"] = attempt - 1
+            return data
 
 
 def verify_readback(board, data):

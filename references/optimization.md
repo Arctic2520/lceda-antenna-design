@@ -106,6 +106,18 @@ python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_auto_23mm
 
 程序从原始求解记录重算排名，核对源工程、配置、逐项铜形和证据摘要，再打开临时副本。回读和 DRC 通过后，查看 `runs/checked/placement/project`、`diff.json`、`readback.json` 和 `changes.svg`。新旧确认不通用。只读回放不复制完整原始数据，绘制时应指向保留算例的求解目录或续算目录。
 
+报告中的 `project_sha256` 覆盖工程描述与 PCB 文件，可和板边检查结果对照。`source_sha256` 覆盖工程目录全部文件，用于确认和副本校验。两种摘要的输入范围与计算方式不同。核对时请比较同名字段。
+
+### 求解中断后继续
+
+```sh
+python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_auto_23mm.json runs/continued --resume runs/auto
+```
+
+原工程、选型配置和旧计划必须一致。已完成的算例先校验后复用，缺失的算例补算。报告内的 `new_solves` 和 `reused_cases` 分列本轮求解与复用次数。若校验失败，需要核对输入，不能把损坏的算例当成已完成。使用 MCP 时把旧结果放在独立的 `previous` 目录，以 `resume_plan="previous/plan.json"` 请求续算。授权界面显示按完整方案计算的预算上限。取消写入后保留仿真与预览，`decision.json` 记为 `declined`。
+
+软件重开副本时，若编辑器只返回空 PCB 列表，会先关闭本次会话、确认副本摘要未变，再重开一次。两次都失败时保留 `unverified` 供检查。板号不符、回读差异和 DRC 失败直接停止。只使用 `copy_verified=true` 对应的 `placement/project`。
+
 使用 MCP 的 joint 且请求绘制时，宿主第一次确认求解预算。求解通过后再单独展示预览位置和铜形摘要。第二次取消只保留仿真记录。宿主不能询问时，在独立终端核对后操作。验收前请核对以下条件。
 
 1. 每次使用新目录。配置中的 edges、offsets_mm 和 structures 笛卡尔积上限为 96。偏移同时移动馈电和短路支路。先看 plan.json 的 viable 与 rejected，确认预留区。样例只在上边有可识别的参考地。

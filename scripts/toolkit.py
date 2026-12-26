@@ -157,8 +157,11 @@ def prepare(
     hi=2480,
     draw=False,
     fixture=False,
+    resume_plan=None,
 ):
     root = Path(root).resolve(strict=True)
+    if resume_plan is not None and op != "joint":
+        raise ValueError("Recovery is supported on joint only")
     dest = root / "results"
     if (
         dest.exists()
@@ -196,7 +199,7 @@ def prepare(
             from joint import candidates, variations
             from pcb_source import Board
 
-            possible, _ = candidates(Board(p), c)
+            possible, rejected = candidates(Board(p), c)
             solves = sum(
                 len(group)
                 for _, _, model, _ in possible
@@ -204,6 +207,42 @@ def prepare(
             )
             # Do not authorize unknown geometry during the solver request.
             args = [p, cfg, dest]
+            if resume_plan is not None:
+                from pcb_copy import snapshot, fingerprint
+
+                archive = checked(root, resume_plan)
+                prior = archive.parent
+                if (
+                    archive.name != "plan.json"
+                    or prior == root
+                    or prior.is_relative_to(p.parent)
+                    or p.parent.is_relative_to(prior)
+                    or cfg.is_relative_to(prior)
+                    or read(archive)
+                    != dict(
+                        source_hash=fingerprint(snapshot(p.parent)),
+                        config=c,
+                        viable=[label for label, *_ in possible],
+                        rejected=rejected,
+                    )
+                ):
+                    raise ValueError(
+                        "Use the matching plan.json in a separate recovery folder"
+                    )
+                for item in prior.rglob("*"):
+                    if (
+                        item.is_symlink()
+                        or getattr(item, "is_junction", lambda: False)()
+                    ):
+                        raise ValueError("Linked recovery files")
+                    if item.is_file() and item.suffix.lower() in {
+                        ".json",
+                        ".log",
+                        ".csv",
+                        ".s1p",
+                    }:
+                        files.add(item)
+                args.extend(["--resume", prior])
         else:
             library = (
                 Path(__file__).resolve().parents[1] / "assets/nearlink_candidates.json"
@@ -269,7 +308,7 @@ def placement_job(root, job):
     root = Path(root).resolve(strict=True)
     if job["operation"] != "joint" or not job.get("review_copper"):
         raise ValueError("No placement requested")
-    source, cfg, review = map(Path, job["arguments"])
+    source, cfg, review = map(Path, job["arguments"][:3])
     target = root / "placed"
     if (
         review != root / "results"
@@ -322,6 +361,40 @@ def placement_job(root, job):
             )
         ),
     )
+
+
+def decline_placement(root, job, proposal, result):
+    """Keep field evidence and explicitly close the pending placement request."""
+    from pcb_source import Board
+    from placement_review import publish
+    from antenna import save
+
+    if placement_job(root, job) != proposal:
+        raise ValueError("Review changed before cancellation")
+    source, _, folder = map(Path, job["arguments"][:3])
+    decision = read(folder / "decision.json")
+    publish(
+        folder,
+        Board(source),
+        read(folder / "plan.json"),
+        decision["solves_upper_bound"],
+        "declined",
+        read(folder / "ranking.json"),
+        read(folder / "preview.json"),
+        mode=decision["mode"],
+    )
+    status = dict(
+        read(folder / "status.json"),
+        status="declined",
+        message="Simulation retained. No PCB copy created.",
+    )
+    save(folder / "status.json", status)
+    return {
+        **result,
+        **status,
+        "decision": read(folder / "decision.json"),
+        "review": proposal["review"],
+    }
 
 
 def place_reviewed(root, job, proposal):

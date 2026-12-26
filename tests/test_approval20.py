@@ -9,7 +9,7 @@ from unittest.mock import patch
 import test_edges20 as fixture
 from antenna import read, save, fingerprint
 from pcb_source import Board
-from pcb_copy import snapshot, fingerprint as source_digest
+from pcb_copy import snapshot, fingerprint as source_digest, readback
 from joint import run, candidates
 from planar import geometry
 from placement_review import make_preview, file_sum, evidence_digest, confirm, publish
@@ -75,6 +75,84 @@ class Approval(unittest.TestCase):
         )
         publish(self.out, board, design, 8, "pending", [win], self.preview)
         save(self.out / "status.json", dict(exit_code=0))
+
+    def test_retry_only_a_transient_empty_list_then_check_the_drc(self):
+        board = Board(self.source)
+        empty = RuntimeError(
+            dict(code="EXECUTION_ERROR", message="Missing expected PCB []")
+        )
+        opened = dict(path=str(board.project), sessionId="first")
+        reopened = dict(opened, sessionId="second")
+        events = [
+            dict(ok=True),
+            opened,
+            empty,
+            None,
+            reopened,
+            dict(pass_marker=True),
+            None,
+        ]
+        with (
+            patch("pcb_copy.cli", side_effect=events) as cli,
+            patch("pcb_copy.time.sleep"),
+        ):
+            result = readback(board)
+        self.assertEqual(result["readback_attempts"], 2)
+        self.assertEqual(result["empty_board_lists"], 1)
+        self.assertEqual(
+            [call.args[0] for call in cli.call_args_list],
+            ["format", "open", "invoke", "session", "open", "invoke", "session"],
+        )
+        self.assertIn("first", cli.call_args_list[3].args)
+        self.assertIn("second", cli.call_args_list[6].args)
+        with (
+            patch("pcb_copy.cli", return_value=dict(ok=True)),
+            patch("pcb_copy.time.sleep"),
+        ):
+            with patch("pcb_copy._read_once", side_effect=empty) as one:
+                with self.assertRaises(RuntimeError):
+                    readback(board)
+                self.assertEqual(one.call_count, 2)
+            for reason in (
+                'Missing expected PCB [{"uuid":"different"}]',
+                "PCB list unavailable",
+            ):
+                failure = RuntimeError(dict(code="EXECUTION_ERROR", message=reason))
+                with patch("pcb_copy._read_once", side_effect=failure) as one:
+                    with self.assertRaises(RuntimeError):
+                        readback(board)
+                    one.assert_called_once()
+            with patch("pcb_copy._read_once", return_value={"pass": False}) as one:
+                self.assertFalse(readback(board)["pass"])
+                one.assert_called_once()
+
+            def mutate(*args):
+                self.pcb.write_bytes(self.pcb.read_bytes() + b" ")
+                raise empty
+
+            with patch("pcb_copy._read_once", side_effect=mutate) as one:
+                with self.assertRaisesRegex(ValueError, "已变化"):
+                    readback(board)
+                one.assert_called_once()
+
+    def test_recovery_request_binds_a_separate_folder_and_inputs(self):
+        previous = self.root / "previous"
+        self.out.rename(previous)
+        request = dict(**self.request, resume_plan="previous/plan.json")
+        plan = prepare(self.root, **request)
+        self.assertEqual(plan["arguments"][-2:], ["--resume", str(previous)])
+        self.assertNotIn("--draw", plan["arguments"])
+        self.assertIn("previous/c00/base/run.log", plan["inputs"])
+        from toolkit import approved
+
+        (previous / "c00/base/run.log").write_bytes(b"different")
+        with patch("toolkit._run") as launch:
+            with self.assertRaises(ValueError):
+                approved(self.root, plan, **request)
+            launch.assert_not_called()
+        save(previous / "plan.json", {})
+        with self.assertRaises(ValueError):
+            prepare(self.root, **request)
 
     def test_two_approvals_and_immutable_inputs(self):
         self.assertNotIn("--draw", self.job["arguments"])
@@ -150,7 +228,7 @@ class Approval(unittest.TestCase):
                 return SimpleNamespace(action="decline", data=None)
             return SimpleNamespace(action="accept", data=SimpleNamespace(approve=True))
 
-        for fail in (False, True):
+        for fail in (True, False):
             questions = []
             with (
                 patch.object(api, "prepare", return_value=self.job),
@@ -172,3 +250,13 @@ class Approval(unittest.TestCase):
                 self.assertEqual(len(questions), 2)
                 self.assertIn(self.preview["approval_sha256"], questions[1])
                 writer.assert_not_called()
+                stage = "pending" if fail else "declined"
+                self.assertEqual(read(self.out / "decision.json")["stage"], stage)
+                self.assertEqual(result["decision"]["stage"], stage)
+                if not fail:
+                    self.assertIn(
+                        "已取消落图",
+                        (self.out / "index.html").read_text(encoding="utf8"),
+                    )
+                    with self.assertRaises(ValueError):
+                        placement_job(self.root, self.job)

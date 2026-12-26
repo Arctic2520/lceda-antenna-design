@@ -7,7 +7,7 @@ from pathlib import Path
 from antenna import read, save, fingerprint
 from pcb_copy import proposed
 from pcb_source import mm
-from product import SIDES
+from product import SIDES, project_digest
 
 
 def digest(data):
@@ -168,15 +168,27 @@ def publish(
         save(out / "preview.json", preview)
     edges = board.inspect()
     win = rows[0] if rows else None
+    checked_cases = sum(len(row["cases"]) for row in rows)
+    reused = checked_cases if mode == "replay" else 0
+    if mode == "resume":
+        reused = sum(
+            item.get("reused") is True
+            for row in rows
+            for item in read(out / row["id"] / "execution.json")
+            if item["case"] in row["cases"] and item["status"] == "complete"
+        )
     info = dict(
         stage=stage,
         mode=mode,
         source_sha256=design["source_hash"],
+        project_sha256=project_digest(board.project),
         geometry_check=edges,
         geometry_candidates=len(design["viable"]),
         geometry_rejections=len(design["rejected"]),
         solves_upper_bound=budget,
-        verified_cases=sum(len(row["cases"]) for row in rows),
+        verified_cases=checked_cases,
+        reused_cases=reused,
+        new_solves=checked_cases - reused,
         selected=win["id"] if accepted else None,
         confirmation=approval_details(preview) if accepted else None,
         copy_verified=stage == "verified",
@@ -230,6 +242,8 @@ def publish(
         detail = "<p>保持原工程不变。当前没有待写入的铜形。</p>"
     if stage == "verified":
         detail = detail.replace("铜形确认摘要", "本次落图确认摘要")
+    if stage == "declined":
+        detail = "<p><b>本次已取消，未写入 PCB。下方是保留的仿真方案。</b></p>" + detail
     if changes:
         detail += f'<p>保留 {changes["preserved_lines"]} 段原走线。<a href="placement/changes.svg">铜形对比</a> · <a href="placement/readback.json">重开回读</a> · <a href="placement/diff.json">变更清单</a></p>'
     origin = {
@@ -248,9 +262,11 @@ table{{width:100%;border-collapse:collapse}}td,th{{padding:7px;text-align:left;b
 @media(max-width:650px){{main{{padding:10px}}.pair{{display:block}}svg{{height:320px}}section{{padding:14px}}table{{font-size:14px}}}}
 </style><main>
 <header><p>{origin}　/　{common["band_mhz"][0]:g}–{common["band_mhz"][1]:g} MHz　/　S11 ≤ {common["s11_limit_db"]:g} dB</p>
-<h1>{status}</h1>{board.w:g} × {board.h:g} mm　·　{info["geometry_candidates"]} 组几何可行　·　{info["verified_cases"]} 组求解记录　·　求解预算上限 {budget} 次</header>
+<h1>{status}</h1>{board.w:g} × {board.h:g} mm　·　{info["geometry_candidates"]} 组几何可行　·　{info["verified_cases"]} 组求解记录　·　求解预算上限 {budget} 次
+<div>本轮新算 {info["new_solves"]} 组，复用 {reused} 组。</div></header>
 <section class="pair">{overlay(board, preview)}<div><h2>铜形与工程副本</h2>{detail}
-<p>原工程 SHA-256</p><code>{info["source_sha256"]}</code></div></section>
+<details><summary>原工程 SHA-256</summary><p>板边检查 · 工程描述与 PCB 文档</p><code>{info["project_sha256"]}</code>
+<p>落图确认 · 工程目录内全部文件</p><code>{info["source_sha256"]}</code></details></div></section>
 <section><h2>四边检查</h2><table><thead><tr><th>位置</th><th>整边空带</th><th>可仿真</th><th>排除</th></tr></thead>{sides}</table>
 <details><summary>查看排除原因（{len(design["rejected"])}）</summary><ul>{reasons}</ul></details></section>
 <section><h2>{title}</h2><p>先检查全带和网格稳定性，再比较双向平移余量。所有可选项都有总效率时，才以效率打破并列。盖板结果单列。</p>

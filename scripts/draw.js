@@ -1,13 +1,20 @@
 const {id, write, geometry:g} = __CLI__.args
-let ready=false, pcbs=[]
-for(let i=0;i<35;i++) {
+let ready=false, pcbs=[], polls=0, listed=false
+const until=Date.now()+25000
+while(Date.now()<until && polls<100) {
+  polls++
   try {
     await eda.dmt_Project.waitForReady(undefined,1200)
-    pcbs=await eda.dmt_Pcb.getAllPcbsInfo()
+    const rows=await eda.dmt_Pcb.getAllPcbsInfo()
+    if (!Array.isArray(rows)) throw Error('Expected PCB list')
+    pcbs=rows
+    listed=true
     if(pcbs.some(p=>p.uuid===id)){ready=true;break}
-  } catch(e) {}
-  await new Promise(r=>setTimeout(r,150))
+  } catch(e) {listed=false}
+  if (pcbs.length) break
+  await new Promise(r=>setTimeout(r,250))
 }
+if(!listed) throw Error('PCB list unavailable')
 if(!ready) throw Error('Missing expected PCB '+JSON.stringify(pcbs))
 const ec=eda.dmt_EditorControl, tab=await ec.openDocument(id)
 if (!tab || !await ec.waitForDocumentReady(tab,30000)) throw Error('PCB not ready')
@@ -45,4 +52,4 @@ if(pass && !__CLI__.args.inspectOnly) {
 }
 const pads=(await eda.pcb_PrimitivePad.getAll()).map(t=>[t.getState_Layer(),t.getState_Net(),t.getState_X(),t.getState_Y(),t.getState_Pad()[1],...(t.getState_Pad()[0]==='RECT'?[t.getState_Pad()[2]]:[])])
 const legend=g.legend?(await eda.pcb_PrimitiveString.getAll()).map(t=>[t.getState_Layer(),t.getState_X(),t.getState_Y(),t.getState_Text(),t.getState_Mirror()]):[]
-return {pads,pass,details,lines,fills,outlines,vias,gerber,legend}
+return {pads,pass,details,lines,fills,outlines,vias,gerber,legend,ready_polls:polls}

@@ -10,7 +10,14 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from toolkit import execute, prepare, approved, placement_job, place_reviewed  # noqa: E402
+from toolkit import (
+    execute,
+    prepare,
+    approved,
+    placement_job,
+    place_reviewed,
+    decline_placement,
+)  # noqa: E402
 
 server = FastMCP("antenna")
 root = Path(os.environ["ANTENNA_WORKSPACE"]).resolve(strict=True)
@@ -93,10 +100,8 @@ async def submit(ctx, op, file, **options):
             or second.data is None
             or second.data.approve is not True
         ):
-            return dict(
-                result,
-                status="declined",
-                message="Simulation retained. No PCB copy created.",
+            return await asyncio.to_thread(
+                decline_placement, root, job, proposal, result
             )
         return await asyncio.to_thread(place_reviewed, root, job, proposal)
 
@@ -156,9 +161,17 @@ async def place(file: str, ctx: Context) -> dict:
 
 
 @server.tool(annotations=WRITE)
-async def joint(file: str, config: str, ctx: Context, draw: bool = False) -> dict:
-    """Evaluate edges, offsets and structures for a nested eprj3 and JSON config. With draw=True, ask separately for solver and then exact copper approval. Only the new copy can change."""
-    return await submit(ctx, "joint", file, config=config, draw=draw)
+async def joint(
+    file: str,
+    config: str,
+    ctx: Context,
+    draw: bool = False,
+    resume_plan: str | None = None,
+) -> dict:
+    """Compare edges, offsets and structures. Optionally resume from a separate previous/plan.json, rechecking completed runs before solving missing cases. With draw=True request host approval separately for the solver and exact copper. Only a new copy can change."""
+    return await submit(
+        ctx, "joint", file, config=config, draw=draw, resume_plan=resume_plan
+    )
 
 
 @server.tool(annotations=WRITE)

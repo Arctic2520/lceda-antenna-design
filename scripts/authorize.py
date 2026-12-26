@@ -6,7 +6,7 @@ import secrets
 import sys
 from pathlib import Path
 from antenna import read
-from toolkit import prepare, approved, placement_job, place_reviewed
+from toolkit import prepare, approved, placement_job, place_reviewed, decline_placement
 
 
 def review(root, request):
@@ -42,7 +42,7 @@ def review(root, request):
             ).strip()
             != challenge
         ):
-            return dict(result, status="declined", review=proposal["review"])
+            return decline_placement(root, plan, proposal, result)
         return place_reviewed(root, plan, proposal)
     return result
 
