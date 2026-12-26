@@ -162,6 +162,21 @@ class IndependentGates(unittest.TestCase):
     def setUp(self):
         self.records = {k: copy.deepcopy(self.record) for k in GRIDS}
 
+    def test_chart_legend_and_table_use_loaded_results_first(self):
+        from pi_chart import plot_data
+
+        chart = plot_data(REFERENCE / "sheet-confirm")
+        self.assertEqual(len(chart), 5)
+        for key, pair in chart.items():
+            ref = (
+                self.record["holdout"]
+                if key == "holdout"
+                else self.record["cases"][key]
+            )
+            self.assertEqual([len(x) for x in pair], [81, 81])
+            self.assertAlmostEqual(max(pair[0]), ref["fullwave_db"], delta=1e-6)
+            self.assertAlmostEqual(max(pair[1]), ref["circuit_db"], delta=1e-6)
+
     def test_read_only_summary_preserves_stop_and_protects_user_sweeps(self):
         from toolkit import execute
 

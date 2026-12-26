@@ -17,17 +17,22 @@ LABELS = {
 NAMES = dict(zip(GRIDS, ("三等分", "四等分", "五等分"), strict=True))
 
 
+def plot_data(folder):
+    """CSV files use circuit first. The legend, solid trace and table use full wave first."""
+    traces = load_traces(folder, {**STATES, "holdout": HOLDOUT})
+    return {
+        name: [[round(float(v), 6) for v in db(gamma)] for gamma in (fullwave, circuit)]
+        for name, (circuit, fullwave) in traces.items()
+    }
+
+
 def report(root, study, screen, rows):
     series = {}
     table = []
     grids = []
     for name in GRIDS:
         run = study["runs"][name]
-        traces = load_traces(root / name, {**STATES, "holdout": HOLDOUT})
-        series[name] = {
-            k: [[round(float(v), 6) for v in db(a)] for a in pair]
-            for k, pair in traces.items()
-        }
+        series[name] = plot_data(root / name)
         info = study["grids"][name]
         q = run["quality"]
         grids.append(
@@ -101,13 +106,14 @@ def report(root, study, screen, rows):
 <style>
 *{{box-sizing:border-box}}body{{background:#edf3f5;color:#143243;margin:0;font:16px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}}main{{max-width:1100px;margin:auto;padding:20px}}header,section{{background:white;border:1px solid #dbe4e7;border-radius:16px;margin:14px auto;padding:21px 27px}}header{{color:#f4fbfe;background:#0f3342}}
 h1,h2,p{{margin:5px 0}}h1{{font-size:1.8rem}}h2{{font-size:1.22rem}}header b{{color:#96e6c7}}header p{{color:#c7e1ee;max-width:58em}}.stats{{display:flex;gap:20px;flex-wrap:wrap;margin-top:18px}}.stats div{{display:grid;min-width:26%}}.stats strong{{font-size:1.55rem}}
-button{{padding:8px 13px;border:1px solid #a4bdc9;border-radius:7px;margin:8px 5px 0 0;color:inherit;background:white;cursor:pointer}}button[aria-pressed=true]{{background:#154354;color:white;border-color:#154354}}svg{{display:block;width:100%;min-width:560px}}input{{width:100%;accent-color:#006e65}}.scroll{{overflow:auto}}table{{border-collapse:collapse;width:100%;white-space:nowrap;margin:10px 0}}td,th{{padding:9px 13px;border-bottom:1px solid #dce5e9;text-align:right}}tr th:first-child{{text-align:left}}small{{display:block;font-size:.9em;color:#537389}}.bad{{color:#ac350d;background:#fff4e7}}#spot{{font-weight:700;color:#123f4f}}a{{color:#076a7e}}.notes{{font-size:.92rem;color:#456275}}li,code{{overflow-wrap:anywhere}}.legend{{display:flex;gap:16px;flex-wrap:wrap;font-weight:600}}
+select{{font:inherit;border-radius:5px;padding:4px 9px;color:inherit;background:white;border:1px solid #a4bdc9}}button{{padding:8px 13px;border:1px solid #a4bdc9;border-radius:7px;margin:8px 5px 10px 0;color:inherit;background:white;cursor:pointer}}button[aria-pressed=true]{{background:#154354;color:white;border-color:#154354}}svg{{display:block;width:100%;height:auto}}input{{width:100%;accent-color:#006e65}}.scroll{{overflow:auto}}table{{border-collapse:collapse;width:100%;white-space:nowrap;margin:10px 0}}td,th{{padding:9px 13px;border-bottom:1px solid #dce5e9;text-align:right}}tr th:first-child{{text-align:left}}small{{display:block;font-size:.9em;color:#537389}}.bad{{color:#ac350d;background:#fff4e7}}#spot{{font-weight:700;color:#123f4f}}a{{color:#076a7e}}.notes{{font-size:.92rem;color:#456275}}li,code{{overflow-wrap:anywhere}}.legend{{display:flex;gap:16px;flex-wrap:wrap;font-weight:600}}
 @media(max-width:700px){{main{{padding:9px}}header,section{{padding:14px}}h1{{font-size:1.36rem}}.stats strong{{font-size:1.21rem}}.stats{{gap:12px}}.stats div{{min-width:41%}}button{{padding:6px 9px}}}}
 </style><main>
 <header><b>23 × 45 mm · π 型手焊板 · 2402–2480 MHz</b><h1>{decision}</h1><p>{message}</p>
 <div class="stats"><div>同网格最大误差<strong>{study["max_reconstruction_error_db"]:.3f} dB</strong></div>
 <div>跨网格最大变化<strong>{study["max_cross_grid_change_db"]:.3f} dB</strong></div><div>独立求解<strong>3 × 9 组</strong></div></div></header>
 <section><h2>比较同一装配的六条曲线</h2><p>实线为独立带载全波，虚线为四端口重建。横向虚线为 −10 dB。拖动下方滑块可逐点核对。</p>{tabs}
+<div><label>显示网格 <select id="grid"><option value="all">全部</option><option value="thirds">三等分</option><option value="quarters">四等分</option><option value="fifths">五等分</option></select></label></div>
 <div class="scroll"><svg id="plot" viewBox="0 0 896 308" role="img" aria-label="频率与反射系数"></svg></div>
 <input id="freq" type="range" aria-label="频点" min="0" max="80" value="40"><div id="spot" aria-live="polite"></div><div id="legend" class="legend"></div></section>
 <section><h2>各组带内最差 S11</h2><p>各网格上行为全波，下行为重建，单位 dB。误差取同网格最大值，极差分别比较两种方法并取较大值。留出组 P1、S1、P2 依次为 0.4、1.2、0.5 pF。</p>
@@ -127,16 +133,20 @@ JS = r"""<script>
 const $=s=>document.getElementById(s), colors=['#007668','#285bc3','#b34b15'];
 let active='input';
 function render(){
- const ix=Number($('freq').value), mhz=evidence.mhz, grids=Object.keys(evidence.series);
+ const ix=Number($('freq').value), mhz=evidence.mhz, all=Object.keys(evidence.series);
+ const grids=all.filter(k=>$('grid').value==='all'||k===$('grid').value);
  const ys=grids.flatMap(k=>evidence.series[k][active].flat()), step=Math.max(1,Math.ceil((Math.max(-10,...ys)-Math.min(-10,...ys))/5));
  const low=Math.floor((Math.min(-10,...ys)-.2)/step)*step, high=Math.ceil((Math.max(-10,...ys)+.2)/step)*step;
- const X=i=>64+806*i/80,Y=y=>261-229*(y-low)/(high-low);
+ const W=Math.max(345,Math.min(896,$('plot').clientWidth)), width=W-90;
+ $('plot').setAttribute('viewBox','0 0 '+W+' 308');
+ const X=i=>64+width*i/80,Y=y=>261-229*(y-low)/(high-low);
  let svg='<g font-size="14" font-family="system-ui" fill="#416276"><text x="10" y="18">S11 / dB</text>';
- for(let t=low;t<=high;t+=step)svg+='<path stroke="#d9e5ed" d="M64 '+Y(t)+'H870"/><text x="51" y="'+(Y(t)+5)+'" text-anchor="end">'+t+'</text>';
- for(let i=0;i<=80;i+=20)svg+='<text x="'+X(i)+'" text-anchor="middle" y="286">'+mhz[i]+'</text>';
- svg+='<text x="466" y="306" text-anchor="middle">MHz</text><path stroke="#873533" stroke-dasharray="5 6" d="M64 '+Y(-10)+'H870"/><path stroke="#7793a2" d="M'+X(ix)+' 29V262"/>';
+ for(let t=low;t<=high;t+=step)svg+='<path stroke="#d9e5ed" d="M64 '+Y(t)+'H'+X(80)+'"/><text x="51" y="'+(Y(t)+5)+'" text-anchor="end">'+t+'</text>';
+ for(let i=0;i<=80;i+=(W<430?40:20))svg+='<text x="'+X(i)+'" text-anchor="middle" y="286">'+mhz[i]+'</text>';
+ svg+='<text x="'+(W/2)+'" y="306" text-anchor="middle">MHz</text><path stroke="#873533" stroke-dasharray="5 6" d="M64 '+Y(-10)+'H'+X(80)+'"/><path stroke="#7793a2" d="M'+X(ix)+' 29V262"/>';
  let label='';
- grids.forEach((g,i)=>{
+ grids.forEach(g=>{
+  const i=all.indexOf(g);
   const values=evidence.series[g][active];
   values.forEach((v,j)=>{
    const d=v.map((y,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(y).toFixed(2)).join('');
@@ -151,6 +161,8 @@ function render(){
 }
 for(const b of document.querySelectorAll('button[data-key]')) b.onclick=()=>{active=b.dataset.key;render()};
 $('freq').oninput=render;
-$('plot').onpointermove=e=>{if(e.pointerType==='mouse'){const r=$('plot').getBoundingClientRect();$('freq').value=Math.round(((e.clientX-r.left)*896/r.width-64)*80/806);render()}};
+$('grid').onchange=render;
+window.addEventListener('resize',render);
+$('plot').onpointermove=e=>{if(e.pointerType==='mouse'){const r=$('plot').getBoundingClientRect();$('freq').value=Math.round(((e.clientX-r.left)*$('plot').viewBox.baseVal.width/r.width-64)*80/($('plot').viewBox.baseVal.width-90));render()}};
 render();
 </script></html>"""
