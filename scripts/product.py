@@ -193,6 +193,7 @@ def edge_summary(data):
                 kind=t["kind"],
                 layer=t["layer"],
                 net=t["net"],
+                **({k: t[k] for k in ("model", "nets") if k in t}),
                 box_mm=t["box"],
                 reason="intersects_edge_strip",
             )
@@ -248,12 +249,19 @@ def analyze(rows, lib, depth, feed=None, profile=None):
             # box subtracted from a raw mil extent must not create a phantom hit.
             if round(dist, 4) < depth - 1e-6
         ]
+        attributes = {}
+        if kind in ("COMPONENT", "ANCHOR"):
+            attributes = dict(
+                model=net, nets=sorted({n for n in nets[i].values() if n})
+            )
+            net = ""
         items.append(
             dict(
                 kind=kind,
                 id=str(key),
                 layer=layer,
                 net=net,
+                **attributes,
                 box=coords,
                 edges=edges,
                 line=line,
@@ -566,6 +574,7 @@ def render(data):
     }
     modules = {m["ref"] for m in data["modules"]}
     check = data.get("interface_check", {})
+    blocked_ids = set(check.get("blocked_ids", []))
     overlay = data.get("rf_overlay", {})
     radio = set(overlay.get("refs", []))
     signals = set(overlay.get("nets", []))
@@ -579,7 +588,8 @@ def render(data):
     ):
         k = item["kind"]
         x, y, u, v = item["box"]
-        label = escape(f"{k} · {item['id']} · L{item['layer']} · {item['net']}")
+        marker = item["net"] or item.get("model", "")
+        label = escape(f"{k} · {item['id']} · L{item['layer']} · {marker}")
         color = colors[k]
         if k == "COMPONENT" and item["id"] in data.get("interface_check", {}).get(
             "protected", []
@@ -595,7 +605,8 @@ def render(data):
             or (k == "LINE" and item["net"] in signals)
         )
         alert = (
-            (
+            item["id"] in blocked_ids
+            or (
                 k == "BRIDGE"
                 and reason == "review_copper_bridge"
                 and item["id"] == target

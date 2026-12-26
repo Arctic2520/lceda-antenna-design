@@ -79,6 +79,33 @@ class PinIdentity(unittest.TestCase):
             any(p["ws63_candidate"] or p["status"] != "blocked" for p in paths)
         )
 
+    def test_rejected_component_and_via_identified_in_both_interfaces(self):
+        area = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for radio, fault, target in (
+            ("ws63", "branch", "R9"),
+            ("esp32-c3", "keepout", "gnd-via"),
+        ):
+            folder = area / radio
+            board = example(radio, folder, fault)
+            check = board["interface_check"]
+            via_tool = execute(
+                folder, "rf_review", "synthetic.epro2", profile="profile.json"
+            )
+            self.assertEqual(via_tool["conflicts"], check["conflicts"])
+            self.assertEqual(check["blocked_ids"], [target])
+            self.assertFalse(check["ok"])
+            self.assertEqual(check["editable"], [])
+            [item] = check["conflicts"]
+            self.assertEqual(target, item["id"])
+            if radio == "ws63":
+                self.assertEqual(item["net"], "")
+                self.assertIn("RF_FILTERED", item["nets"])
+                self.assertEqual(item["model"], "R")
+            else:
+                self.assertEqual(item["net"], "GND")
+            page = (folder / "review/board1.html").read_text(encoding="utf8")
+            self.assertIn("<b>" + target + "</b>", page)
+
 
 class FlatDocument(unittest.TestCase):
     def test_crossings_and_junctions(self):

@@ -7,7 +7,7 @@ from pathlib import Path
 from antenna import read, save, fingerprint
 from pcb_copy import proposed
 from pcb_source import mm
-from product import SIDES, project_digest
+from product import SIDES, board_data, render
 
 
 def digest(data):
@@ -158,6 +158,18 @@ STATES = {
     "unverified": "副本未完成核验",
 }
 
+FOLLOW_UP = {
+    "plan": "先核对板边与参考地，确认求解预算后再启动仿真。",
+    "no_geometry": "查看板边图中的最近铜形与未解析对象，核对预留空间、参考地和板框。",
+    "goal_missed": "查看最坏工况，再调整走线长度、偏移或净空并重新求解。原板保持不变。",
+    "unstable": "检查谷点是否落在扫频边缘，复核网格和空气域。稳定性通过前请勿落图。",
+    "simulation_only": "需先核实该结构的馈电和接地方式，当前只保留仿真结果。",
+    "pending": "核对下方铜形、馈点与原工程摘要，确认后才能生成副本。",
+    "declined": "保留仿真记录。如需另做副本，先重新核对本次预览。",
+    "unverified": "打开 status.json 查看错误，检查编辑器回读与 DRC。不要使用未核验目录打样。",
+    "verified": "查看变更清单与回读，确认保留的走线和新增测试焊盘。射频指标为仿真值。",
+}
+
 
 def publish(
     out, board, design, budget, stage, rows=(), preview=None, changes=None, mode="solve"
@@ -167,6 +179,9 @@ def publish(
     if accepted:
         save(out / "preview.json", preview)
     edges = board.inspect()
+    [inspection] = board_data(board.project, depth=8)
+    save(out / "board.json", inspection)
+    (out / "board.html").write_text(render(inspection), encoding="utf8")
     win = rows[0] if rows else None
     checked_cases = sum(len(row["cases"]) for row in rows)
     reused = checked_cases if mode == "replay" else 0
@@ -181,7 +196,12 @@ def publish(
         stage=stage,
         mode=mode,
         source_sha256=design["source_hash"],
-        project_sha256=project_digest(board.project),
+        project_sha256=inspection["project_sha256"],
+        depth_mm=inspection["depth_mm"],
+        edges=inspection["edges"],
+        unresolved=inspection["unresolved"],
+        unresolved_items=inspection["unresolved_items"],
+        next_step=FOLLOW_UP[stage],
         geometry_check=edges,
         geometry_candidates=len(design["viable"]),
         geometry_rejections=len(design["rejected"]),
@@ -197,7 +217,7 @@ def publish(
     save(out / "decision.json", info)
     common = design["config"]["common"]
     sides = "".join(
-        f"<tr><th>{name}</th><td>{edges['edges'][e]['strip_mm']:g} mm</td>"
+        f"<tr><th>{name}</th><td>{inspection['edges'][e]['count']}</td><td>{edges['edges'][e]['strip_mm']:g} mm</td>"
         f"<td>{sum(x['edge'] == e for x in design['viable'])}</td>"
         f"<td>{sum(x['edge'] == e for x in design['rejected'])}</td></tr>"
         for e, name in SIDES.items()
@@ -216,16 +236,28 @@ def publish(
     trials = []
     for row in rows:
         state = (
-            "未达标"
+            "初筛停止"
+            if len(row["cases"]) == 1 and not row["passed"]
+            else "未达标"
             if not row["passed"]
             else "数值待核"
             if not row["stability"]["converged"]
             else "通过"
         )
         worst = max((k for k in row["cases"] if k != "cover"), key=row["cases"].get)
+        check = row["stability"]
+        if "shift_percent" in check:
+            spread = f"{check['shift_percent']:.3f}% / {check['spread_db']:.3f} dB"
+        else:
+            spread = "初筛未过" if len(row["cases"]) == 1 else "请扩展扫频"
+        trace = "".join(
+            f"<li>{escape(name)}　{score:.3f} dB</li>"
+            for name, score in row["cases"].items()
+        )
         trials.append(
-            f"<tr><th>{describe(row)}</th><td>{SIDES[row['edge']]} · {row['offset_mm']:g} mm</td>"
-            f"<td>{row['worst_db']:.2f} dB</td><td>{escape(worst)}</td><td>{state}</td></tr>"
+            f"<tr><th><details><summary>{describe(row)} · {len(row['cases'])} 组</summary><ul>{trace}</ul></details></th>"
+            f"<td>{SIDES[row['edge']]} · {row['offset_mm']:g} mm<br>馈线 {row['feed_mm']:g} mm</td>"
+            f"<td>{row['worst_db']:.2f} dB</td><td>{escape(worst)}</td><td>{spread}</td><td>{state}</td></tr>"
         )
     title = "候选结果" if win else "候选预检"
     if accepted:
@@ -267,10 +299,13 @@ table{{width:100%;border-collapse:collapse}}td,th{{padding:7px;text-align:left;b
 <section class="pair">{overlay(board, preview)}<div><h2>铜形与工程副本</h2>{detail}
 <details><summary>原工程 SHA-256</summary><p>板边检查 · 工程描述与 PCB 文档</p><code>{info["project_sha256"]}</code>
 <p>落图确认 · 工程目录内全部文件</p><code>{info["source_sha256"]}</code></details></div></section>
-<section><h2>四边检查</h2><table><thead><tr><th>位置</th><th>整边空带</th><th>可仿真</th><th>排除</th></tr></thead>{sides}</table>
+<section><h2>四边检查</h2><p>{info["next_step"]}</p>
+<p><a href="board.html">按板边和图层定位图元</a> · 未解析 {info["unresolved"]} 个 · <a href="board.json">检查记录</a></p>
+<table><thead><tr><th>位置</th><th>8 mm 内图元</th><th>整边空带</th><th>可仿真</th><th>排除</th></tr></thead>{sides}</table>
 <details><summary>查看排除原因（{len(design["rejected"])}）</summary><ul>{reasons}</ul></details></section>
 <section><h2>{title}</h2><p>先检查全带和网格稳定性，再比较双向平移余量。所有可选项都有总效率时，才以效率打破并列。盖板结果单列。</p>
-<table><thead><tr><th>编号</th><th>位置与偏移</th><th>最差 S11</th><th>最坏工况</th><th>复核</th></tr></thead>{"".join(trials)}</table>
+<p>展开编号可查看各工况。谷点漂移须小于 0.5%，最差值极差须小于 1 dB。</p>
+<div class="scroll"><table style="min-width:740px"><thead><tr><th>编号</th><th>位置与偏移</th><th>最差 S11</th><th>最坏工况</th><th>漂移 / 极差</th><th>复核</th></tr></thead>{"".join(trials)}</table></div>
 <p><a href="plan.json">几何计划</a> · <a href="decision.json">决策依据</a></p></section></main></html>"""
     Path(out, "index.html").write_text(html, encoding="utf8")
     return info

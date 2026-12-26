@@ -155,6 +155,19 @@ class Approval(unittest.TestCase):
             prepare(self.root, **request)
 
     def test_two_approvals_and_immutable_inputs(self):
+        from toolkit import execute
+
+        [observed] = execute(self.root, "inspect", self.request["file"])
+        decision = read(self.out / "decision.json")
+        for field in (
+            "project_sha256",
+            "edges",
+            "depth_mm",
+            "unresolved",
+            "unresolved_items",
+        ):
+            self.assertEqual(observed[field], decision[field])
+        self.assertTrue((self.out / "board.html").is_file())
         self.assertNotIn("--draw", self.job["arguments"])
         self.assertTrue(self.job["review_copper"])
         self.assertEqual(self.job["solves_upper_bound"], 8)

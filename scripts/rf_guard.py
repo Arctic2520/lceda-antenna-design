@@ -65,6 +65,24 @@ def _require(ok, reason):
         raise ValueError(reason)
 
 
+class PathConflict(ValueError):
+    def __init__(self, reason, ids, board):
+        super().__init__(reason)
+        self.ids = sorted(set(ids))
+        self.items = [
+            dict(
+                id=o["id"],
+                kind=o["kind"],
+                layer=o["layer"],
+                net=o["net"],
+                **({k: o[k] for k in ("model", "nets") if k in o}),
+                box_mm=o["box"],
+            )
+            for o in board["items"]
+            if o["id"] in self.ids
+        ]
+
+
 def _route(board, by_ref, net, start, stop, taps):
     """Check signal contacts on one explicitly routed, top-layer net."""
     refs = [start, *taps, stop]
@@ -297,7 +315,8 @@ def _check(parts, profile, board):
     observed = {
         ref for ref, p in by_ref.items() if set(p["pins"].values()).intersection(nets)
     }
-    _require(observed == expected, "extra_rf_branch")
+    if observed != expected:
+        raise PathConflict("extra_rf_branch", observed ^ expected, board)
     rect = profile["keepout_mm"]
     x, y, u, v = rect
     w, h = board["size_mm"]
@@ -343,7 +362,8 @@ def _check(parts, profile, board):
             continue
         hits.append(item["id"])
     _require(endpoint and traced == set(ids), "review_antenna_keepout_and_feed")
-    _require(not hits, "keepout_conflict " + ",".join(hits[:10]))
+    if hits:
+        raise PathConflict("keepout_conflict " + ",".join(hits[:10]), hits, board)
     routes = [
         _route(board, by_ref, a, ic, locked[1], [locked[0]]),
         _route(board, by_ref, b, locked[1], edit[1], [locked[2], edit[0]]),
@@ -395,6 +415,14 @@ def _check(parts, profile, board):
 def review(parts, profile, board):
     try:
         return _check(parts, profile, board)
+    except PathConflict as exc:
+        return dict(
+            ok=False,
+            reason=str(exc),
+            editable=[],
+            blocked_ids=exc.ids,
+            conflicts=exc.items,
+        ), None
     except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
         return dict(ok=False, reason=str(exc), editable=[]), None
 
@@ -463,7 +491,13 @@ def panel(check):
     if not check.get("ok"):
         reason = str(check.get("reason") or "review_required")
         description = NOTES.get(reason.partition(" ")[0], "核对器件、封装与原理图。")
-        return f"<h2>停止分配</h2><p>{description} <code>{escape(reason)}</code></p>"
+        ids = "、".join(escape(str(i)) for i in check.get("blocked_ids", []))
+        affected = (
+            f"<p>请核对图元 <b>{ids}</b>。在射频区域列表中单击位号可定位。</p>"
+            if ids
+            else ""
+        )
+        return f"<h2>停止分配</h2><p>{description} <code>{escape(reason)}</code></p>{affected}"
     if not check.get("reference"):
         return ""
     ref = check["reference"]
