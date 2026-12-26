@@ -10,6 +10,38 @@ def outline(poly):
     return " ".join(map(ring, [poly.exterior, *poly.interiors]))
 
 
+def reference_labels(route, lane):
+    """Callouts tuned to the reviewed revision only, never assumed on a different board."""
+    points = {
+        pin.rsplit(".", 1)[0]: (x, y)
+        for seg in route["segments"]
+        for pin, (x, y) in seg["pad_centers_mm"].items()
+    }
+    coil = route["protected"][1]
+    contacts = [
+        xy
+        for seg in route["segments"]
+        for pin, xy in seg["pad_centers_mm"].items()
+        if pin.rsplit(".", 1)[0] == coil
+    ]
+    points[coil] = [sum(col) / 2 for col in zip(*contacts)]
+    direction = 1 if lane else -1
+    arrows = []
+    for tag, shift, anchor in [
+        (route["source"], 0, "start"),
+        (route["protected"][0], -0.36, "middle"),
+        (coil, 0, "middle"),
+        (route["protected"][2], 0.36, "middle"),
+        (route["terminal"], 0, "end"),
+    ]:
+        x, y = points[tag.split(".")[0]]
+        arrows.append(
+            f'<path d="M{x} {y + direction * 0.19} L{x + shift} {y + direction * 0.85}" stroke="#c5e6ea" stroke-width=".026"/>'
+            f'<text x="{x + shift}" y="{y + direction * 1.17}" fill="#f1fbfb" text-anchor="{anchor}" dominant-baseline="central" font-size=".41">{escape(tag)}</text>'
+        )
+    return "".join(arrows)
+
+
 def report(data, shapes):
     def safe(x):
         return escape(str(x), quote=True)
@@ -20,9 +52,9 @@ def report(data, shapes):
     labels = ["无线收发", "雷达接收"]
     bounds = [g.bounds for _, g in shapes]
     vias = [p["via_mm"] for route in data["paths"] for p in route["returns"]]
-    x0 = min(t[0] for t in bounds) - 1.4
+    x0 = min([t[0] for t in bounds] + [p[0] for p in vias]) - 1.4
     y0 = min([t[1] for t in bounds] + [p[1] for p in vias]) - 1.2
-    w = max(t[2] for t in bounds) + 1.4 - x0
+    w = max([t[2] for t in bounds] + [p[0] for p in vias]) + 1.4 - x0
     h = max([t[3] for t in bounds] + [p[1] for p in vias]) + 1.2 - y0
     for i, route in enumerate(data["paths"]):
         label = labels[i]
@@ -52,6 +84,8 @@ def report(data, shapes):
             diagrams.append(
                 f'<circle cx="{x}" cy="{y}" r=".16" fill="none" stroke="#f8ffff" stroke-width=".058"><title>{safe(cap["pin"])} · GND</title></circle>'
             )
+        if data["reference_match"]:
+            diagrams.append(reference_labels(route, i))
         diagrams.append("</g>")
         returns = "　".join(
             f"{safe(q['pin'])} · {q['center_distance_mm']:.4f} mm"

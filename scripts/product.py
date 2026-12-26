@@ -661,7 +661,7 @@ def render(data):
         view = f"0 0 {w} {h}"
     labels = escape(
         ", ".join(f"{m['ref']} {m['model']}" for m in data["modules"])
-        or "No confirmed module label"
+        or "未识别到明确的模组标记"
     )
     bridge_note = (
         (
@@ -688,7 +688,7 @@ def render(data):
     )
     return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>板边与射频路径检查</title>
 <style>body{{background:#f2f6fa;color:#163240;font:16px/1.5 system-ui;margin:3vw}}main{{display:grid;grid-template-columns:3fr 2fr;gap:24px}}svg{{width:100%;max-height:72vh;background:#102b38}}button{{display:block;width:100%;padding:8px;text-align:left;background:white;border:0;border-bottom:1px solid #ccd5dd;overflow-wrap:anywhere}}button:hover,button.active{{background:#ffd7cd}}g{{opacity:.28}}g.hit{{opacity:1}}summary{{cursor:pointer;color:#15577d}}code{{overflow-wrap:anywhere}}g.active>*{{stroke:#ff412e;stroke-width:.45;fill:#ff674c;fill-opacity:.6}}#list{{max-height:60vh;overflow:auto}}select{{padding:8px}}@media(max-width:720px){{main{{display:block}}}}</style>
-<h1>板边与射频路径检查 · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · 板边检查深度 {depth} mm</p>{bridge_note}{panel(check)}<main><div><svg id="board" viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>青色走线 · 黄色过孔和焊盘 · 蓝色器件包围框 · 粉色限制区</p><p>橙色器件为保留位，绿色器件为可调位。红色标出已定位的异常对象。</p></div><div><select id="edge" aria-label="检查区域">{opts}</select> <select id="layers" aria-label="铜层"><option value="all">全部铜层</option><option value="1">顶层</option><option value="2">底层</option></select> <b id="count"></b><p>单击列表可在板图中高亮对应图元。</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}
+<h1>板边与射频路径检查 · {w} × {h} mm</h1><p>{labels} · {"矩形板框" if data["frame"] == "rectangle" else "端点包围框"} · 板边检查深度 {depth} mm</p>{bridge_note}{panel(check)}<main><div><svg id="board" viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>青色走线 · 黄色过孔和焊盘 · 蓝色器件包围框 · 粉色限制区</p><p>橙色器件为保留位，绿色器件为可调位。红色标出已定位的异常对象。</p></div><div><select id="edge" aria-label="检查区域">{opts}</select> <select id="layers" aria-label="铜层"><option value="all">全部铜层</option><option value="1">顶层</option><option value="2">底层</option></select> <b id="count"></b><p>单击列表可在板图中高亮对应图元。</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}
 <style>table{{border-collapse:collapse}}th,td{{padding:.35em .85em;border-bottom:1px solid #c3d4de;text-align:left;overflow-wrap:anywhere}}</style>
 {radio_status}{edge_panel(data)}
 <p>按图元包围框初筛，同一图元可能进入多条板边的检查区。未解析图元共 {data["unresolved"]} 个。落图前需另查参考地、净空和射频结果。</p>{detail}
