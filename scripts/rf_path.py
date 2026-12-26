@@ -134,7 +134,14 @@ def trace(parts, source=None):
 def summary(paths):
     rows = []
     for path in paths:
-        chain = [path["source"] + "." + path["pin"]]
+        qualifier = (
+            "星闪候选 · "
+            if path.get("ws63_candidate")
+            else "未确认为星闪馈点 · "
+            if "ws63_candidate" in path
+            else ""
+        )
+        chain = [qualifier + path["source"] + "." + path["pin"]]
         for step in path["steps"]:
             chain.append(
                 step["net"] + "".join(" (" + r + " to ground)" for r in step["shunt"])

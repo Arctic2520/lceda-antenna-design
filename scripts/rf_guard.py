@@ -17,6 +17,49 @@ def needs_review(model):
     return bool(re.search(r"WS63|ESP32[-_ ]?C3|BMH63", str(model), re.I))
 
 
+def ws63_ports(parts):
+    """Only classify chip/package evidence, never infer a module pin from a net name."""
+    rule = read(RULES)["WS63"]
+    rows = []
+    for p in parts:
+        texts = (str(p["model"] or ""), str(p["package"] or ""))
+        if not any(re.search(r"BMH63|WS63", s, re.I) for s in texts):
+            continue
+        chip = p["model"] in rule["model"] and p["package"] == rule["package"]
+        module = any(re.search("BMH63", s, re.I) for s in texts)
+        pin = rule["pin"]
+        ref = p["ref"]
+        net = p["pins"].get(pin) if chip and not module else None
+        usable = (
+            isinstance(net, str)
+            and net.strip()
+            and net.strip().rsplit("/", 1)[-1].upper()
+            not in GROUND | {"RFI", "PGND", "NC", "GND_RF"}
+            and not net.lower().startswith("unconnected-")
+            and net != p["pins"].get("40")
+        )
+        rows.append(
+            dict(
+                ref=ref,
+                model=p["model"],
+                package=p["package"],
+                source=ref + "." + pin if usable else None,
+                net=net,
+                excluded_pin=ref + ".40"
+                if chip and p["model"] == "WS63EV100"
+                else None,
+                reason="module_rf_unverified"
+                if module
+                else "package_unverified"
+                if not chip
+                else "schematic_review"
+                if usable
+                else "rf_pin_unresolved",
+            )
+        )
+    return rows
+
+
 def _require(ok, reason):
     if not ok:
         raise ValueError(reason)
@@ -365,6 +408,7 @@ def check_slots(document, path, slots, measurement):
         )
     if (
         not check.get("rule")
+        and not document.get("ws63_ports")
         and not needs_review(path.get("model", ""))
         and not any(
             needs_review(m.get("model", "")) for m in document.get("modules", [])
@@ -395,6 +439,10 @@ def check_slots(document, path, slots, measurement):
 
 
 NOTES = {
+    "module_rf_unverified": "模组未确认外接射频脚。其他芯片的 RF_IN 网络不能作为星闪馈点。",
+    "package_unverified": "核对裸芯片型号和封装后再选择射频引脚。",
+    "rf_pin_unresolved": "收发引脚缺少独立信号网，请核对原理图。",
+    "chip_profile_required": "先核对原理图、位号和封装，保留芯片侧滤波电路。",
     "review_copper_bridge": "桥接铜涉及射频网络或网络信息不全。请先复核原理图与铺铜后的导通路径。",
     "signal_gap_or_loop": "该信号网有断点或回路。核对相邻线段端点，不能仅凭相同网名认为导通。",
     "signal_pad_mismatch": "走线端点与信号焊盘不匹配。检查焊盘编号、器件方向和线段终点。",
@@ -406,7 +454,6 @@ NOTES = {
     "signal_trace_contact": "信号走线与不同网络的顶层铜线相交或接触。",
     "unreviewed_signal_branch": "发现未核实的支路端点。先对照原理图与回流设计。",
     "review_signal_pad": "无法唯一识别顶层信号焊盘。请核对封装、层和引脚编号。",
-    "chip_profile_required": "先提供与原理图及实际封装相符的射频规则。",
 }
 
 

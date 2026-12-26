@@ -21,6 +21,12 @@ def inspect_data(path, profile=None, *, depth=8):
 def execute(root, op, file, *, profile=None, depth=8):
     root = Path(root).resolve(strict=True)
     p = checked(root, file)
+    if op == "rf_review" and p.suffix.lower() == ".kicad_pcb":
+        from ws63_board import review
+
+        paired = checked(root, profile)
+        result, _ = review(p, paired)
+        return dict(ok=False, reason="ws63e_reference_only", **result)
     if op in ("inspect", "trace", "rf_review"):
         if p.suffix.lower() not in (".epro", ".epro2", ".eprj3"):
             raise ValueError("Unsupported board")
@@ -58,14 +64,13 @@ def execute(root, op, file, *, profile=None, depth=8):
                 unresolved_items=d["unresolved_items"],
                 geometry_check=d["geometry_check"],
                 size_mm=d["size_mm"],
+                **({"bridges": d["bridges"]} if d.get("bridges") else {}),
                 **(
-                    {
-                        "bridges": d["bridges"],
-                        "interface_check": d.get("interface_check"),
-                    }
-                    if d.get("bridges")
+                    {"interface_check": d["interface_check"]}
+                    if "interface_check" in d
                     else {}
                 ),
+                **({"ws63_ports": d["ws63_ports"]} if "ws63_ports" in d else {}),
                 modules=d["modules"],
                 conflicts=[x["id"] for x in d["items"] if "top" in x["edges"]],
             )

@@ -2,7 +2,7 @@
 
 import argparse
 import hashlib
-from rf_guard import review, panel, needs_review
+from rf_guard import review, panel, needs_review, ws63_ports
 import collections
 import json
 import math
@@ -446,6 +446,24 @@ def analyze(rows, lib, depth, feed=None, profile=None):
         items=items,
     )
     data["edges"] = edge_summary(data)
+    ports = ws63_ports(parts)
+    if ports:
+        data["ws63_ports"] = ports
+        if not profile:
+            for row in ports:
+                if (
+                    row["source"]
+                    and not any(
+                        p["source"] + "." + p["pin"] == row["source"]
+                        for p in data["rf_paths"]
+                    )
+                    and not feed
+                ):
+                    for path in trace(parts, row["source"]):
+                        path.update(
+                            evidence="package pin, schematic required",
+                        )
+                        data["rf_paths"].append(path)
 
     if profile and "rule" in profile:
         check, path = review(parts, profile, data)
@@ -471,12 +489,13 @@ def analyze(rows, lib, depth, feed=None, profile=None):
         from rf_path import validate
 
         data["interface_check"] = validate(data["rf_paths"], profile)
-    if not (profile and "rule" in profile) and any(
-        needs_review(p["model"]) for p in data["rf_paths"]
+    if not (profile and "rule" in profile) and (
+        any(needs_review(p["model"]) for p in data["rf_paths"]) or ports
     ):
-        data["interface_check"] = dict(
-            ok=False, reason="chip_profile_required", editable=[]
-        )
+        reason = "chip_profile_required"
+        if len(ports) == 1 and not ports[0]["source"]:
+            reason = ports[0]["reason"]
+        data["interface_check"] = dict(ok=False, reason=reason, editable=[])
     signal_nets = {
         step["net"] for row in data["rf_paths"] for step in row.get("steps", [])
     }
@@ -497,6 +516,12 @@ def analyze(rows, lib, depth, feed=None, profile=None):
     if not data.get("interface_check", {}).get("ok", True):
         for p in data["rf_paths"]:
             p["status"] = "blocked"
+    # Preserve the exact path bound to a successful signed-off interface.
+    if ports and not data["interface_check"]["ok"]:
+        for path in data["rf_paths"]:
+            path["ws63_candidate"] = any(
+                row["source"] == path["source"] + "." + path["pin"] for row in ports
+            )
     return data
 
 
@@ -650,11 +675,22 @@ def render(data):
         if data.get("bridges")
         else ""
     )
+    ports = data.get("ws63_ports", [])
+    radio_status = "".join(
+        f"<p>星闪 · {escape(row['ref'])}　{escape(row['source'] or '外接馈点待核对')}　{escape(row['net'] or '')}"
+        + (
+            f"　排除雷达接收脚 {escape(row['excluded_pin'])}"
+            if row["excluded_pin"]
+            else ""
+        )
+        + "</p>"
+        for row in ports
+    )
     return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>板边与射频路径检查</title>
 <style>body{{background:#f2f6fa;color:#163240;font:16px/1.5 system-ui;margin:3vw}}main{{display:grid;grid-template-columns:3fr 2fr;gap:24px}}svg{{width:100%;max-height:72vh;background:#102b38}}button{{display:block;width:100%;padding:8px;text-align:left;background:white;border:0;border-bottom:1px solid #ccd5dd;overflow-wrap:anywhere}}button:hover,button.active{{background:#ffd7cd}}g{{opacity:.28}}g.hit{{opacity:1}}summary{{cursor:pointer;color:#15577d}}code{{overflow-wrap:anywhere}}g.active>*{{stroke:#ff412e;stroke-width:.45;fill:#ff674c;fill-opacity:.6}}#list{{max-height:60vh;overflow:auto}}select{{padding:8px}}@media(max-width:720px){{main{{display:block}}}}</style>
 <h1>板边与射频路径检查 · {w} × {h} mm</h1><p>{labels} · {data["frame"]} · 板边检查深度 {depth} mm</p>{bridge_note}{panel(check)}<main><div><svg id="board" viewBox="0 0 {w} {h}">{"".join(body)}<rect id="strip" fill="#ff6d43" fill-opacity=".18" stroke="#ff9269" stroke-width=".18" pointer-events="none"/></svg><p>青色走线 · 黄色过孔和焊盘 · 蓝色器件包围框 · 粉色限制区</p><p>橙色器件为保留位，绿色器件为可调位。红色标出已定位的异常对象。</p></div><div><select id="edge" aria-label="检查区域">{opts}</select> <select id="layers" aria-label="铜层"><option value="all">全部铜层</option><option value="1">顶层</option><option value="2">底层</option></select> <b id="count"></b><p>单击列表可在板图中高亮对应图元。</p><div id="list">{"".join(listing)}</div></div></main>{summary(data.get("rf_paths", []))}
 <style>table{{border-collapse:collapse}}th,td{{padding:.35em .85em;border-bottom:1px solid #c3d4de;text-align:left;overflow-wrap:anywhere}}</style>
-{edge_panel(data)}
+{radio_status}{edge_panel(data)}
 <p>按图元包围框初筛，同一图元可能进入多条板边的检查区。未解析图元共 {data["unresolved"]} 个。落图前需另查参考地、净空和射频结果。</p>{detail}
 <script>
 const $=id=>document.getElementById(id),w={w},h={h},d={depth}

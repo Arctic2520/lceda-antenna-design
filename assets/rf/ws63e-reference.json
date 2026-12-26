@@ -1,0 +1,29 @@
+{
+  "board": "WS63E",
+  "title": "WS63E 四层星闪开发板",
+  "publisher": "CC",
+  "url": "https://p.eda.cn/d-1452172949254569984",
+  "reference_license": "CC BY-SA 4.0",
+  "revision": "2026-12-21",
+  "archive_sha256": "07319342c6962302d2f9ff695f76a1c0405545c520dd8a08b96d425880059c74",
+  "files_sha256": {
+    "kicad_pcb": "d60818cb1461665e1dc2437cdbe593aab908bbd713e8cfad4da31ccf8c522929",
+    "kicad_sch": "1f687ddaca6a8c53aa39a858108beb61f0be9ea9ae9ae25f4a1091931e33240c"
+  },
+  "archive_dir": "SW63E-KiCad10.99",
+  "schematic_alias": "SW63E",
+  "reference": "U1",
+  "nominal_thickness_mm": 0.8,
+  "stackup": "JLC04081H-7628",
+  "calculation_layers_um": [
+    35,
+    210.4,
+    15.2,
+    250,
+    15.2,
+    210.4,
+    35
+  ],
+  "reference_ground": "In2.Cu",
+  "drc_sha256": "336b8a9390c854451dfd39af6015d67cdc4fe0004a69ccfeca1b2c7c1fbbcbcf"
+}

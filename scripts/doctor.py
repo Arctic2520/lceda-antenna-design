@@ -108,7 +108,7 @@ def check(profile):
             ", ".join(missing) if missing else "entry points and samples present",
             "Install from a complete source archive into a new directory.",
         )
-    if profile in ("rf", "nfc", "all", "four-port", "native", "replay"):
+    if profile in ("rf", "nfc", "all", "four-port", "native", "replay", "ws63"):
         mods = ["numpy"]
         if profile in ("rf", "nfc", "all", "four-port"):
             mods += ["matplotlib"]
@@ -116,7 +116,7 @@ def check(profile):
             mods += ["h5py", "openEMS", "CSXCAD"]
         if profile == "four-port":
             mods += ["skrf", "skrf.circuit"]
-        if profile == "native":
+        if profile in ("native", "ws63"):
             mods += ["shapely"]
         probe = """import sys,os
 from pathlib import Path
@@ -145,7 +145,7 @@ for name in sys.argv[1:]:
                 if msg
                 else str(rc),
                 "Use scripts/setup_windows.py --pi or install the optional packages in references/four-port.md."
-                if profile in ("native", "four-port")
+                if profile in ("native", "four-port", "ws63")
                 else "Run the setup command, then use its Python. Check OPENEMS_INSTALL_PATH and matching wheels.",
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
@@ -221,7 +221,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--profile",
-        choices=["skill", "rf", "nfc", "eda", "native", "replay", "four-port", "all"],
+        choices=[
+            "skill",
+            "rf",
+            "nfc",
+            "eda",
+            "native",
+            "replay",
+            "four-port",
+            "ws63",
+            "all",
+        ],
         default="all",
     )
     parser.add_argument("--json", action="store_true")

@@ -8,6 +8,7 @@
 |---|---|---|
 | 安装并检查环境 | [setup_windows.py](setup_windows.py) · [doctor.py](doctor.py) | [离线安装](../references/runtime.md)用 `--skill-only`。求解器和 EDA 分开检查 |
 | 查板边、元件和射频网络 | [product.py](product.py) · [rf_example.py](rf_example.py) | 按[原理图](../references/rf-protection.md)核实引脚，打开 `board1.html` |
+| 核对 WS63E 收发和雷达接收路径 | [ws63_board.py](ws63_board.py) | 用[公开四层板](../references/ws63-reference.md)核对原理图与 PCB，打开 `index.html` |
 | 比较单个结构的参数 | [antenna.py](antenna.py) · [optimize.py](optimize.py) | 先用 `antenna.py --plan-only` 筛查几何，再[搜索和复核](../references/optimization.md) |
 | 切换天线结构 | [select_antenna.py](select_antenna.py) | 先用默认规则核对 `ranking.json`、`curves.html` 与 `design.html` |
 | 比较板边、偏移、材料和线宽 | [joint.py](joint.py) | [联合选型](../references/optimization.md)先用 `--plan-only`，检查 `plan.json` 中排除的组合 |

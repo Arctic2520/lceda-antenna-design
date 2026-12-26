@@ -127,7 +127,7 @@ def sweep(file: str) -> dict:
 
 @server.tool(annotations=READ)
 def rf_review(file: str, profile: str) -> dict:
-    """Check a single PCB and an independently reviewed WS63 or ESP32-C3 schematic profile. Protected radio parts must never be tuned. An ok result only identifies adjustable sites."""
+    """Check a single JLCEDA PCB with a reviewed WS63 or ESP32-C3 profile. For the WS63E reference .kicad_pcb, pass the .kicad_sch file as profile. A verified trace alone never grants adjustable sites."""
     return execute(root, "rf_review", file, profile=profile)
 
 
