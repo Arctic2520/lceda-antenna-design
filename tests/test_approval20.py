@@ -10,13 +10,36 @@ import test_edges20 as fixture
 from antenna import read, save, fingerprint
 from pcb_source import Board
 from pcb_copy import snapshot, fingerprint as source_digest, readback
-from joint import run, candidates
+from joint import run, candidates, cli_summary
+from outcome import outcome
 from planar import geometry
 from placement_review import make_preview, file_sum, evidence_digest, confirm, publish
 from toolkit import prepare, placement_job, place_reviewed
 
 
 class Approval(unittest.TestCase):
+    def test_exit_message_distinguishes_rf_failure_from_no_geometry(self):
+        for stage in ("goal_missed", "no_geometry"):
+            where = self.root / stage
+            with self.assertRaises(SystemExit), outcome(where) as details:
+                where.mkdir()
+                info = read(self.out / "decision.json") | {
+                    "stage": stage,
+                    "selected": None,
+                }
+                save(where / "decision.json", info)
+                message = cli_summary(where)
+                self.assertEqual(message["stage"], stage)
+                details["message"] = message["message"]
+                raise SystemExit(3)
+            status = read(where / "status.json")
+            self.assertEqual(status["exit_code"], 3)
+            self.assertEqual(status["message"], message["message"])
+        self.assertNotEqual(
+            read(self.root / "no_geometry/status.json")["message"],
+            read(self.root / "goal_missed/status.json")["message"],
+        )
+
     def setUp(self):
         fixture.EdgeChecks.setUp(self)
         fixture.EdgeChecks.build(self)

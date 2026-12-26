@@ -162,6 +162,7 @@ STATES = {
     "pending": "已通过仿真，待确认铜形",
     "verified": "副本已通过回读与 DRC",
     "declined": "已取消落图",
+    "approval_changed": "确认与本轮预览不一致",
     "unverified": "副本未完成核验",
 }
 
@@ -173,6 +174,7 @@ FOLLOW_UP = {
     "simulation_only": "需先核实该结构的馈电和接地方式，当前只保留仿真结果。",
     "pending": "核对下方铜形、馈点与原工程摘要，确认后才能生成副本。",
     "declined": "保留仿真记录。如需另做副本，先重新核对本次预览。",
+    "approval_changed": "未写入副本。检查源工程、配置和求解记录，重新预览并确认本次铜形。",
     "unverified": "打开 status.json 查看错误，检查编辑器回读与 DRC。不要使用未核验目录打样。",
     "verified": "查看变更清单与回读，确认保留的走线和新增测试焊盘。射频指标为仿真值。",
 }

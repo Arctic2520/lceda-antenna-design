@@ -17,6 +17,7 @@ def notice(message):
 
 @contextmanager
 def outcome(directory):
+    """Allow a command to describe a reviewed decision on a normal or gated exit."""
     root = Path(directory) if directory else None
     fresh = root and not root.exists() and not root.is_symlink()
     warnings = []
@@ -24,8 +25,9 @@ def outcome(directory):
     code = 0
     status = "ok"
     message = "Completed"
+    description = {}
     try:
-        yield
+        yield description
     except BaseException as exc:
         code = (
             exc.code if isinstance(exc, SystemExit) and isinstance(exc.code, int) else 1
@@ -53,6 +55,8 @@ def outcome(directory):
     finally:
         _notices.reset(token)
         if fresh:
+            if code in (0, 3, 4) and description.get("message"):
+                message = description["message"]
             evidence = (
                 sorted(p.name for p in root.iterdir() if p.is_file())
                 if root.is_dir()

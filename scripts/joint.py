@@ -1,6 +1,7 @@
 """Search reserved PCB edges, lateral offsets and structures under the same RF limits."""
 
 import argparse
+import json
 import math
 import shutil
 from itertools import product
@@ -12,7 +13,14 @@ from pcb_source import Board, EDGES
 from pcb_copy import snapshot, fingerprint, apply
 from planar import geometry, SCAN, cover
 from project_view import render
-from placement_review import publish, confirm, evidence_digest, make_preview, file_sum
+from placement_review import (
+    publish,
+    confirm,
+    evidence_digest,
+    make_preview,
+    file_sum,
+    STATES,
+)
 
 
 def finite(x):
@@ -327,9 +335,12 @@ def run(
     preview = make_preview(
         pcb, design, win, plan, g, evidence, config_file_hash, ranking=ranked
     )
-    emit("pending", preview)
     if draw:
-        confirm(approval, replay, preview, evidence, config_path)
+        try:
+            confirm(approval, replay, preview, evidence, config_path)
+        except (ValueError, OSError, KeyError, TypeError):
+            emit("approval_changed")
+            raise
         dest = out / "placement"
         dest.mkdir()
         save(dest / "plan.json", plan | dict(source_hash=fingerprint(before)))
@@ -342,6 +353,8 @@ def run(
             emit("unverified", preview)
             raise
         emit("verified", preview, changes)
+    else:
+        emit("pending", preview)
     return 0
 
 
@@ -391,6 +404,21 @@ def report(out, rows):
     (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf8")
 
 
+def cli_summary(out):
+    info = read(out / "decision.json")
+    stage = info["stage"]
+    return dict(
+        stage=stage,
+        message=STATES[stage],
+        report="index.html",
+        edge_counts={edge: info["edges"][edge]["count"] for edge in EDGES},
+        budget=info["solves_upper_bound"],
+        verified_cases=info["verified_cases"],
+        selected=info["selected"],
+        copy_verified=info["copy_verified"],
+    )
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("source", type=Path)
@@ -406,20 +434,22 @@ if __name__ == "__main__":
         "--confirm-preview", help="SHA-256 of the reviewed proposal from a prior run"
     )
     args = ap.parse_args()
-    with outcome(args.output):
+    with outcome(args.output) as description:
         try:
-            raise SystemExit(
-                run(
-                    args.source,
-                    read(args.config),
-                    args.output,
-                    args.plan_only,
-                    args.draw,
-                    args.replay,
-                    args.resume,
-                    approval=args.confirm_preview,
-                    config_path=args.config,
-                )
+            code = run(
+                args.source,
+                read(args.config),
+                args.output,
+                args.plan_only,
+                args.draw,
+                args.replay,
+                args.resume,
+                approval=args.confirm_preview,
+                config_path=args.config,
             )
+            summary = cli_summary(args.output)
+            description["message"] = summary["message"]
+            print(json.dumps(summary, ensure_ascii=False))
+            raise SystemExit(code)
         except (ValueError, KeyError, RuntimeError, OSError, TypeError) as exc:
             ap.error(str(exc))
