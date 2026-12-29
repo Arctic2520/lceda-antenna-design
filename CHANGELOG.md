@@ -1,6 +1,8 @@
 # 版本记录
 
-## V2.0 P1 工作分支
+## [V2.0 P1](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p1)
+
+- [RevB 手焊与实测包](references/pi.md)将目录工程、Gerber、底面焊盘、扫频与采集记录放在同一目录。打包前检查铜形、板图和设计规则回读，导入台账时核对原始曲线、文件名与校准面。
 
 - [离线扫频页](assets/sweep.html)可检查单独的 50 Ω 负载和 RevB 的同板记录。支持按文件名分组、六条曲线逐频对照、恢复漂移与分步复查。
 - [串联器件复算](references/sensitivity.md)比较 26 款 0603 电容，在容量区间内检查网格差异峰值。J1 对照报告分别列出标称预测和容量扰动。

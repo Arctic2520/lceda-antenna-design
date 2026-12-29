@@ -17,6 +17,24 @@ python scripts/rf_example.py ws63 runs/blocked --mode keepout
 
 分别打开 `runs/clear/review/board1.html` 和 `runs/blocked/review/board1.html`。第一组识别出可调的 C3、L2、C4。第二组返回代码 3，报告中可定位 `gnd-via`。将型号换成 `esp32-c3` 可检查另一套配置。[原理图与馈点核对方法](../references/rf-protection.md)
 
+## 比较 RevB 器件模型和同板记录
+
+在含 `SKILL.md` 的目录运行以下三条命令。前两条需要 Python 3.13 和 NumPy，第三条只用标准库。
+
+```sh
+python scripts/pi_catalog.py runs/nominal
+python scripts/pi_sensitivity.py runs/sensitivity
+python scripts/bench_ledger.py runs/bench --demo
+```
+
+| 打开的文件 | 预期结果 |
+|---|---|
+| `runs/nominal/index.html` | 26 款模型中 12 款通过标称筛选。1.0 pF 的带内最差 S11 为 −18.392 dB |
+| `runs/sensitivity/index.html` | 容量扰动 ±0.1 pF 后有 9 款入围。1.0 pF 型号在区间内部出现 1.024 dB 的网格差异 |
+| `runs/bench/comparison/report.html` | 六次合成扫频分成直连、换件、恢复三组。命令行输出 `synthetic improved`，报告标明合成数据 |
+
+前两项使用随包的模型计算记录。[原始器件复算](../references/sensitivity.md)另需本地 S2P 文件。最后一项演示如何判断重复性与漂移，实板扫频请按[同板流程](../references/session.md)另建目录。
+
 ## 找到对应的设计记录
 
 | 要回答的问题 | 打开记录 | 读图或判断依据 |

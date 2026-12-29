@@ -5,6 +5,18 @@
 
 给出一份嘉立创 EDA 专业版工程和目标频段，助手会检查四条板边的净空，沿原理图核对射频路径，用 openEMS 比较放得下的天线。确认铜形后，助手在工程副本上绘制，再重开副本核对网络、走线和设计规则（DRC）。打样后，可导入矢量网络分析仪的 S1P 文件比较换件前后的反射。
 
+## 从哪里开始
+
+下载 [V2.0 P1](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p1) 的任一压缩包，先完整解压。前两项可直接用浏览器离线打开。
+
+| 你要做的事 | 下载 | 解压后打开 |
+|---|---|---|
+| 比较天线结构，查看仿真曲线和板边冲突 | [选型与仿真报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-review.zh-CN.zip) | `review/index.html` |
+| 查看 RevB 底面焊盘，核对换件前后的 S11 | [RevB 手焊与实测包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-RevB.zip) | `RevB/index.html`，进入“检查扫频”后可先点“看合成示例” |
+| 在自己的工程中运行 | [源码与 Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1.zip) | 按[安装指南](references/runtime.md)选择离线检查、仿真或绘制 |
+
+## 23 mm 走线板上，哪种天线能放得下？
+
 ![23 × 45 mm 走线板的顶层铜形和六组仿真结果。c00 最差 S11 为 −13.039 dB，c03 的数值复核未通过。](examples/v2.0/selection/overview.svg)
 
 在这块 **23 × 45 mm 走线板**上，4 条板边、2 个馈点偏移和 3 种铜形共组成 24 个方案。6 个通过几何检查，2 个覆盖 2402–2480 MHz 全带，其中只有 **c00** 通过网格与空气域复核。它的尾段长 1 mm，带内最差 S11 为 **−13.039 dB**。副本保留原走线，新增 12 个铜形和 2 个测试焊盘，回读和 DRC 通过。[查看结果与判断依据](examples/v2.0/README.md)
@@ -51,7 +63,7 @@ python scripts/product.py device.epro2 runs/edges --depth 8
 
 将 S1 设为 **1.1、1.2、1.3 pF**，每个容值单独跑三档网格。九次全波仿真中，最差 S11 为 **−15.489 dB**，出现在 1.3 pF、2480 MHz。打开 `runs/review/terminal/index.html` 可逐频对照[带载数据](examples/v2.0/confirmation/loaded.csv)。这里使用理想电容，实际器件还需同板复测。
 
-考虑 0603 封装后，[26 款村田电容模型](references/sensitivity.md)中 1.0 pF 的标称预测最优。把容量扰动 ±0.1 pF 后，这一型号在区间内部出现 1.024 dB 的网格差异。按 1 dB 复核线筛选后，1.1 pF 在 9 个入围型号中余量最大。打样时可先给 RevB 焊 0 Ω，再用[离线扫频页](assets/sweep.html)检查两次直连记录，决定是否换件。
+考虑 0603 封装后，[26 款村田电容模型](references/sensitivity.md)中 1.0 pF 的标称预测最优。只改变容量 ±0.1 pF，保留其余串联阻抗时，这一型号在区间内部出现 1.024 dB 的网格差异，超过 1 dB 复核线。9 个入围型号中，1.1 pF 的区间最差 S11 最低，为 **−14.236 dB**。可先用它做同板换件试验。
 
 历史网格仍可独立复现。P1 并联 0.8 pF 时，带内最差 S11 从 −10.21 dB 变为 −9.76 dB，达标判断翻转，程序停止这组数据的自动筛选。
 
@@ -60,6 +72,12 @@ python scripts/product.py device.epro2 runs/edges --depth 8
 ```sh
 python scripts/pi_dashboard.py examples/v1.9 runs/compare
 ```
+
+## RevB 要不要换电容？
+
+先让 P1、P2 留空，S1 焊 0 Ω。在同一校准面独立扫两次，将 `A1.s1p` 和 `A2.s1p` 放入[离线扫频页](assets/sweep.html)。如果两次都满足 2402–2480 MHz 全带 S11 ≤ −10 dB，且没有复测提示，只为达标时可以保留 0 Ω。
+
+要比较换件效果，在同一块板上换入电容，扫两次，再恢复 0 Ω 重测两次。[同板台账](references/session.md)用六份原始文件核对组内差异与恢复漂移。校准停在 SMA 端时，结果包含转接线，只比较相同接法下的变化。
 
 ## 按任务查找
 
@@ -81,4 +99,4 @@ python scripts/pi_dashboard.py examples/v1.9 runs/compare
 
 按 [REUSE.toml](REUSE.toml) 查看各文件的授权范围。用户提供的工程仍归原权利人所有。复用包内设计时请保留对应的许可与署名。外部求解器、器件库和厂商参考资料沿用各自的许可。
 
-[Arctic2520](https://github.com/Arctic2520) · V2.0 P0 · #嘉立创EDA AI生态热身赛
+[Arctic2520](https://github.com/Arctic2520) · V2.0 P1 · #嘉立创EDA AI生态热身赛

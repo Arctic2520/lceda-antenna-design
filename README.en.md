@@ -5,6 +5,8 @@
 
 Trace an RF path on a populated board, compare antenna designs with openEMS, draw the winner on a JLCEDA Pro project copy, and tune the matching network from a calibrated sweep. Run the Python tools directly or install the Codex skill.
 
+Download the [V2.0 P1 source and Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1.zip), [interactive report](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-review.zh-CN.zip) or [RevB bench kit](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-RevB.zip). Extract the entire archive first. The two Chinese-language reports open locally in a browser. In the bench kit, open `RevB/index.html` for the assembly drawing, sweep viewer and session form.
+
 ## Replay the 23 mm board
 
 Run `python scripts/review_examples.py runs/review` with Python 3.13 and NumPy. Open `runs/review/index.html` to inspect the routed demo and `runs/review/terminal/index.html` to compare the fixture traces.
@@ -88,7 +90,7 @@ Run `python scripts/tune.py examples/v1.7/pi/direct.s1p runs/line --kind simulat
 
 A routed 23 × 45 mm example checks four edges, two offsets and two antenna structures. Four combinations fit. None passed all checks. A separate short-tail MIFA run reached −13.02 dB worst-case S11 over 2402–2480 MHz, including four material and width combinations. The project copy passed DRC and preserved 155 source records.
 
-The [π fixture](examples/v1.7/pi/assembly.svg) retains the V1.6 radiator with a separate bottom feed. Start with a 0 Ω link at S1 and leave P1 and P2 open. A 1.5 pF series capacitor is a candidate for a second sweep. The [simulation traces](examples/v1.7/pi/curves.csv) use simplified connector models. Keep the same calibration plane for both measurements.
+The [π fixture](examples/v1.7/pi/assembly.svg) retains the V1.6 radiator with a separate bottom feed. Start with a 0 Ω link at S1 and leave P1 and P2 open. For a RevB comparison, try 1.1 pF at S1, then restore the link. Record two independent sweeps per state at the same calibration plane. The 1.5 pF value belongs to the [earlier simulation](examples/v1.7/pi/curves.csv), which uses simplified connector models.
 
 ```sh
 python scripts/demo_project.py runs/source

@@ -48,7 +48,7 @@ label:has(input:checked){color:#006456}aside{border-left:3px solid #b8602a;paddi
 <tr><td>B</td><td>1.1 pF</td><td>B1.s1p、B2.s1p</td><td>观察换件效果</td></tr>
 <tr><td>A2</td><td>恢复 0 Ω</td><td>R1.s1p、R2.s1p</td><td>检查恢复漂移</td></tr>
 </tbody></table></div>
-<p>每次等新一轮扫频结束再导出。先在<a href="sweep.html">扫频页</a>选两份 A。只关心匹配目标时，两次均达标即可保留直连。验证换件时再选前四份、全六份。每次只比较一种容量，换另一种电容时重新建组。</p>
+<p>每次等新一轮扫频结束再导出。先在<a href="sweep.html">扫频页</a>选两份 A。只关心匹配目标时，两次均达标且没有复测提示即可保留直连。若最差值恰在 −10 dB，先复测确认余量。验证换件时再选前四份、全六份。每次只比较一种容量，换另一种电容时重新建组。</p>
 <p>试验候选为 GRM1885C1H1R1BA01D。1.0 pF 的<a href="nominal/index.html">标称预测</a>最好，但容量改变后网格差异超过 1 dB。1.1 pF 在<a href="sensitivity/index.html">区间复算</a>的入围型号中余量最大。1.2 pF 可作备选。其他同值型号也能实测，请按实际料号记录。器件模型计算与实物测量分开保存。</p>
 <label><input type="checkbox"> 保留原件。RI 为实部和虚部，MA 为线性幅度和相位，DB 为 dB 和相位。仅凭驻波截图无法还原复反射系数。</label>
 <label><input type="checkbox"> 在扫频页检查改善量、恢复漂移和各组是否达到 −10 dB。改善与达标分开判断。S11 不能单独说明效率、增益或通信距离。</label>

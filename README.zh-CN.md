@@ -1,8 +1,10 @@
-# 嘉立创 PCB 天线设计与仿真 · V2.0 P0
+# 嘉立创 PCB 天线设计与仿真 · V2.0 P1
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 
 [首页](README.md) · [按任务找案例](examples/README.md) · [命令索引](scripts/README.md) · [安装与环境](references/runtime.md) · [验收记录](ACCEPTANCE.md) · [开发计划](ROADMAP.md)
+
+可直接下载[交互报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-review.zh-CN.zip)或 [RevB 手焊与实测包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-RevB.zip)。完整解压后，打开对应目录的 `index.html`。样板包内含嘉立创目录工程、Gerber、焊盘图、扫频页和采集表。向板厂提交时只选 `MIFA-PI-0603-1mm-RevB-Gerber.zip`。
 
 ## 离线复算和射频检查
 

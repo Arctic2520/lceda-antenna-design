@@ -6,6 +6,8 @@
 
 ## V2.0 P1 检查范围
 
+先运行[器件筛选和同板记录示例](examples/README.md)。也可下载 [RevB 手焊与实测包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-RevB.zip)，完整解压后进入 `RevB/index.html`，选择“检查扫频”和“看合成示例”。图中应有六条曲线，示例不能直接生成实测台账。
+
 | 验收项 | 检查方法 | 结果 |
 |---|---|---|
 | RevB 测试包 | [核对工程、Gerber 和回读记录](tests/test_revb_kit.py)，逐项检查本地链接和文件摘要 | 板上 9 个焊盘、5 个金属化过孔，P1、S1、P2 的焊盘间隙均为 0.8 mm。缺少回读记录或回读异常时停止打包 |
