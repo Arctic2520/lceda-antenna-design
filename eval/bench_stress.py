@@ -78,8 +78,17 @@ class Fixture:
         return self.raw
 
 
-def sources():
+def sources(browser=False):
     files = [ROOT / p for p in SOURCES]
+    if browser:
+        files.extend(
+            ROOT / p
+            for p in (
+                "eval/bench_browser.py",
+                "scripts/bench_report.py",
+                "assets/sweep.html",
+            )
+        )
     files.extend(sorted((EXAMPLES / "convergence").glob("*/comparison.csv")))
     files.extend(
         [
@@ -194,7 +203,8 @@ def defective(rows, key, index):
 
 
 def check_result(inputs, context, defect=None):
-    dec = _assemble(inputs, context, synthetic=True).decision
+    sample_input = _assemble(inputs, context, synthetic=True)
+    dec = sample_input.decision
     if (
         dec["source"] != "synthetic"
         or dec["candidate"]
@@ -217,15 +227,19 @@ def check_result(inputs, context, defect=None):
             and dec["comparison"] == "withheld"
             and any(row["code"] == reason for row in dec["issues"])
         )
-    return passed, dec
+    return passed, sample_input
 
 
-def run(out, mode="smoke", *, progress=False):
+def run(out, mode="smoke", *, progress=False, browser=False):
     if mode not in ("smoke", "native", "portable"):
         raise ValueError("Choose smoke, native or portable")
     if out.exists() or out.is_symlink():
         raise FileExistsError(out)
-    start = sources()
+    start = sources(browser)
+    compared = 0
+    engine = None
+    if browser:
+        from bench_browser import BrowserBatch
     counters = Counter()
     baseline = []
     failures = []
@@ -242,9 +256,13 @@ def run(out, mode="smoke", *, progress=False):
                 indices = indices[[0, len(indices) // 2, -1]]
             for fmt in formats:
                 clean = {s: encode(s, axis, t, fmt) for s, t in rows.items()}
-                ok, baseline_decision = check_result(clean, context)
+                ok, control = check_result(clean, context)
+                baseline_decision = control.decision
                 if not ok:
                     raise ValueError(f"Invalid baseline for {grid} {pf} {points} {fmt}")
+                if browser:
+                    batch = BrowserBatch(clean, context)
+                    batch.add("control", control)
                 change = baseline_decision["observed_change"]
                 baseline.append(
                     dict(
@@ -263,7 +281,10 @@ def run(out, mode="smoke", *, progress=False):
                             k: encode(k, axis, v, fmt)
                             for k, v in defective(rows, name, index).items()
                         }
-                        ok, d = check_result(clean | extra, context, name)
+                        ok, item = check_result(clean | extra, context, name)
+                        d = item.decision
+                        if browser:
+                            batch.add(f"{name}/{axis[index]}", item, extra, index)
                         if name == "phase" and d["groups"][0]["peak_mhz"] != float(
                             axis[index]
                         ):
@@ -276,6 +297,15 @@ def run(out, mode="smoke", *, progress=False):
                             failures.append(record.strip())
                             if len(failures) >= 20:
                                 raise RuntimeError(f"Repeated mismatches: {failures}")
+                if browser:
+                    try:
+                        check = batch.compare()
+                    except ValueError as exc:
+                        raise ValueError(f"{grid}/{pf}/{points}/{fmt} {exc}") from exc
+                    if engine and engine != check["node"]:
+                        raise ValueError("Node.js version changed during replay")
+                    engine = check["node"]
+                    compared += check["cases"]
                 if progress:
                     print(
                         grid,
@@ -287,8 +317,10 @@ def run(out, mode="smoke", *, progress=False):
                         len(failures),
                         flush=True,
                     )
-    if start != sources():
+    if start != sources(browser):
         raise ValueError("Inputs changed during replay")
+    if browser and compared != len(baseline) + sum(counters.values()):
+        raise ValueError("Partial viewer coverage")
     result = dict(
         schema="revb-stress/1",
         source="perturbed_ideal_fullwave",
@@ -304,6 +336,8 @@ def run(out, mode="smoke", *, progress=False):
         defects=dict(counters),
         coverage=dict(coverage),
         injected=sum(counters.values()),
+        browser_compared=compared,
+        node=engine,
         failed=failures,
         trace_sha256=index_sha.hexdigest(),
     )
@@ -328,8 +362,13 @@ def main():
     ap.add_argument("output", type=Path)
     ap.add_argument("--mode", choices=("smoke", "native", "portable"), default="smoke")
     ap.add_argument("--progress", action="store_true")
+    ap.add_argument(
+        "--browser",
+        action="store_true",
+        help="Reparse the same files in Node.js using the reporting page",
+    )
     a = ap.parse_args()
-    result = run(a.output, a.mode, progress=a.progress)
+    result = run(a.output, a.mode, progress=a.progress, browser=a.browser)
     print(
         len(result["baseline"]),
         "synthetic baselines,",
@@ -338,6 +377,12 @@ def main():
         len(result["failed"]),
         "mismatches",
     )
+    if a.browser:
+        print(
+            result["browser_compared"],
+            "cross-checked with the offline viewer",
+            result["node"],
+        )
     if result["failed"]:
         raise SystemExit(1)
 
