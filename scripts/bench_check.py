@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 from antenna import save
 from bench_decision import MAX_GAP, LOAD_LIMIT, SLOTS, decide
+from bench_precision import PeakInterval
 from bench_session import (
     _example_traces,
     NUMERIC_EPS_DB,
@@ -105,7 +106,8 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
         text = raw.decode("utf-8-sig")
         if not synthetic and simulation_text(text):
             raise ValueError("Do not use demonstration sweeps in a live file check")
-        ref, full = parse_touchstone(text)
+        printed = PeakInterval()
+        ref, full = parse_touchstone(text, observe=printed.observe)
         if ref != 50:
             raise ValueError("Use 50 ohm exports")
         rows = reflection_window(full, 2402, 2480)
@@ -118,6 +120,9 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
             raise ValueError("Use identical start, stop and frequency grid")
         grid = frequencies
         worst, where = band_peak(rows, limit)
+        bounds = printed.peak_db() if 2402 in grid and 2480 in grid else None
+        if bounds and bounds[1] - bounds[0] <= 2 * NUMERIC_EPS_DB:
+            bounds = [worst, worst]
         records.append(
             dict(
                 file=path.name,
@@ -125,6 +130,7 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
                 sha256=before,
                 worst_db=worst,
                 worst_mhz=where,
+                printed_bounds_db=bounds,
                 passes=worst <= limit,
             )
         )

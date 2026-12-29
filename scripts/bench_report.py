@@ -41,6 +41,7 @@ def _chart(raw, slots, local):
             state=row["state"],
             worst_db=row["worst_db"],
             worst_mhz=row["worst_mhz"],
+            printed_bounds_db=row["printed_bounds_db"],
             passes=row["passes"],
             db=[round(20 * math.log10(max(abs(x), 1e-12)), 7) for x in z],
         )

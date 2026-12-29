@@ -317,6 +317,10 @@ class Handheld(unittest.TestCase):
                         for field, val in x.items():
                             if isinstance(val, float):
                                 self.assertAlmostEqual(val, y[field], 8)
+                            elif field == "printed_bounds_db" and val is not None:
+                                self.assertEqual(len(val), 2)
+                                for edge, other in zip(val, y[field], strict=True):
+                                    self.assertAlmostEqual(edge, other, 10)
                             else:
                                 self.assertEqual(val, y[field])
 

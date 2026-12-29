@@ -9,6 +9,8 @@ Download the [V2.0 P1 source and Skill](https://github.com/Arctic2520/lceda-ante
 
 ## Decide whether to replace the RevB link
 
+Keep the original number of digits in each S1P file. A linear magnitude printed as `0.316` can fall on either side of −10 dB before rounding. If rounding could change a decision, the report lists the affected sweeps and requests a repeat. Export more digits from the instrument if possible. Appending zeros hides this ambiguity.
+
 The P1 kit above still supplies the board and assembly drawings. For P2, extract the current source and open [assets/sweep.html](assets/sweep.html) in a browser. Select the built-in demonstration to try ten synthetic cases. A phase shift can call for a retest even when two magnitude traces overlap.
 
 1. Leave P1 and P2 open and fit a 0 Ω link at S1. For a 201-point VNA, set 2390–2490 MHz before calibrating. Choose the actual reference plane. An SMA calibration includes the adapter in the measurement.

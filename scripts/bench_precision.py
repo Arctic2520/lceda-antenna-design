@@ -1,0 +1,94 @@
+"""Sensitivity of peak S11 to one export convention, independent of VNA accuracy."""
+
+from itertools import product
+from math import hypot, log10
+
+
+def half_step(token):
+    """Half of the last printed place, including the exponent in scientific notation."""
+    base, _, exponent = token.partition("E")
+    fraction = base.partition(".")[2]
+    # A literal 0 in an RI column often denotes an exact zero component.
+    # With no fractional places we make no assumption of half a unit of error.
+    if not fraction and not base.strip("+-0."):
+        return 0.0
+    scale = (float(exponent) if exponent else 0) - len(fraction)
+    # The displayed range is clipped to [-240, 0] dB for passive data.
+    return 0.5 * 10.0 ** min(scale, 3)
+
+
+def clamp_db(v):
+    return min(0.0, max(-240.0, v))
+
+
+def magnitude_db(g):
+    return clamp_db(20 * log10(max(1e-12, g)))
+
+
+class PeakInterval:
+    """Track extrema on the original grid. Do not replace the observed values."""
+
+    def __init__(self):
+        self.low = self.high = -float("inf")
+        self.format = None
+
+    def observe(self, f, fmt, real, imag, x, y):
+        if not 2402 <= f <= 2480:
+            return
+        self.format = fmt
+        hx = half_step(real)
+        if fmt == "RI":
+            hy = half_step(imag)
+            lo = hypot(max(0, abs(x) - hx), max(0, abs(y) - hy))
+            hi = hypot(abs(x) + hx, abs(y) + hy)
+        else:
+            # MA and DB already give magnitude. Phase rounding does not affect it.
+            lo, hi = x - hx, x + hx
+        self.low = max(self.low, lo)
+        self.high = max(self.high, hi)
+
+    def peak_db(self):
+        if self.format is None:
+            raise ValueError("No measured frequencies inside band")
+        convert = clamp_db if self.format == "DB" else magnitude_db
+        return [convert(self.low), convert(self.high)]
+
+
+def pair_at_risk(first, second, limit, load, repeat_factor, eps):
+    """Check whether any rounding corner could invalidate a repeat-margin pass."""
+    a, b = first.get("printed_bounds_db"), second.get("printed_bounds_db")
+    if (
+        not a
+        or not b
+        or any(p[0] <= limit + eps and p[1] >= limit - eps for p in (a, b))
+    ):
+        return False
+
+    def fails(x, y):
+        if load:
+            u, v = 10 ** (x / 20), 10 ** (y / 20)
+            return 10 ** (limit / 20) - max(u, v) < repeat_factor * abs(u - v) - eps
+        return min(abs(x - limit), abs(y - limit)) < repeat_factor * abs(x - y) - eps
+
+    if fails(first["worst_db"], second["worst_db"]):
+        return False
+    return any(fails(x, y) for x, y in product(a, b))
+
+
+def minimum_excess(entries, direction, repeat_factor):
+    """Worst signed change beyond the threshold over the six peak intervals.
+
+    A signed change is affine in the six peaks. Subtracting twice the largest
+    absolute repeat difference or drift gives a concave function. Its minimum
+    over this box occurs at one of 2**6 vertices.
+    """
+    bounds = [e.get("printed_bounds_db") for e in entries]
+    if len(bounds) != 6 or any(b is None for b in bounds):
+        return None
+
+    def excess(a, b, c, d, e, f):
+        drift = abs((a + b - e - f) / 2)
+        threshold = repeat_factor * max(abs(a - b), abs(c - d), abs(e - f), drift)
+        return direction * (a + b - c - d) / 2 - threshold
+
+    return min(excess(*corner) for corner in product(*bounds))

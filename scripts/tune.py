@@ -23,7 +23,7 @@ def touchstone(path, *, diagnostic=False):
 _NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:E[+-]?\d+)?", re.ASCII)
 
 
-def parse_touchstone(text, *, diagnostic=False):
+def parse_touchstone(text, *, diagnostic=False, observe=None):
     """Parse one decoded acquisition. All checks can use the same byte snapshot."""
     points = []
     exponent = {"HZ": -6, "KHZ": -3, "MHZ": 0, "GHZ": 3}
@@ -97,6 +97,8 @@ def parse_touchstone(text, *, diagnostic=False):
             raise ValueError("Non-finite reflection")
         if not diagnostic and abs(g) >= 1:
             raise ValueError("Passive load required, check calibration")
+        if observe is not None:
+            observe(f, fmt, real, imag, x, y)
         points.append((f, g))
     if len(points) < 3:
         raise ValueError("Too few samples")

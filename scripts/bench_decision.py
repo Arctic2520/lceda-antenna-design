@@ -9,6 +9,7 @@ import re
 from statistics import median
 
 import bench_parts
+from bench_precision import minimum_excess, pair_at_risk
 from bench_session import NUMERIC_EPS_DB as EPS, distinguish
 
 VERSION = "revb.2"
@@ -110,6 +111,10 @@ def _pair_info(summary, load, issue):
     for row in entries:
         if abs(row["worst_db"] - summary["limit_db"]) <= EPS:
             issue("boundary", row["state"])
+        elif row.get("printed_bounds_db"):
+            lo, hi = row["printed_bounds_db"]
+            if lo <= summary["limit_db"] + EPS and hi >= summary["limit_db"] - EPS:
+                issue("rounding", row["state"])
     pairs = []
     for i, r in enumerate(summary["repeat"]):
         a, b = entries[2 * i : 2 * i + 2]
@@ -134,6 +139,12 @@ def _pair_info(summary, load, issue):
                 issue("split", state)
             elif nearest > EPS and nearest < REPEAT_FACTOR * spread - EPS:
                 issue("margin", state)
+        if (
+            a["passes"] == b["passes"]
+            and (not load or max(values) < limit)
+            and pair_at_risk(a, b, limit, load, REPEAT_FACTOR, EPS)
+        ):
+            issue("rounding_margin", state)
         pairs.append(
             dict(
                 state=state,
@@ -249,6 +260,7 @@ def decide(board, load=None, facts=None, *, synthetic=False):
     ):
         issue("attachments", "setup", "note")
     comparison = None
+    printed_excess_db = None
     if len(pairs) == 3:
         comparison = distinguish(
             *[[x["worst_db"] for x in board["sweeps"][i : i + 2]] for i in (0, 2, 4)]
@@ -257,6 +269,13 @@ def decide(board, load=None, facts=None, *, synthetic=False):
             issue("recovery_flip", "A2")
         if board["recovery_gamma"]["max_delta_gamma"] > MAX_DELTA_GAMMA + EPS:
             issue("recovery_phase", "A2")
+        if comparison["state"] in ("improved", "worse"):
+            direction = 1 if comparison["state"] == "improved" else -1
+            printed_excess_db = minimum_excess(
+                board["sweeps"], direction, REPEAT_FACTOR
+            )
+            if printed_excess_db is not None and printed_excess_db <= EPS:
+                issue("rounding_change", "board")
         if comparison["recovery_drift_db"] > EPS and comparison[
             "recovery_drift_db"
         ] * REPEAT_FACTOR + EPS >= abs(comparison["improvement_db"]):
@@ -317,6 +336,7 @@ def decide(board, load=None, facts=None, *, synthetic=False):
         trial_pass=b_ok,
         comparison=verdict,
         observed_change=comparison,
+        printed_excess_db=printed_excess_db,
         candidate=None,
         assignment={},
         calibration_verified=False,

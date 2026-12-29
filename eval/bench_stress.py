@@ -50,6 +50,7 @@ SOURCES = (
             "bench_decision",
             "bench_input",
             "bench_parts",
+            "bench_precision",
             "bench_session",
             "pi_confirm",
             "pi_convergence",

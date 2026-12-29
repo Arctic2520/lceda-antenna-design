@@ -8,6 +8,7 @@ import unittest
 from xml.etree import ElementTree
 
 from test_bench_report20 import ABR, context, prepare, snapshot
+from test_bench_precision20 import exports
 import bench_archive
 import bench_report
 
@@ -38,6 +39,10 @@ class OfflineWorkspace(unittest.TestCase):
                     "instrument": "本地仪器-7",
                 }
                 prepare(base / name, values, meta=metadata, photos=True)
+            exports(base / "rounded", "MA", ["0.316"] * 2)
+            exports(
+                base / "rounding-change", "DB", ["-8", "-8", "-9", "-9", "-8", "-8"]
+            )
             before = snapshot(base / "full")
             expected = bench_report.build(
                 base / "cli", folder=base / "full", local=True, archive_raw=True

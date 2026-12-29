@@ -89,6 +89,16 @@ async function exportReport(kind, action, count) {
   assert.equal(doc.getElementById('local').hidden, !local)
   const data = JSON.parse(doc.getElementById('report-data').textContent)
   assert.equal(data.payload.decision.action, action)
+  const rounding = data.payload.decision.issues.filter((i) => i.code.startsWith('rounding'))
+  assert.equal(doc.getElementById('precision').hidden, !rounding.length)
+  if (rounding.length) {
+    assert.ok(doc.getElementById('finding').textContent.includes('仅按文件数值'))
+    assert.equal(doc.querySelectorAll('#precision-rows li').length, count - 2)
+    if (count === 4) {
+      assert.ok(doc.getElementById('raw').textContent.includes('末位跨线'))
+      assert.ok(doc.getElementById('precision-rows').textContent.includes('−9.992526'))
+    } else assert.ok(doc.getElementById('precision-change').textContent.includes('64 种组合'))
+  }
   assert.equal(data.payload.redacted, !local)
   doc.getElementById('snapshot').click()
   assert.equal(filename, kind === 'synthetic' ? 'RevB-synthetic.svg' : 'RevB-summary.svg')
@@ -171,6 +181,11 @@ async function run() {
   assert.equal(id('chart').querySelectorAll('polyline:not(.is-muted)').length, 6)
   id('clear').click()
   assert.ok(id('results').hidden)
+  await fixture('rounded')
+  assert.ok(id('sweeps').textContent.includes('末位跨线'))
+  await exportReport('share', 'retest', 4)
+  await fixture('rounding-change')
+  await exportReport('share', 'retest', 8)
   await fixture('direct')
   assert.ok(id('next').textContent.includes('S1'))
   assert.equal(id('metadata-fields').disabled, true)
