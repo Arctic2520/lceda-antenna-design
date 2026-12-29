@@ -226,6 +226,18 @@ button:disabled{opacity:.55;cursor:default}
     "declared_measurement": "实板导入 · 操作者声明",
     "file_check": "文件预检 · 来源待确认"
   },
+  "reference": {
+    "compared": "已按 J1 参考面逐档对照",
+    "undeclared": "先确认实板来源和校准面。",
+    "adapter_included": "校准面在 SMA 端，保留含转接线的同板比较。",
+    "restore_required": "补齐直连、换件与恢复各两次独立扫频后再做模型对照。",
+    "record_review": "先处理本组的复测或补充记录要求。",
+    "calibration_required": "缺少关联的 J1 校准依据。请核对校准面并随原始扫频导入 calibration.png 或 calibration.jpg。",
+    "project_required": "需要对应的 RevB 手焊板原工程，供核对铜形、焊盘与过孔。",
+    "other_component": "器件订货号、标称值或绝对容差与已存模型不符。保留本次实装对照。",
+    "grid_changed": "换用模型频率表后有记录跨过 −10 dB，原始扫频结果保留，需在相关频点加密复测。",
+    "sensitivity": "该器件的容量扰动或网格差异需要复核，请查阅分档预测。"
+  },
   "confidence": {
     "consistent": "记录一致",
     "incomplete": "证据待补",
@@ -318,6 +330,12 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
 <p style="margin-top:8px">每次取带内最大的 S11，再计算两次的中位值与极差。余量为目标减去两次中较差的 S11，正值表示有余量。|ΔΓ| 同时反映幅度与相位变化。</p>
 <p id="recovery"></p></section>
 <section><h2>测量条件与复核建议</h2><ul id="checks"></ul><p id="verify"></p></section>
+<section id="reference" hidden><h2>J1 端口模型对照</h2><p id="model-state"></p>
+<div id="comparison-grid" hidden>
+<div class="scroll"><table><thead><tr><th>网格细分</th><th>直连预测</th><th>换件预测</th><th>直连差值</th><th>换件差值</th><th>改善量差值</th></tr></thead><tbody id="reference-data"></tbody></table></div>
+<p id="common"></p><p>表内单位为 dB。差值取同频点下的导入值减去预测值。直连取全波计算，换件取标称器件模型。对照仅供排查偏差，不改变实测判断。</p>
+<p class="flag" id="model-flags"></p>
+</div></section>
 <section><h2>逐次扫频记录</h2>
 <div class="scroll"><table><thead><tr><th>编号</th><th>装配</th><th>最差 dB</th><th>位置 MHz</th><th>幅度筛查</th></tr></thead><tbody id="raw"></tbody></table></div>
 <p style="margin-top:8px">A1、A2 为直连。B1、B2 为更换 S1 后的记录。R1、R2 为恢复 0 Ω 后的记录。L1、L2 用于核对负载。判定使用未舍入值。</p></section>
@@ -383,7 +401,27 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
     el(li,'span',w.issue[i.code])
   }
   put('verify', (p.project_verified?'已核对 RevB 工程':'未附工程核验') + '　·　' +
-    (p.ledger_verified?'已复算原台账':'未附台账核验') + '　·　已核对附件摘要 ' + Object.keys(p.support).length + ' 份　·　未作模型对比')
+    (p.ledger_verified?'已复算原台账':'未附台账核验') + '　·　已核对附件摘要 ' + Object.keys(p.support).length + ' 份　·　'+
+    (d.model_compared?'已作模型对照':'未作模型对照'))
+  if(p.reference){
+    const r=p.reference
+    find('reference').hidden=false
+    put('model-state',w.reference[r.status])
+    if(r.status==='compared'){
+      find('comparison-grid').hidden=false
+      put('model-state',r.component+'　·　'+r.nominal_pf+' pF　·　81 个共同频点　·　校准依据由操作者复核')
+      const grid={thirds:'三等分',quarters:'四等分',fifths:'五等分'}
+      for(const [k,row] of Object.entries(r.differences)){
+        const tr=el(find('reference-data'),'tr')
+        for(const v of [grid[k],num(row.direct_db),num(row.series_db),mark(row.direct_residual_db),
+          mark(row.series_residual_db),mark(row.improvement_residual_db)]) el(tr,'td',v)
+      }
+      put('common','共同频率表上，直连最差值中位数为 '+db(r.common_grid_db.A)+'，换件为 '+
+        db(r.common_grid_db.B)+'。重采样使单次最差值最多变化 '+db(r.maximum_peak_change_db)+'。')
+      const changed=r.changed_verdicts.map(item=>item.slot+'　'+num(item.raw_peak_mhz,4)+' MHz（'+db(item.raw_worst_db)+'）')
+      put('model-flags',[...r.flags.map(k=>w.reference[k]),...changed].join(' '))
+    }
+  }
   const detail=(key,val) => {
     if (val == null || val === '') return
     el(find('details'),'dt',key)

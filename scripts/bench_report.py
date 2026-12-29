@@ -149,8 +149,11 @@ def build(
     demo=False,
     local=False,
     archive_raw=False,
+    compare_j1=False,
 ):
     separate(output, folder, ledger, project.parent if project else None)
+    if demo and compare_j1:
+        raise ValueError("Do not compare the synthetic demonstration to a board model")
     if archive_raw and (demo or not local):
         raise ValueError("Use --local with --archive-raw to include private originals")
     if folder is not None and folder.is_file() and ledger:
@@ -165,6 +168,7 @@ def build(
             demo=demo,
             local=local,
             archive_raw=archive_raw,
+            compare_j1=compare_j1,
         )
 
 
@@ -178,6 +182,7 @@ def _build(
     demo=False,
     local=False,
     archive_raw=False,
+    compare_j1=False,
 ):
     separate(output, folder, ledger, project.parent if project else None)
     if demo and any((folder, ledger, project, plane, local)):
@@ -188,6 +193,14 @@ def _build(
         else capture(folder, plane=plane, project=project, ledger=ledger)
     )
     payload = report(data, local=local)
+    if compare_j1:
+        from bench_reference import compare
+
+        review = compare(data, folder, project, ledger)
+        payload["reference"] = review
+        payload["decision"] = data.decision | {
+            "model_compared": review["status"] == "compared"
+        }
     body = html(payload)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
@@ -219,6 +232,11 @@ def main():
         "--plane", choices=("SMA", "J1"), help="Required when no metadata is available"
     )
     ap.add_argument("--project", type=Path, help="Read-only RevB engineering snapshot")
+    ap.add_argument(
+        "--compare-j1",
+        action="store_true",
+        help="After checking J1 calibration evidence yourself, compare an eligible RevB run with the archived terminal models",
+    )
     ap.add_argument(
         "--ledger", type=Path, help="Verified P1 ledger (also supply --project)"
     )
@@ -258,6 +276,13 @@ def main():
         d = model["decision"]
         status["message"] = " / ".join(d[k] for k in ("source", "confidence", "action"))
         words = language()
+        if model.get("reference"):
+            ref = model["reference"]
+            print("J1", words["reference"][ref["status"]])
+            if ref["status"] != "compared":
+                notice(words["reference"][ref["status"]])
+            for code in ref.get("flags", []):
+                notice(words["reference"][code])
         for item in d["issues"]:
             if item["level"] != "note":
                 notice(words["issue"][item["code"]])
