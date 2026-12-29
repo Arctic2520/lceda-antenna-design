@@ -79,15 +79,30 @@ class Originals(unittest.TestCase):
 
     def test_changed_original_after_assessment_aborts_archive(self):
         data = bench_input.capture(self.source)
-        changed = self.source / "A1.s1p"
+        changed = self.source / "L2.s1p"
         changed.write_bytes(changed.read_bytes() + b"! modified\n")
         with self.assertRaisesRegex(ValueError, "changed"):
             bundle.archive(self.home / "local.zip", data, self.source)
+        self.assertFalse((self.home / "local.zip").exists())
         with self.assertRaises(ValueError):
             bench_report.build(
                 self.output, folder=self.source, local=True, archive_raw=True
             )
         self.assertFalse(self.output.exists())
+
+    def test_original_export_is_exclusive_and_cannot_have_trailing_data(self):
+        data = bench_input.capture(self.source)
+        archive = self.home / "original.zip"
+        bundle.archive(archive, data, self.source)
+        original = archive.read_bytes()
+        with self.assertRaises(FileExistsError):
+            bundle.archive(archive, data, self.source)
+        self.assertEqual(archive.read_bytes(), original)
+        for modified in (original + b"stale", b"other" + original):
+            archive.write_bytes(modified)
+            with self.assertRaises(ValueError):
+                with bundle.unpack(archive):
+                    self.fail("Unexpected bytes in archive")
 
     def test_incomplete_stage_is_still_readable_but_no_trial_follows(self):
         raw = self.home / "early"

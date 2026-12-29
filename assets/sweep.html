@@ -814,7 +814,7 @@ const Bench = (() => {
   const fail=reason=>{throw Error(reason)}
   const object=v=>v!=null&&typeof v==='object'&&!Array.isArray(v)
   const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)
-  const validText=v=>typeof v==='string'&&Array.from(v).length<=120&&!/[\x00-\x1f\x7f]/.test(v)
+  const validText=v=>typeof v==='string'&&Array.from(v).length<=120&&!/[\x00-\x1f\x7f\ud800-\udfff]/u.test(v)
   const filled=v=>validText(v)&&Boolean(v.trim())&&!/^(RECORD_|REPLACE_|DEMO-)/i.test(v.trim())&&
     !/^(n\/a|unknown|synthetic|不详|未知|待填|-)$/i.test(v.trim())
   const sameKeys=(a,b)=>object(a)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(b).every(k=>a[k]===b[k])
@@ -1394,6 +1394,10 @@ function refreshDecision(){
 }
 function recompute(){
   if(!run?.board||run.saved||run.decision.source==='synthetic') return true
+  // Invalidate asynchronous work even when an edit fails validation.
+  version++
+  byId('append-pair').disabled=false
+  byId('append-status').textContent=''
   byId('export-status').textContent=''
   try{
     run=Bench.fromFiles(run.board,run.load,editFacts())
@@ -1636,7 +1640,7 @@ byId('next-files').onchange=async e=>{
       byId('append-status').textContent=err.message+' 本次没有追加，仍显示原来的数据。'
       byId('append-status').className='fail'
     }
-  }finally{byId('append-pair').disabled=false}
+  }finally{if(token===version) byId('append-pair').disabled=false}
 }
 byId('grid').onchange=()=>{reset();guide()}
 byId('choose').onclick=()=>{

@@ -143,7 +143,10 @@ def _check_fields(facts):
             if (
                 not isinstance(value, str)
                 or len(value) > 120
-                or any(ord(c) < 32 or ord(c) == 127 for c in value)
+                or any(
+                    ord(c) < 32 or ord(c) == 127 or 0xD800 <= ord(c) <= 0xDFFF
+                    for c in value
+                )
             ):
                 raise ValueError("Unexpected text field: " + k)
     support = facts.get("support", {})

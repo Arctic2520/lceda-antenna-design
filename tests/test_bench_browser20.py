@@ -352,6 +352,24 @@ class Viewer(unittest.TestCase):
             self.assertEqual(item["decision"]["confidence"], "incomplete")
             self.assertIsNone(item["decision"]["candidate"])
 
+    def test_metadata_rejects_broken_unicode_but_preserves_non_bmp_labels(self):
+        raw = self.home / "unicode"
+        doc = prepare(raw, ABR[:2])
+        side = raw / bench_input.EVIDENCE
+        wanted = '夹具 "A:B" 🔧'
+        doc["facts"]["fixture"] = wanted
+        side.write_text(json.dumps(doc), encoding="ascii")
+        valid = case(raw)
+        self.assertEqual(bench_input.capture(raw).facts["fixture"], wanted)
+        doc["facts"]["fixture"] = "\ud800"
+        side.write_text(json.dumps(doc), encoding="ascii")
+        with self.assertRaises(ValueError):
+            bench_input.capture(raw)
+        ok, rejected = web(self.home, [valid, case(raw)])
+        self.assertNotIn("error", ok)
+        self.assertEqual(ok["sidecar"]["facts"]["fixture"], wanted)
+        self.assertIn("error", rejected)
+
     def test_mismatch_duplicate_or_repurposed_files(self):
         raw = self.home / "fixture"
         record = prepare(raw, ABR[:2], photos=True)
