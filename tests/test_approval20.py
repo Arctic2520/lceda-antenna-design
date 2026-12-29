@@ -163,7 +163,8 @@ class Approval(unittest.TestCase):
         self.out.rename(previous)
         request = dict(**self.request, resume_plan="previous/plan.json")
         plan = prepare(self.root, **request)
-        self.assertEqual(plan["arguments"][-2:], ["--resume", str(previous)])
+        # Windows runners may spell TEMP with the short 8.3 directory alias.
+        self.assertEqual(plan["arguments"][-2:], ["--resume", str(previous.resolve())])
         self.assertNotIn("--draw", plan["arguments"])
         self.assertIn("previous/c00/base/run.log", plan["inputs"])
         from toolkit import approved
