@@ -81,9 +81,9 @@ class BrowserBatch:
     def add(self, label, sample, changes=None, index=None):
         patch = {}
         for k, item in (changes or {}).items():
-            # Two header lines precede the frequency list. SHA-256 equality in
-            # the JS comparison also verifies no other rows were modified.
-            i = int(index) + 2
+            # Use the generated header length for both Touchstone versions.
+            # Matching byte digests will also catch a patch at the wrong row.
+            i = int(index) + item.data_offset
             patch[k] = (i, item.raw.splitlines()[i].decode("ascii"))
         self.cases.append(
             dict(

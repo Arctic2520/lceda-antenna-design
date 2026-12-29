@@ -100,6 +100,7 @@ python eval/batch.py audit runs/batch
 python eval/bench_stress.py runs/quick
 python eval/bench_stress.py runs/native --mode native --browser
 python eval/bench_stress.py runs/sweeps --mode portable --browser --progress
+python eval/bench_stress.py runs/short --mode portable --browser --digits 3 --unit Hz --touchstone2 --progress
 ```
 
 [回放程序](bench_stress.py)读取三档端口网格和九组独立带载记录，合成同板重复扫频与独立负载。每次只改变一个频点，检查换件记录跨线、直连相位突变、恢复组共同偏移和独立负载超线。组外补点仅用于测试导出格式。原始求解结果保持不变。
@@ -111,6 +112,8 @@ python eval/bench_stress.py runs/sweeps --mode portable --browser --progress
 | `portable` | 81、101、201、301、401、601 点，三种格式，全部带内位置 | 162 | 81,864 |
 
 普通回放需要 NumPy。`--browser` 另需 Node.js，用[离线页](../assets/sweep.html)的原脚本重新读取同一批字节，核对各次文件摘要、最差值和频率、重复差、恢复漂移、问题代码和行动建议。`challenge.json` 记录输入摘要、覆盖数与差异，`baseline.csv` 列出各组未加入异常时的对照。结果用于检验程序，不能估计网分精度或实际故障概率。
+
+最后一条命令模拟只保留三位有效数字的单端口 Touchstone 2.0 文件。`--digits` 可取 3 至 15，只改变两列复数数据的有效位数。`--unit` 允许 Hz、kHz、MHz、GHz，频率换算后保留原频率表。对照两次结果时，用 `sweep_bytes_sha256` 确认生成的文件内容不同，再用 `trace_sha256` 核对各异常的处理结果。后者只覆盖情形编号、行动和检查结果，不代表两次的曲线相同。
 
 对下载、取消导出、图表和追加记录的[页面测试](../tests/test_bench_ui20.py)另用 Node.js 24 和 `jsdom@27.4.0`。在本地测试环境安装该包，使测试进程能解析 `jsdom`。终端用户打开离线页时无需安装。
 

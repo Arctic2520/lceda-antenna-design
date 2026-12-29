@@ -36,6 +36,7 @@ GRIDS = {
     601: (2300, 2600),
 }
 FORMATS = ("RI", "MA", "DB")
+UNITS = {"Hz": (1e6, 3), "kHz": (1e3, 6), "MHz": (1, 9), "GHz": (1e-3, 12)}
 FAULTS = {
     "split": ("B2", "split"),
     "phase": ("A2", "phase_repeat"),
@@ -74,6 +75,7 @@ class Fixture:
     stem: str
     raw: bytes
     suffix: str = ".s1p"
+    data_offset: int = 2
 
     @property
     def name(self):
@@ -174,16 +176,33 @@ def sample(direct, trial, points):
     return axis, rows
 
 
-def encode(slot, axis, row, fmt):
-    values = [f"! SYNTHETIC {slot}", f"# MHz S {fmt} R 50"]
+def encode(slot, axis, row, fmt, *, digits=None, unit="MHz", touchstone2=False):
+    """Vary the printed complex values without degrading the frequency grid."""
+    scale, places = UNITS[unit]
+    values = [f"! SYNTHETIC {slot}"]
+    if touchstone2:
+        values.append("[Version] 2.0")
+    values.append(f"# {unit} S {fmt} R 50")
+    if touchstone2:
+        values.extend(
+            [
+                "[Number of Ports] 1",
+                f"[Number of Frequencies] {len(axis)}",
+                "[Network Data]",
+            ]
+        )
+    offset = len(values)
+    code = ".15g" if digits is None else f".{digits - 1}E"
     for f, g in zip(axis, row, strict=True):
         if fmt == "RI":
             a, b = g.real, g.imag
         else:
             a = abs(g) if fmt == "MA" else 20 * math.log10(abs(g))
             b = math.degrees(cmath.phase(g))
-        values.append(f"{f:.9f} {a:.15g} {b:.15g}")
-    return Fixture(slot, ("\n".join(values) + "\n").encode("ascii"))
+        values.append(f"{f * scale:.{places}f} {a:{code}} {b:{code}}")
+    if touchstone2:
+        values.append("[End]")
+    return Fixture(slot, ("\n".join(values) + "\n").encode("ascii"), data_offset=offset)
 
 
 def defective(rows, key, index):
@@ -235,9 +254,25 @@ def check_result(inputs, context, defect=None):
     return passed, sample_input
 
 
-def run(out, mode="smoke", *, progress=False, browser=False):
+def run(
+    out,
+    mode="smoke",
+    *,
+    progress=False,
+    browser=False,
+    digits=None,
+    unit="MHz",
+    touchstone2=False,
+):
     if mode not in ("smoke", "native", "portable"):
         raise ValueError("Choose smoke, native or portable")
+    if (
+        unit not in UNITS
+        or digits is not None
+        and (type(digits) is not int or not 3 <= digits <= 15)
+    ):
+        raise ValueError("Choose Hz, kHz, MHz or GHz and 3 to 15 significant digits")
+    export = dict(unit=unit, digits=digits, touchstone2=touchstone2)
     if out.exists() or out.is_symlink():
         raise FileExistsError(out)
     start = sources(browser)
@@ -250,6 +285,13 @@ def run(out, mode="smoke", *, progress=False, browser=False):
     failures = []
     coverage = Counter()
     index_sha = sha256()
+    data_sha = sha256()
+
+    def fixture(slot, axis, z, fmt):
+        f = encode(slot, axis, z, fmt, **export)
+        data_sha.update(sha256(f.raw).digest())
+        return f
+
     sizes = tuple(GRIDS) if mode == "portable" else (81,)
     formats = FORMATS if mode != "smoke" else ("RI",)
     for grid, pf, direct, trial in references():
@@ -260,7 +302,7 @@ def run(out, mode="smoke", *, progress=False, browser=False):
             if mode == "smoke":
                 indices = indices[[0, len(indices) // 2, -1]]
             for fmt in formats:
-                clean = {s: encode(s, axis, t, fmt) for s, t in rows.items()}
+                clean = {s: fixture(s, axis, t, fmt) for s, t in rows.items()}
                 ok, control = check_result(clean, context)
                 baseline_decision = control.decision
                 if not ok:
@@ -283,7 +325,7 @@ def run(out, mode="smoke", *, progress=False, browser=False):
                 for index in indices:
                     for name in FAULTS:
                         extra = {
-                            k: encode(k, axis, v, fmt)
+                            k: fixture(k, axis, v, fmt)
                             for k, v in defective(rows, name, index).items()
                         }
                         ok, item = check_result(clean | extra, context, name)
@@ -336,6 +378,8 @@ def run(out, mode="smoke", *, progress=False, browser=False):
         solver_runs=0,
         policy=VERSION,
         mode=mode,
+        export=export,
+        sweep_bytes_sha256=data_sha.hexdigest(),
         inputs=start,
         baseline=baseline,
         defects=dict(counters),
@@ -368,12 +412,33 @@ def main():
     ap.add_argument("--mode", choices=("smoke", "native", "portable"), default="smoke")
     ap.add_argument("--progress", action="store_true")
     ap.add_argument(
+        "--digits",
+        type=int,
+        choices=range(3, 16),
+        metavar="N",
+        help="Write both complex columns with N significant digits (3–15) in scientific notation",
+    )
+    ap.add_argument("--unit", choices=tuple(UNITS), default="MHz")
+    ap.add_argument(
+        "--touchstone2",
+        action="store_true",
+        help="Use single-port Touchstone 2.0 headers",
+    )
+    ap.add_argument(
         "--browser",
         action="store_true",
         help="Reparse the same files in Node.js using the reporting page",
     )
     a = ap.parse_args()
-    result = run(a.output, a.mode, progress=a.progress, browser=a.browser)
+    result = run(
+        a.output,
+        a.mode,
+        progress=a.progress,
+        browser=a.browser,
+        digits=a.digits,
+        unit=a.unit,
+        touchstone2=a.touchstone2,
+    )
     print(
         len(result["baseline"]),
         "synthetic baselines,",
