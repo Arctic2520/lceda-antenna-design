@@ -32,7 +32,16 @@ lock = asyncio.Lock()
 
 
 class Approval(BaseModel):
-    approve: bool = Field(description="Approve this one job and its new results folder")
+    approve: bool = Field(
+        strict=True, description="Approve this one job and its new results folder"
+    )
+
+
+def accepted(response):
+    return (
+        getattr(response, "action", None) == "accept"
+        and getattr(getattr(response, "data", None), "approve", None) is True
+    )
 
 
 async def submit(ctx, op, file, **options):
@@ -59,19 +68,21 @@ async def submit(ctx, op, file, **options):
                 + details,
                 schema=Approval,
             )
-        except Exception:
+        except Exception as exc:
             return dict(
                 status="approval_required",
+                reason="timeout" if isinstance(exc, TimeoutError) else "unavailable",
                 message="Host approval unavailable. Review the request manually with authorize.py in a separate terminal.",
                 request=request,
                 plan=job,
             )
-        if (
-            response.action != "accept"
-            or response.data is None
-            or response.data.approve is not True
-        ):
-            return dict(status="declined")
+        if not accepted(response):
+            return dict(
+                status="declined",
+                reason="cancelled"
+                if getattr(response, "action", None) == "cancel"
+                else "declined",
+            )
         result = await asyncio.to_thread(approved, root, job, **request)
         if not (
             job.get("review_copper")
@@ -90,17 +101,14 @@ async def submit(ctx, op, file, **options):
                 ),
                 schema=Approval,
             )
-        except Exception:
+        except Exception as exc:
             return dict(
                 result,
                 status="approval_required",
+                reason="timeout" if isinstance(exc, TimeoutError) else "unavailable",
                 message="No copy created. Review index.html and confirm the exact proposal in a separate terminal.",
             )
-        if (
-            second.action != "accept"
-            or second.data is None
-            or second.data.approve is not True
-        ):
+        if not accepted(second):
             return await asyncio.to_thread(
                 decline_placement, root, job, proposal, result
             )
@@ -141,6 +149,12 @@ def rf_review(file: str, profile: str) -> dict:
 def sweep_quality(file: str) -> dict:
     """Check the raw S1P range, units and passivity for 2402–2480 MHz. Do not infer the calibration plane or assign components from this check."""
     return execute(root, "sweep_quality", file)
+
+
+@server.tool(annotations=READ)
+def bench_decision(file: str) -> dict:
+    """Recompute a RevB decision from a relative revb-evidence.json and sibling originals. Returns no identifiers. A trial is advisory and cannot authorize placement, a solve or a hardware change."""
+    return execute(root, "bench_decision", file)
 
 
 @server.tool(annotations=READ)

@@ -90,8 +90,12 @@ async def preflight(out, source):
                 await session.initialize()
                 tools = (await session.list_tools()).tools
                 if (
-                    len(tools) != 12
-                    or sum(t.annotations.readOnlyHint for t in tools) != 7
+                    len(tools) != 13
+                    or sum(t.annotations.readOnlyHint for t in tools) != 8
+                    or not any(
+                        t.name == "bench_decision" and t.annotations.readOnlyHint
+                        for t in tools
+                    )
                 ):
                     raise RuntimeError("Unexpected MCP schema")
 
