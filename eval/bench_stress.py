@@ -51,6 +51,10 @@ SOURCES = (
             "bench_input",
             "bench_parts",
             "bench_session",
+            "pi_confirm",
+            "pi_convergence",
+            "pi_network",
+            "pi_extract",
             "tune",
         )
     ]
@@ -89,14 +93,14 @@ def sources(browser=False):
                 "assets/sweep.html",
             )
         )
-    files.extend(sorted((EXAMPLES / "convergence").glob("*/comparison.csv")))
-    files.extend(
-        [
-            EXAMPLES / "confirmation/loaded.csv",
-            EXAMPLES / "confirmation/plan.json",
-            EXAMPLES / "convergence/study.json",
-        ]
-    )
+    for folder in ("convergence", "confirmation"):
+        files.extend(
+            sorted(
+                p
+                for p in (EXAMPLES / folder).rglob("*")
+                if p.suffix in (".json", ".csv", ".s4p")
+            )
+        )
     return {p.relative_to(ROOT).as_posix(): digest(p) for p in files}
 
 
