@@ -653,8 +653,10 @@ const Sweep = (() => {
       if (i && f>2402 && data[i-1].f<2480) gap = Math.max(gap, f-data[i-1].f)
     })
     const value = p => Math.abs(db(p)-limit)<=numericEpsilonDb ? limit : db(p)
-    const worst = band.reduce((a,b) => value(a)>value(b) ? a : b)
-    return {band, gap, native, edges, grid:data.map(p=>p.f), worst_db:value(worst), worst_mhz:worst.f}
+    const levels = band.map(value)
+    const worst_db = levels.reduce((a,b)=>Math.max(a,b))
+    const first = levels.findIndex(v=>worst_db-v<=numericEpsilonDb)
+    return {band, gap, native, edges, grid:data.map(p=>p.f), worst_db, worst_mhz:band[first].f}
   }
   function order(entries, load) {
     if (entries.some(e => !/^[^/\\\x00-\x1f]+\.s1p$/i.test(e.name))) reject('请选择原始 .s1p 文件。')

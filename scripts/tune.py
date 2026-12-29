@@ -107,7 +107,8 @@ def window(path, lo, hi, grid=None):
     return sample_window(*touchstone(path), lo, hi, grid)
 
 
-def sample_window(ref, points, lo, hi, grid=None):
+def reflection_window(points, lo, hi, grid=None):
+    """Keep the acquired complex reflection at native points, including very deep nulls."""
     fs = [f for f, g in points]
     if not fs[0] <= lo < hi <= fs[-1]:
         raise ValueError("Sweep must cover both band edges")
@@ -115,18 +116,27 @@ def sample_window(ref, points, lo, hi, grid=None):
     if len(inside) < 3:
         raise ValueError("Need at least three measured points in band")
 
-    def impedance(f):
+    def reflection(f):
+        if not lo <= f <= hi:
+            raise ValueError("Frequency outside the comparison band")
         j = bisect.bisect_left(fs, f)
         g = points[j][1]
         if fs[j] != f:
             a, h = points[j - 1]
             g = h + (g - h) * ((f - a) / (fs[j] - a))
+        return g
+
+    return [(f, reflection(f)) for f in (grid or sorted(set(inside + [lo, hi])))]
+
+
+def sample_window(ref, points, lo, hi, grid=None):
+    def impedance(g):
         z = ref * (1 + g) / (1 - g)
         if not math.isfinite(abs(z)) or z.real <= 0:
             raise ValueError("Invalid impedance")
         return z
 
-    return ref, [(f, impedance(f)) for f in (grid or sorted(set(inside + [lo, hi])))]
+    return ref, [(f, impedance(g)) for f, g in reflection_window(points, lo, hi, grid)]
 
 
 def metrics(freq, values, target):

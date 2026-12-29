@@ -3,6 +3,7 @@
 import argparse
 from hashlib import sha256
 from html import escape
+from math import log10
 from pathlib import Path
 from typing import NamedTuple
 
@@ -10,16 +11,15 @@ from antenna import save
 from bench_decision import MAX_GAP, LOAD_LIMIT, SLOTS, decide
 from bench_session import (
     _example_traces,
-    _signature,
-    sample_id,
+    NUMERIC_EPS_DB,
+    trace_id,
     at_limit,
     digest,
     distinguish,
     simulation_text,
 )
-from matching import db
 from outcome import outcome, notice
-from tune import sample_window, parse_touchstone
+from tune import reflection_window, parse_touchstone
 
 LABELS = ("A", "A", "B", "B", "A2", "A2")
 STEMS = tuple(slot.lower() for slot in SLOTS)
@@ -40,6 +40,14 @@ def complex_peak(axis, first, second):
     high = max(delta)
     pos = next(i for i, x in enumerate(delta) if high - x < 1e-12)
     return dict(max_delta_gamma=high, peak_mhz=axis[pos])
+
+
+def band_peak(rows, limit):
+    """Preserve the maximum but locate the first of numerically equivalent peaks."""
+    values = [at_limit(20 * log10(max(abs(g), 1e-12)), limit) for _, g in rows]
+    high = max(values)
+    pos = next(i for i, value in enumerate(values) if high - value <= NUMERIC_EPS_DB)
+    return high, rows[pos][0]
 
 
 def assessment(board, load=None, facts=None, *, synthetic=False):
@@ -87,7 +95,6 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
     phases = ("LOAD",) * len(files) if load else LABELS[: len(files)]
     records = []
     known = set() if synthetic else _example_traces(2402, 2480)
-    seen = set()
     samples = []
     grid = None
     for phase, path in zip(phases, files, strict=True):
@@ -101,18 +108,16 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
         ref, full = parse_touchstone(text)
         if ref != 50:
             raise ValueError("Use 50 ohm exports")
-        _, rows = sample_window(ref, full, 2402, 2480)
+        rows = reflection_window(full, 2402, 2480)
         if digest(path) != before:
             raise ValueError("Sweep changed while reading")
-        signature = _signature(rows)
-        if (not synthetic and sample_id(rows) in known) or signature in seen:
+        if not synthetic and trace_id(rows) in known:
             raise ValueError("Acquire independent sweeps, do not reuse samples")
-        seen.add(signature)
         frequencies = [f for f, _ in full]
         if grid is not None and grid != frequencies:
             raise ValueError("Use identical start, stop and frequency grid")
         grid = frequencies
-        worst, where = max((at_limit(db(z, 50), limit), f) for f, z in rows)
+        worst, where = band_peak(rows, limit)
         records.append(
             dict(
                 file=path.name,
@@ -123,7 +128,7 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
                 passes=worst <= limit,
             )
         )
-        trace = [(z - 50) / (z + 50) for _, z in rows]
+        trace = [g for _, g in rows]
         if any(
             all(abs(x - y) < 1e-11 for x, y in zip(trace, prior, strict=True))
             for prior in samples

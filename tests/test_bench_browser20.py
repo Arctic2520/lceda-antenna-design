@@ -198,6 +198,46 @@ class Viewer(unittest.TestCase):
                 self.assertNotIn("error", result)
                 self.equal_values(decision, result["decision"])
 
+    def test_equal_peaks_and_deep_nulls_keep_native_s11(self):
+        jobs = []
+        levels = (
+            -7,
+            -10,
+            -15,
+            -20.05,
+            -41,
+            -70,
+            -100,
+            -130,
+            -160,
+            -190,
+            -214,
+            -230,
+            -240,
+        )
+        for index, db in enumerate(levels):
+            raw = self.home / str(index)
+            raw.mkdir()
+            for slot, value in [("A1", db), ("A2", -8.1)]:
+                # Vary phase so RI conversion cannot force exact amplitude ties.
+                body = "\n".join(
+                    f"{2402 + 0.5 * k} {value} {k * 1.83 + index * 137.4}"
+                    for k in range(157)
+                )
+                (raw / (slot + ".s1p")).write_text(
+                    "# MHz S DB R 50\n" + body + "\n", encoding="ascii"
+                )
+            scan = bench_input.capture(raw, plane="SMA").board.summary["sweeps"][0]
+            self.assertEqual(scan["worst_mhz"], 2402)
+            self.assertAlmostEqual(scan["worst_db"], db, delta=1e-10)
+            jobs.append(case(raw, full=True))
+        for db, result in zip(levels, web(self.home, jobs), strict=True):
+            with self.subTest(level=db):
+                self.assertNotIn("error", result)
+                row = result["payload"]["board"]["series"][0]
+                self.assertEqual(row["worst_mhz"], 2402)
+                self.assertAlmostEqual(row["worst_db"], db, delta=1e-10)
+
     def test_synthetic_scenarios_have_the_same_curves_and_no_assignment(self):
         expected = {
             "complete": "confirm_trial",
