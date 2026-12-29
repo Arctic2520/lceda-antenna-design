@@ -42,6 +42,11 @@ const jobs=JSON.parse(fs.readFileSync(0,'utf8'))
         run=(await Bench.advance(run,entries,job.additional.map(unpack))).data
       }
       if(job.checkDemo) await Bench.checkExamples([run.load,run.board])
+      if(job.prior){
+        if(job.mutate) entries[entries.findIndex(f=>f.name===job.mutate[0])]=unpack(job.mutate)
+        out.push({check:await Bench.verify(run,unpack(job.prior),entries)})
+        continue
+      }
       const sidecar=run.board&&!job.demo?Bench.record(run):null
       if(job.full){
         const payload=Bench.report(run,job.local)
@@ -51,7 +56,7 @@ const jobs=JSON.parse(fs.readFileSync(0,'utf8'))
         const html=Bench.page(payload,words,layout)
         const copy=JSON.parse(html.match(/<script id="report-data"[^>]*>([\s\S]+?)<\/script>/)[1])
         if(JSON.stringify(payload)!==JSON.stringify(copy.payload)) throw Error("embedding")
-        out.push({sidecar,payload,scripts:(html.match(/<script/g)||[]).length})
+        out.push({sidecar,payload,scripts:(html.match(/<script/g)||[]).length,html:job.saveHtml?html:undefined})
       }else out.push({sidecar,decision:run.decision})
     }catch(e){out.push({error:String(e.message)})}
   }

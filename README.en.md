@@ -25,6 +25,8 @@ python scripts/bench_report.py runs/review --folder raw --plane SMA
 
 Each command writes a new directory. Open `index.html`. The first two commands use synthetic fixtures. The third checks files from your own `raw` directory. An operator record is required for a trial recommendation. No measurement or paid model service is needed to run the examples.
 
+To check a saved report, run `python scripts/bench_verify.py runs/review/index.html --folder raw --plane SMA` with the same inputs. The checker compares the embedded data without running the old page. A public report supports a comparison of the visible results. A local report also retains the acquisition metadata and file digests.
+
 ## Replay the 23 mm board
 
 Run `python scripts/review_examples.py runs/review` with Python 3.13 and NumPy. Open `runs/review/index.html` to inspect the routed demo and `runs/review/terminal/index.html` to compare the fixture traces.

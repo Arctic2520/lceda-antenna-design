@@ -11,6 +11,7 @@ from test_bench_report20 import ABR, context, prepare, snapshot, write
 from bench_session import digest
 import bench_input as inputs
 import bench_reference
+import bench_verify
 from bench_report import build, report
 
 
@@ -56,6 +57,13 @@ class Terminal(unittest.TestCase):
         data = inputs.capture(raw, project=board)
         plain = report(data)
         result = build(self.home / "report", folder=raw, project=board, compare_j1=True)
+        page = self.home / "report/index.html"
+        self.assertIn("reference", bench_verify.verify(page, folder=raw)["changed"])
+        self.assertTrue(
+            bench_verify.verify(page, folder=raw, project=board, compare_j1=True)[
+                "matches"
+            ]
+        )
         ref = result["reference"]
         self.assertEqual(ref["status"], "compared")
         self.assertEqual(

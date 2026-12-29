@@ -87,6 +87,20 @@ python scripts/bench_report.py runs/share --folder runs/private/RevB-local-raw.z
 
 `raw` 应包含按阶段命名的原件。若已用离线页保存本机记录，请一并放入 `raw`。没有记录时 `--plane` 只说明实际参考面，程序不会替操作者确认测量来源。打开 `index.html` 看结论，`report.json` 供程序读取，`board-db.csv` 和有负载时的 `load-db.csv` 保留带内幅度。原始文件另存。
 
+## 用原件复核已有报告
+
+在离线页导入原件和相应记录，展开“用当前输入复核一份旧报告”，选择之前生成的 HTML 或 `report.json`。也可以用下面的命令，只读核对以前保存的报告与私有原件包。
+
+```sh
+python scripts/bench_verify.py runs/share/index.html --folder runs/private/RevB-local-raw.zip
+python scripts/bench_verify.py runs/private/report.json --folder runs/private/RevB-local-raw.zip
+python scripts/bench_verify.py runs/example/index.html --demo --scenario motion
+```
+
+报告中的历史结论不参与重新计算。分享版只能核对其中的公开数据，板号不同也可能得到相同结果。本机详版还比较采集记录、原始文件和附件的摘要。命令成功时返回 0，数据不同返回 1，输入无法读取或格式不符返回 2。核对对象是报告内的数据，不执行旧页面中的脚本，也不认证其显示文字、来源或校准过程。
+
+涉及工程、台账或 J1 对照时，请改用命令行，提供和生成报告时相同的 `--project`、`--ledger` 或 `--compare-j1` 等参数。旧报告不会替操作者确认参考面。
+
 ## 核对 J1 的模型差异
 
 确认校准面已到手焊板的 J1，并核实校准记录后，再使用 `--compare-j1`。需要完整的六份样板记录、两份独立负载记录、绑定的校准照片、核验通过的 RevB 工程及与已收录模型一致的实际器件。该路径需要 NumPy。将真实的工程路径代入下方示例。

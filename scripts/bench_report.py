@@ -187,8 +187,7 @@ def build(
         )
 
 
-def _build(
-    output,
+def recompute(
     *,
     folder=None,
     project=None,
@@ -196,13 +195,14 @@ def _build(
     plane=None,
     demo=False,
     local=False,
-    archive_raw=False,
     compare_j1=False,
     scenario=None,
 ):
-    separate(output, folder, ledger, project.parent if project else None)
-    if demo and any((folder, ledger, project, plane, local)):
+    """Read new inputs only. A saved report cannot supply measurements or settings."""
+    if demo and any((folder, ledger, project, plane, local, compare_j1)):
         raise ValueError("Use the synthetic example by itself")
+    if scenario is not None and not demo:
+        raise ValueError("Use --scenario only with --demo")
     data = (
         example(scenario or "complete")
         if demo
@@ -217,6 +217,13 @@ def _build(
         payload["decision"] = data.decision | {
             "model_compared": review["status"] == "compared"
         }
+    return data, payload
+
+
+def _build(output, *, archive_raw=False, **options):
+    project, folder, ledger = (options.get(k) for k in ("project", "folder", "ledger"))
+    separate(output, folder, ledger, project.parent if project else None)
+    data, payload = recompute(**options)
     body = html(payload)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:

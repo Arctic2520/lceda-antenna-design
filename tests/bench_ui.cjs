@@ -64,6 +64,20 @@ async function exportReport(kind, action, count) {
   assert.ok(blob, 'no report download')
   assert.equal(filename, 'RevB-' + kind + '-report.html')
   const html = await blob.text()
+  const previous = async (text) => {
+    const buf = Buffer.from(text)
+    const file = {
+      name: 'report.html',
+      size: buf.length,
+      arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length),
+    }
+    await id('previous').onchange({ target: { files: [file] } })
+  }
+  await previous(html)
+  assert.equal(id('prior-status').className, 'ok', id('prior-status').textContent)
+  await previous(html.replace('"action":"' + action + '"', '"action":"changed"'))
+  assert.equal(id('prior-status').className, 'fail')
+  assert.ok(id('prior-status').textContent.includes('判断和重复性'))
   assert.ok(!html.includes('UNIT-TEST-PRIVATE-BYTES'))
   const local = kind === 'local'
   assert.equal(html.includes('DECK#01'), local)

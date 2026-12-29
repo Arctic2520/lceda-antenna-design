@@ -38,5 +38,6 @@
 | 比较直连、换件和恢复直连 | [bench_ledger.py](bench_ledger.py) · [bench_session.py](bench_session.py) | [同板复测](../references/session.md)保留原始文件和校准记录 |
 | 检查直连是否值得换件 | [bench_check.py](bench_check.py) · [bench_decision.py](bench_decision.py) | 先检查频率表和独立负载，核对装配与复数重复差，见[判定方法](../references/decision.md) |
 | 生成同板报告 | [bench_report.py](bench_report.py) · [离线扫频页](../assets/sweep.html) | 从原件目录、本机 ZIP 或台账复算。默认导出分享版，`--local --archive-raw` 另存私有原件 |
+| 复核已有报告 | [bench_verify.py](bench_verify.py) | 用原件重新计算后比较 HTML 或 JSON 中的数据。分享版只能核对公开字段 |
 
 本地 MCP 服务读写权限和主机确认方式见[运行说明](../references/runtime.md)。开发时可从 [toolkit.py](toolkit.py) 查看工具如何调用脚本，从 [outcome.py](outcome.py) 查看任务如何记录状态。

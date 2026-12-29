@@ -158,6 +158,12 @@ button:disabled{opacity:.55;cursor:default}
 <p class="alert">本机 ZIP 未加密，包含原始扫频、编号和批次。所选照片会保留原始拍摄信息，可能包括位置。请妥善保管。</p>
 <button class="alt" id="archive-raw">保存私有原件 ZIP</button>
 <p>再次使用时，先选相同校准面，再单独导入 ZIP。归档不含工程和报告，重新导入会从原件复算。</p></details>
+<details id="prior-panel"><summary>用当前输入复核一份旧报告</summary>
+<p>选择以前生成的 HTML 或 report.json。只读取其中的报告数据，不执行页面脚本。按当前导入的原件和记录重算，旧报告不会改变当前的测量条件或建议。</p>
+<button id="verify-prior" class="alt">选择旧报告</button>
+<input type="file" hidden id="previous" accept=".html,.json">
+<p id="prior-status" role="status"></p>
+<p>分享版只核对公开数据。本机详版还核对采集记录和原件摘要。结果不能证明文件出处、校准过程或页面外观。</p></details>
 <p id="export-status" role="status"></p>
 </div>
 <div class="metrics" id="stats"></div>
@@ -277,6 +283,19 @@ button:disabled{opacity:.55;cursor:default}
     "retest": "复测",
     "missing": "待补",
     "note": "提示"
+  },
+  "verify": {
+    "share": "分享数据与本次复算一致。此版本不含原件标识，无法确认原件相同。",
+    "local": "本机详版的数据、采集记录和文件摘要与本次输入一致。",
+    "synthetic": "合成演示数据一致。仅供复现示例。",
+    "changed": "本次复算与旧报告存在差异，请核对以下内容　",
+    "board": "样板曲线和频率表",
+    "load": "负载曲线和频率表",
+    "decision": "判断和重复性",
+    "facts": "采集记录",
+    "support": "附件清单",
+    "reference": "J1 对照",
+    "setup": "参考面、工程或报告字段"
   },
   "finding": {
     "load": "独立负载与校准件的核对结果",
@@ -1149,12 +1168,29 @@ const Bench = (() => {
     if(run.decision.source==='synthetic'||!Object.values(digests).every(digest)) fail('演示或缺少摘要时不能生成本机记录。')
     return {schema:'revb-evidence/1',facts:fields(run.facts),digests}
   }
+  function checkedJson(text){
+    // JSON has one colon per object member outside quoted strings. Compare
+    // with the member count left after parsing, including nested objects.
+    let quoted=false,fields=0,retained=0
+    for(let i=0;i<text.length;i++) {
+      const c=text[i]
+      if(quoted&&c==='\\') i++
+      else if(c==='"') quoted=!quoted
+      else if(!quoted&&c===':') fields++
+    }
+    let data
+    try{
+      data=JSON.parse(text,(_,v)=>{
+        if(object(v)) retained+=Object.keys(v).length
+        if(typeof v==='number'&&!Number.isFinite(v)) fail('number')
+        return v
+      })
+    }catch{fail('文件中没有完整、可读取的记录。')}
+    if(fields!==retained) fail('记录中存在重复字段。')
+    return data
+  }
   function restore(text,board,load,support){
-    let item
-    try {item=JSON.parse(text)} catch {fail('请核对 revb-evidence.json 文件。')}
-    // Keys in this particular schema are unique even across the nested objects.
-    const names=[...text.matchAll(/"(?:\\.|[^"\\])*"\s*:/g)].map(m=>JSON.parse(m[0].slice(0,-1)))
-    if(new Set(names).size!==names.length) fail('记录中存在重复字段。')
+    const item=checkedJson(text)
     if(!object(item)||item.schema!=='revb-evidence/1'||Object.keys(item).length!==3||
        !object(item.digests)||!Object.values(item.digests).every(digest)||
        !sameKeys(item.digests,hashes(board,load))) fail('记录与原始文件不符，请核对扫频数量、顺序和文件摘要。')
@@ -1267,6 +1303,49 @@ const Bench = (() => {
     if(local) data.facts=facts
     return data
   }
+  function equivalent(a,b,key=''){
+    if(a===b) return true
+    if(typeof a==='number'&&typeof b==='number'){
+      const eps=key==='db'?1.01e-7:key==='max_delta_gamma'?1e-11:
+        /(_db|_mhz)$/.test(key)||['A','B','A2'].includes(key)?1e-9:0
+      return Math.abs(a-b)<=eps
+    }
+    if(Array.isArray(a)) return Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>equivalent(v,b[i],key))
+    return object(a)&&object(b)&&Object.keys(a).length===Object.keys(b).length&&
+      Object.keys(a).every(k=>Object.hasOwn(b,k)&&equivalent(a[k],b[k],k))
+  }
+  async function verify(run,file,originals){
+    if(!file.size||file.size>64*1024*1024||!/\.(html|json)$/i.test(file.name))
+      fail('请选择之前导出的 HTML 或 report.json，最大 64 MiB。')
+    const buf=await file.arrayBuffer()
+    if(buf.byteLength!==file.size) fail('文件读取不完整。')
+    let src=new TextDecoder('utf-8',{fatal:true}).decode(buf),saved
+    if(/\.html$/i.test(file.name)){
+      const tag='<scr'+'ipt id="report-data" type="application/json">'
+      const start=src.indexOf(tag),end=src.indexOf('</scr'+'ipt>',start+tag.length)
+      if(start<0||end<0||src.lastIndexOf(tag)!==start) fail('没有找到唯一的同板报告数据。')
+      const envelope=checkedJson(src.slice(start+tag.length,end))
+      if(!object(envelope)||!Object.hasOwn(envelope,'words')||Object.keys(envelope).length!==2) fail('报告格式不符。')
+      saved=envelope.payload
+    }else saved=checkedJson(src)
+    if(!object(saved)||saved.schema!=='revb-report/1'||typeof saved.redacted!=='boolean') fail('请使用同板报告的 HTML 或 report.json。')
+    if(saved.project_verified||saved.ledger_verified||'reference' in saved)
+      fail('这份报告涉及工程、台账或 J1 模型。请用 bench_verify.py 提供相应输入复核。')
+    if(run.decision.source!=='synthetic') {
+      const fresh=await collect(originals,run.board.summary.plane)
+      const original=record(run),next=record(fresh)
+      if(!sameKeys(original.digests,next.digests)||!sameKeys(original.facts.support||{},next.facts.support||{}))
+        fail('原件或附件已改变，请重新导入整组。')
+      run=fromFiles(fresh.board,fresh.load,run.facts)
+    }
+    const current=report(run,!saved.redacted)
+    const sections=['board','load','decision','facts','support','reference']
+    const changed=sections.filter(k=>!equivalent(current[k],saved[k],k))
+    const rest=p=>Object.fromEntries(Object.entries(p).filter(([k])=>!sections.includes(k)))
+    if(!equivalent(rest(saved),rest(current))) changed.push('setup')
+    const scope=current.decision.source==='synthetic'?'synthetic':saved.redacted?'share':'local'
+    return {matches:!changed.length,scope,changed}
+  }
   function page(payload,words,template){
     const d=payload.decision
     const title=words.source[d.source]+' · '+words.action[d.action]
@@ -1277,7 +1356,7 @@ const Bench = (() => {
       '<title>RevB · '+title+'</title></head><body>'+
       template.replace('__SUMMARY__',()=>title).replace('__PAYLOAD__',()=>safe)+'</body></html>'
   }
-  return {evaluate,collect,advance,record,restore,fromFiles,report,page,example,checkExamples,sourceFields,loadFields,partFields}
+  return {evaluate,collect,advance,record,restore,fromFiles,report,verify,page,example,checkExamples,sourceFields,loadFields,partFields}
 })()
 </script>
 <script id="archive-core">
@@ -1503,6 +1582,8 @@ function recompute(){
   if(!run?.board||run.saved||run.decision.source==='synthetic') return true
   // Invalidate asynchronous work even when an edit fails validation.
   version++
+  byId('prior-status').textContent=''
+  byId('verify-prior').disabled=false
   byId('append-pair').disabled=false
   byId('append-status').textContent=''
   byId('export-status').textContent=''
@@ -1512,6 +1593,7 @@ function recompute(){
     return true
   } catch(e){
     byId('save-record').disabled=byId('export').disabled=byId('download').disabled=byId('private').disabled=true
+    byId('verify-prior').disabled=true
     byId('archive-raw').disabled=true
     byId('continue-group').hidden=true
     byId('session').hidden=true
@@ -1559,6 +1641,23 @@ byId('save-record').onclick=()=>{
     byId('export-status').textContent='请将记录与全部原文件保存在同一目录。留意浏览器自动添加的文件名后缀。'
   }catch(e){byId('export-status').textContent=e.message}
 }
+byId('verify-prior').onclick=()=>byId('previous').click()
+byId('previous').onchange=async e=>{
+  const file=e.target.files[0]
+  byId('previous').value=''
+  if(!file||!run?.board||!recompute()) return
+  const held=run,token=version,msg=byId('prior-status'),words=terms.verify
+  byId('verify-prior').disabled=true
+  msg.textContent='正在复核报告数据…'
+  try{
+    const comparison=await Bench.verify(held,file,originals)
+    if(token!==version||held!==run) return
+    msg.textContent=comparison.matches?words[comparison.scope]:words.changed+comparison.changed.map(k=>words[k]).join('、')
+    msg.className=comparison.matches?'ok':'fail'
+  }catch(err){
+    if(token===version){msg.textContent=err.message;msg.className='fail'}
+  }finally{if(token===version) byId('verify-prior').disabled=false}
+}
 byId('archive-raw').onclick=async()=>{
   if(!run?.board||!recompute()) return
   const held=run,token=version
@@ -1584,6 +1683,10 @@ function reset() {
   byId('record').reset()
   byId('metadata').open=false
   byId('raw-panel').open=false
+  byId('prior-panel').open=false
+  byId('previous').value=''
+  byId('prior-status').textContent=''
+  byId('verify-prior').disabled=false
   byId('raw-list').textContent=''
   byId('metadata-fields').disabled=false
   byId('private').checked=false
