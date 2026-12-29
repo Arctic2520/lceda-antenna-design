@@ -1,16 +1,16 @@
-"""Sensitivity of peak S11 to one export convention, independent of VNA accuracy."""
+"""Rounding bounds for S11 and complex repeatability, independent of VNA accuracy."""
 
 from itertools import product
-from math import hypot, log10
+from math import hypot, log10, radians, sin, sqrt
 
 
-def half_step(token):
+def half_step(token, *, angle=False):
     """Half of the last printed place, including the exponent in scientific notation."""
     base, _, exponent = token.partition("E")
     fraction = base.partition(".")[2]
     # A literal 0 in an RI column often denotes an exact zero component.
     # With no fractional places we make no assumption of half a unit of error.
-    if not fraction and not base.strip("+-0."):
+    if not angle and not fraction and not base.strip("+-0."):
         return 0.0
     scale = (float(exponent) if exponent else 0) - len(fraction)
     # The displayed range is clipped to [-240, 0] dB for passive data.
@@ -25,12 +25,31 @@ def magnitude_db(g):
     return clamp_db(20 * log10(max(1e-12, g)))
 
 
+def polar_radius(fmt, value, half_magnitude, half_angle):
+    """Enclose the circular sector in a disk about the printed complex value."""
+    if fmt == "DB":
+
+        def linear(db):
+            return 10 ** (min(0.0, db) / 20)
+
+        center = linear(value)
+        low, high = linear(value - half_magnitude), linear(value + half_magnitude)
+    else:
+        center = value
+        low, high = max(0.0, value - half_magnitude), min(1.0, value + half_magnitude)
+    # Distance squared is convex in radius. Test both radial endpoints at
+    # maximum angular separation. The half-angle form avoids cancellation.
+    chord = 2 * sin(radians(min(180, half_angle)) / 2)
+    return max(hypot(r - center, sqrt(r * center) * chord) for r in (low, high))
+
+
 class PeakInterval:
     """Track extrema on the original grid. Do not replace the observed values."""
 
     def __init__(self):
         self.low = self.high = -float("inf")
         self.format = None
+        self.radii = []
 
     def observe(self, f, fmt, real, imag, x, y):
         if not 2402 <= f <= 2480:
@@ -41,9 +60,12 @@ class PeakInterval:
             hy = half_step(imag)
             lo = hypot(max(0, abs(x) - hx), max(0, abs(y) - hy))
             hi = hypot(abs(x) + hx, abs(y) + hy)
+            radius = hypot(hx, hy)
         else:
             # MA and DB already give magnitude. Phase rounding does not affect it.
             lo, hi = x - hx, x + hx
+            radius = polar_radius(fmt, x, hx, half_step(imag, angle=True))
+        self.radii.append(radius)
         self.low = max(self.low, lo)
         self.high = max(self.high, hi)
 

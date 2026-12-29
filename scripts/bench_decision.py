@@ -128,6 +128,8 @@ def _pair_info(summary, load, issue):
             raise ValueError("Invalid complex repeat difference")
         if peak > MAX_DELTA_GAMMA + EPS:
             issue("phase_repeat", state)
+        elif (r.get("printed_delta_upper") or 0) > MAX_DELTA_GAMMA + EPS:
+            issue("rounding_phase", state)
         if load and max(values) < limit:
             # Use |Γ| here: a very small reflection near the noise floor can
             # have a large spread in dB while remaining far below the limit.
@@ -155,6 +157,8 @@ def _pair_info(summary, load, issue):
                 spread_db=spread,
                 max_delta_gamma=peak,
                 peak_mhz=r.get("peak_mhz"),
+                printed_delta_upper=r.get("printed_delta_upper"),
+                upper_mhz=r.get("upper_mhz"),
             )
         )
     return pairs
@@ -269,6 +273,10 @@ def decide(board, load=None, facts=None, *, synthetic=False):
             issue("recovery_flip", "A2")
         if board["recovery_gamma"]["max_delta_gamma"] > MAX_DELTA_GAMMA + EPS:
             issue("recovery_phase", "A2")
+        elif (
+            board["recovery_gamma"].get("printed_delta_upper") or 0
+        ) > MAX_DELTA_GAMMA + EPS:
+            issue("rounding_recovery", "A2")
         if comparison["state"] in ("improved", "worse"):
             direction = 1 if comparison["state"] == "improved" else -1
             printed_excess_db = minimum_excess(

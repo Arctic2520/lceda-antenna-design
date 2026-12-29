@@ -54,7 +54,7 @@ def equivalent(a, b, field=""):
     if type(a) in (int, float) and type(b) in (int, float):
         if field == "db":
             eps = 1.01e-7
-        elif field == "max_delta_gamma":
+        elif field in {"max_delta_gamma", "printed_delta_upper"}:
             eps = 1e-11
         elif field.endswith(("_db", "_mhz")) or field in {"A", "B", "A2"}:
             eps = 1e-9

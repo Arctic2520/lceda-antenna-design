@@ -93,11 +93,17 @@ async function exportReport(kind, action, count) {
   assert.equal(doc.getElementById('precision').hidden, !rounding.length)
   if (rounding.length) {
     assert.ok(doc.getElementById('finding').textContent.includes('仅按文件数值'))
-    assert.equal(doc.querySelectorAll('#precision-rows li').length, count - 2)
-    if (count === 4) {
+    if (rounding.some((issue) => issue.code === 'rounding_phase')) {
+      assert.ok(doc.getElementById('precision-rows').textContent.includes('复反射差上界'))
+      assert.ok(doc.getElementById('precision-rows').textContent.includes('0.0996840'))
+    } else if (count === 4) {
+      assert.equal(doc.querySelectorAll('#precision-rows li').length, 2)
       assert.ok(doc.getElementById('raw').textContent.includes('末位跨线'))
       assert.ok(doc.getElementById('precision-rows').textContent.includes('−9.992526'))
-    } else assert.ok(doc.getElementById('precision-change').textContent.includes('64 种组合'))
+    } else {
+      assert.equal(doc.querySelectorAll('#precision-rows li').length, 6)
+      assert.ok(doc.getElementById('precision-change').textContent.includes('64 种组合'))
+    }
   }
   assert.equal(data.payload.redacted, !local)
   doc.getElementById('snapshot').click()
@@ -186,6 +192,10 @@ async function run() {
   await exportReport('share', 'retest', 4)
   await fixture('rounding-change')
   await exportReport('share', 'retest', 8)
+  await fixture('coarse-phase')
+  id('download').click()
+  assert.equal(JSON.parse(await blob.text()).next_step, 'review')
+  await exportReport('share', 'retest', 4)
   await fixture('direct')
   assert.ok(id('next').textContent.includes('S1'))
   assert.equal(id('metadata-fields').disabled, true)

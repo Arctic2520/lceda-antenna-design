@@ -41,6 +41,12 @@ class OfflineWorkspace(unittest.TestCase):
                 prepare(base / name, values, meta=metadata, photos=True)
             exports(base / "rounded", "MA", ["0.316"] * 2)
             exports(
+                base / "coarse-phase",
+                "MA",
+                ["0.25000"] * 2,
+                angles={"A1": "0.00", "A2": "23"},
+            )
+            exports(
                 base / "rounding-change", "DB", ["-8", "-8", "-9", "-9", "-8", "-8"]
             )
             before = snapshot(base / "full")

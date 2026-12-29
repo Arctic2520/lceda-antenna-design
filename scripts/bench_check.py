@@ -36,11 +36,25 @@ class SweepSet(NamedTuple):
     gamma: list
 
 
-def complex_peak(axis, first, second):
+def complex_peak(axis, first, second, left=None, right=None):
     delta = [abs(x - y) for x, y in zip(first, second, strict=True)]
     high = max(delta)
     pos = next(i for i, x in enumerate(delta) if high - x < 1e-12)
-    return dict(max_delta_gamma=high, peak_mhz=axis[pos])
+    # The sum of the two complex radii bounds the change at that frequency.
+    # The largest bound need not occur at the largest observed difference.
+    upper = where = None
+    if left is not None and right is not None:
+        values = [
+            min(2.0, x + a + b) for x, a, b in zip(delta, left, right, strict=True)
+        ]
+        upper = max(values)
+        where = axis[next(i for i, x in enumerate(values) if upper - x < 1e-12)]
+    return dict(
+        max_delta_gamma=high,
+        peak_mhz=axis[pos],
+        printed_delta_upper=upper,
+        upper_mhz=where,
+    )
 
 
 def band_peak(rows, limit):
@@ -67,7 +81,12 @@ def assessment(board, load=None, facts=None, *, synthetic=False):
 def inspect(files, plane, *, load=None):
     scans = read_group(files, plane, load=load)
     decision = assessment(None, scans) if load else assessment(scans)
-    return scans.summary | {"decision": decision}
+    # The legacy sequence describes file order only. A retest takes priority
+    # over advancing to a new assembly or handing the files to the ledger.
+    result = scans.summary | {"decision": decision}
+    if decision["confidence"] == "retest":
+        result["next_step"] = "review"
+    return result
 
 
 def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
@@ -96,7 +115,7 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
     phases = ("LOAD",) * len(files) if load else LABELS[: len(files)]
     records = []
     known = set() if synthetic else _example_traces(2402, 2480)
-    samples = []
+    samples, radii = [], []
     grid = None
     for phase, path in zip(phases, files, strict=True):
         if path.suffix.lower() != ".s1p":
@@ -141,6 +160,7 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
         ):
             raise ValueError("Acquire independent sweeps, do not reuse samples")
         samples.append(trace)
+        radii.append(printed.radii if bounds else None)
     axis = [f for f, _ in rows]
     gap = max(b - a for a, b in zip(grid, grid[1:]) if b > 2402 and a < 2480)
     groups = [records[i : i + 2] for i in range(0, len(records) - 1, 2)]
@@ -148,7 +168,9 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
         dict(
             state=a["state"],
             spread_db=abs(a["worst_db"] - b["worst_db"]),
-            **complex_peak(axis, samples[i * 2], samples[i * 2 + 1]),
+            **complex_peak(
+                axis, samples[i * 2], samples[i * 2 + 1], radii[i * 2], radii[i * 2 + 1]
+            ),
             split_verdict=a["passes"] != b["passes"],
         )
         for i, (a, b) in enumerate(groups)
@@ -160,6 +182,8 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
         warnings.append(
             "带内最大间距超过 0.975 MHz。可改用 2390–2490 MHz、201 点并重新校准。"
         )
+    if 2402 not in grid or 2480 not in grid:
+        warnings.append("缺少带边原始点。请保留 2402 和 2480 MHz 的采样再复测。")
     if any(pair["split_verdict"] for pair in repeats) and not load:
         warnings.append(
             "同一装配的两次扫频跨过 −10 dB 门槛，请固定线缆并重新检查校准。"
@@ -181,12 +205,18 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
     recovery = None
     if len(samples) == 6:
 
-        def center(i):
-            return [
-                (x + y) / 2 for x, y in zip(samples[i], samples[i + 1], strict=True)
-            ]
+        def center(group, i):
+            if group[i] is None:
+                return None
+            return [(x + y) / 2 for x, y in zip(group[i], group[i + 1], strict=True)]
 
-        recovery = complex_peak(axis, center(0), center(4))
+        recovery = complex_peak(
+            axis,
+            center(samples, 0),
+            center(samples, 4),
+            center(radii, 0),
+            center(radii, 4),
+        )
     data = dict(
         kind="synthetic" if synthetic else "load_screen" if load else "file_preflight",
         load_role=load,

@@ -345,7 +345,9 @@ def example(scenario="complete"):
                 continue
             lines = ["! SYNTHETIC DEMO", "# MHz S RI R 50"]
             for f, g in demo_curve(k, scenario):
-                lines.append(f"{f} {g.real} {g.imag}")
+                # Keep the declared precision identical to the generated page
+                # even for exactly zero imaginary values in the synthetic data.
+                lines.append(f"{f} {g.real:.15f} {g.imag:.15f}")
             files[key] = Path(tmp) / (key + ".s1p")
             files[key].write_text(
                 "\n".join(lines) + "\n", encoding="ascii", newline="\n"

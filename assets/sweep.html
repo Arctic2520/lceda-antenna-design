@@ -214,6 +214,8 @@ button:disabled{opacity:.55;cursor:default}
     "rounding_margin": "按原文件末位试算，组内两次之差的两倍可能超过现有余量。请保留更多有效数字并复测。",
     "rounding_change": "按六次最差值各自的末位舍入范围试算，改善或恶化可能不再超过比较门槛。先复核导出精度。",
     "phase_repeat": "同组最大复反射系数差超过 0.10。检查转接线姿态、相位和接触，即使两次幅度很接近也需复测。",
+    "rounding_phase": "按幅度和相位或实部和虚部的导出位数估算，同组复反射差的保守上界超过 0.10。请增加原始导出位数并复测。",
+    "rounding_recovery": "考虑四条记录的导出位数，恢复直连后的复反射差上界超过 0.10。请用更高精度的原始记录检查恢复情况。",
     "split": "同一装配的两次记录分处 −10 dB 两侧，固定接法后独立重测。",
     "margin": "最接近 −10 dB 的余量小于组内最差值极差的两倍。先排查波动，再判断是否达标。",
     "load_identity": "请改用另一只在 2.4 GHz 有规格的独立 50 Ω 负载。原校准件回测只用于排查接触。",
@@ -379,7 +381,7 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
 <div class="scroll"><table><thead><tr><th>编号</th><th>装配</th><th>最差 dB</th><th>位置 MHz</th><th>幅度筛查</th></tr></thead><tbody id="raw"></tbody></table></div>
 <p style="margin-top:8px">A1、A2 为直连。B1、B2 为更换 S1 后的记录。R1、R2 为恢复 0 Ω 后的记录。L1、L2 用于核对负载。判定使用原文件数值，表中仅显示三位小数。</p>
 <div id="precision" hidden><h3>导出位数对判断的影响</h3>
-<p>假设导出时四舍五入，把每个幅度或实部、虚部的末位各放宽半格，重新计算带内最差值。下列范围只描述文件舍入的影响，不代表仪器准确度。</p>
+<p>假设导出时四舍五入，把每个分量的末位各放宽半格，复核带内最差值与复反射差。范围只描述文件舍入的影响，不代表仪器准确度。复反射差上界是保守估计，实际差值可能更小。</p>
 <ul id="precision-rows"></ul><p id="precision-change"></p></div></section>
 <section id="local" hidden><h2>本机记录 · 含标识信息</h2><dl id="details"></dl></section>
 <footer><b id="foot"></b><p>组内 |ΔΓ|、带边、极差、负载和恢复漂移用作工程筛查。两次重复不能估计仪器的完整测量不确定度。报告不验证校准准确度，也不把连接器端数据当成裸天线负载。S11 无法单独证明辐射效率、增益或通信距离。</p></footer>
@@ -433,6 +435,14 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
   put('finding',finding)
   if(rounding.length){
     find('precision').hidden=false
+    for(const issue of rounding){
+      const recovery=issue.code==='rounding_recovery'
+      if(!recovery&&issue.code!=='rounding_phase') continue
+      const source=recovery?p.board.recovery_gamma:[...d.groups,...d.load_groups].find(g=>g.state===issue.where)
+      const title=recovery?'直连与恢复':w.group[issue.where]
+      el(find('precision-rows'),'li',title+'　复反射差上界 '+num(source.printed_delta_upper,7)+
+        '，位置 '+num(source.upper_mhz)+' MHz，原始最大差 '+num(source.max_delta_gamma,7))
+    }
     if(rounding.some(i=>i.code==='rounding_change')){
       put('precision-change','六次记录的上下限共有 64 种组合。按原变化方向计算，变化幅度减去比较门槛后，最小余量为 '+
         num(d.printed_excess_db,6)+' dB。暂不认定换件收益。')
@@ -627,7 +637,8 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
       const range=s.printed_bounds_db
       const crosses=range&&range[0]<=limit+1e-10&&range[1]>=limit-1e-10
       el(tr,'td',boundary?'临界':crosses?'末位跨线':s.passes?'满足':'未满足',s.passes&&!boundary&&!crosses?'ok':'flag')
-      if(range&&sensitive(s.state)){
+      if(range&&rounding.some(i=>i.code==='rounding_change'&&!load||
+          ['rounding','rounding_margin'].includes(i.code)&&i.where===s.state)){
         const digits=range[1]-range[0]<1e-5?10:6
         el(find('precision-rows'),'li',s.slot+'　'+num(range[0],digits)+' 至 '+num(range[1],digits)+' dB')
       }
@@ -747,11 +758,19 @@ const Sweep = (() => {
     return Number(s)
   }
   const numericEpsilonDb = 1e-10
-  function halfStep(token){
+  function halfStep(token,angle=false){
     const [base,exp='0']=token.split('E')
     const fraction=base.split('.')[1]||''
-    if(!fraction&&!/[^+\-0.]/.test(base)) return 0
+    if(!angle&&!fraction&&!/[^+\-0.]/.test(base)) return 0
     return 0.5*10**Math.min(3,Number(exp)-fraction.length)
+  }
+  function polarRadius(fmt,x,hx,hy){
+    const linear=v=>10**(Math.min(0,v)/20)
+    const db=fmt==='DB', center=db?linear(x):x
+    const low=db?linear(x-hx):Math.max(0,x-hx), high=db?linear(x+hx):Math.min(1,x+hx)
+    const chord=2*Math.sin(Math.min(180,hy)*Math.PI/360)
+    const radius=r=>Math.hypot(r-center,Math.sqrt(r*center)*chord)
+    return Math.max(radius(low),radius(high))
   }
   function parse(raw, limit=-10) {
     const exponent = {HZ:-6, KHZ:-3, MHZ:0, GHZ:3}
@@ -776,13 +795,16 @@ const Sweep = (() => {
       f = Number(digits+'e'+(Number(exp)+exponent[head[1]]))
       if (!Number.isFinite(f) || f <= last) reject('请检查频率顺序及重复点。')
       last = f
+      let radius=null
       if(f>=2402&&f<=2480){
         const hx=halfStep(row[1])
         if(head[2]==='RI'){
           const hy=halfStep(row[2])
+          radius=Math.hypot(hx,hy)
           low=Math.max(low,Math.hypot(Math.max(0,Math.abs(x)-hx),Math.max(0,Math.abs(y)-hy)))
           high=Math.max(high,Math.hypot(Math.abs(x)+hx,Math.abs(y)+hy))
         }else{
+          radius=polarRadius(head[2],x,hx,halfStep(row[2],true))
           low=Math.max(low,x-hx)
           high=Math.max(high,x+hx)
         }
@@ -796,7 +818,7 @@ const Sweep = (() => {
         y = a*Math.sin(angle)
       }
       if (!(Math.hypot(x,y) < 1)) reject('第 '+(i+1)+' 个频点反射异常，请复查校准。')
-      return {f,x,y}
+      return {f,x,y,radius}
     })
     if (data.length < 3 || data[0].f > 2402 || data.at(-1).f < 2480) reject('频段需覆盖 2402 至 2480 MHz。')
     const band = data.filter(p => p.f >= 2402 && p.f <= 2480)
@@ -854,7 +876,13 @@ const Sweep = (() => {
   function complexPeak(a,b) {
     const d=a.map((p,i)=>Math.hypot(p.x-b[i].x,p.y-b[i].y))
     const max_delta_gamma=d.reduce((m,x)=>Math.max(m,x),0)
-    return {max_delta_gamma,peak_mhz:a[d.findIndex(v=>max_delta_gamma-v<1e-12)].f}
+    let printed_delta_upper=null,upper_mhz=null
+    if(a.every((p,i)=>p.radius!=null&&b[i].radius!=null)){
+      const u=d.map((v,i)=>Math.min(2,v+a[i].radius+b[i].radius))
+      printed_delta_upper=u.reduce((m,x)=>Math.max(m,x),0)
+      upper_mhz=a[u.findIndex(v=>printed_delta_upper-v<1e-12)].f
+    }
+    return {max_delta_gamma,peak_mhz:a[d.findIndex(v=>max_delta_gamma-v<1e-12)].f,printed_delta_upper,upper_mhz}
   }
   function inspect(entries,plane,load=null,demo=false) {
     if (!['SMA','J1'].includes(plane)) reject('先选实际校准面。')
@@ -885,6 +913,7 @@ const Sweep = (() => {
     })
     if (sweeps.some(s=>s.worst_db===limit_db)) warnings.push('最差值恰在 '+limit_db+' dB 门槛上，请复测确认余量。')
     if (first.gap>0.975+1e-9) warnings.push('带内间距超过 0.975 MHz。改用 2390–2490 MHz、201 点并重新校准。')
+    if (first.edges.length) warnings.push('缺少带边原始点。请保留 2402 和 2480 MHz 的采样再复测。')
     if (load) {
       if (load!=='independent') warnings.push('请另用一只在目标频段有指标的 50 Ω 负载。复接原校准件只能排查接触问题。')
       if (sweeps.some(s=>!s.passes)) warnings.push('负载 S11 高于 −20 dB 筛查线。请检查接头、负载、线缆和校准。')
@@ -893,7 +922,8 @@ const Sweep = (() => {
       warnings.push('同一装配的两次结果跨过 −10 dB。先固定线缆、复核校准并重测。')
     }
     const comparison=sweeps.length===6?distinguish(sweeps):null
-    const center=i=>traces[i].map((p,k)=>({f:p.f,x:(p.x+traces[i+1][k].x)/2,y:(p.y+traces[i+1][k].y)/2}))
+    const center=i=>traces[i].map((p,k)=>({f:p.f,x:(p.x+traces[i+1][k].x)/2,y:(p.y+traces[i+1][k].y)/2,
+      radius:p.radius==null?null:(p.radius+traces[i+1][k].radius)/2}))
     const recovery_gamma=comparison?complexPeak(center(0),center(4)):null
     const next_step=warnings.length?'review':load?'A':({2:'B',4:'A2',6:'ledger'})[sweeps.length]
     const summary={kind:demo?'synthetic':load?'load_screen':'file_preflight',plane,load_role:load,limit_db,
@@ -916,7 +946,7 @@ const Sweep = (() => {
         const x=(f-(b?2442:2478)-k*.19)/(b?145:136)
         const g=10**(shift/20)*Math.hypot(x,b ? .073 : .134)/Math.hypot(1,x)
         const phase=Math.atan2(x,.105)+k*.013+(rotated?Math.PI/3:0)
-        text+=f+' '+(g*Math.cos(phase))+' '+(g*Math.sin(phase))+'\n'
+        text+=f+' '+(g*Math.cos(phase)).toFixed(15)+' '+(g*Math.sin(phase)).toFixed(15)+'\n'
       }
       return {name:id+'.s1p',text}
     })
@@ -1040,6 +1070,7 @@ const Bench = (() => {
       const a=s.sweeps[i*2],b=s.sweeps[i*2+1],state=a.state
       const near=Math.min(Math.abs(a.worst_db-limit),Math.abs(b.worst_db-limit))
       if(v.max_delta_gamma>threshold+eps) issue('phase_repeat',state)
+      else if(v.printed_delta_upper>threshold+eps) issue('rounding_phase',state)
       if(isLoad&&Math.max(a.worst_db,b.worst_db)<limit){
         const x=10**(a.worst_db/20),y=10**(b.worst_db/20)
         if(10**(limit/20)-Math.max(x,y)<2*Math.abs(x-y)-eps) issue('load_margin',state)
@@ -1052,7 +1083,8 @@ const Bench = (() => {
       if(a.passes===b.passes&&(!isLoad||worst_db<limit)&&marginRisk(a,b,limit,isLoad))
         issue('rounding_margin',state)
       return {state,passes_all:worst_db<=limit,median_db:(a.worst_db+b.worst_db)/2,
-        worst_db,margin_db:limit-worst_db,spread_db:v.spread_db,max_delta_gamma:v.max_delta_gamma,peak_mhz:v.peak_mhz}
+        worst_db,margin_db:limit-worst_db,spread_db:v.spread_db,max_delta_gamma:v.max_delta_gamma,peak_mhz:v.peak_mhz,
+        printed_delta_upper:v.printed_delta_upper,upper_mhz:v.upper_mhz}
     })
   }
   function evaluate(board,load,f={},demo=false) {
@@ -1117,6 +1149,7 @@ const Bench = (() => {
     if(observed_change){
       if(groups[0].passes_all!==groups[2].passes_all) issue('recovery_flip','A2')
       if(s.recovery_gamma.max_delta_gamma>threshold+eps) issue('recovery_phase','A2')
+      else if(s.recovery_gamma.printed_delta_upper>threshold+eps) issue('rounding_recovery','A2')
       if(['improved','worse'].includes(observed_change.state)){
         printed_excess_db=minimumExcess(s.sweeps,observed_change.state==='improved'?1:-1)
         if(printed_excess_db!=null&&printed_excess_db<=eps) issue('rounding_change','board')
@@ -1346,7 +1379,7 @@ const Bench = (() => {
       for(let i=0;i<=200;i++){
         const f=2390+i*.5,x=(f-2478-k*.19)/136
         const g=.027+.001*(k-6)+i*.00001,p=Math.atan2(x,.105)+k*.013
-        text+=f+' '+g*Math.cos(p)+' '+g*Math.sin(p)+'\n'
+        text+=f+' '+(g*Math.cos(p)).toFixed(15)+' '+(g*Math.sin(p)).toFixed(15)+'\n'
       }
       return {name:'L'+(k-5)+'.s1p',text}
     })
@@ -1383,7 +1416,7 @@ const Bench = (() => {
   function equivalent(a,b,key=''){
     if(a===b) return true
     if(typeof a==='number'&&typeof b==='number'){
-      const eps=key==='db'?1.01e-7:key==='max_delta_gamma'?1e-11:
+      const eps=key==='db'?1.01e-7:['max_delta_gamma','printed_delta_upper'].includes(key)?1e-11:
         /(_db|_mhz)$/.test(key)||['A','B','A2'].includes(key)?1e-9:0
       return Math.abs(a-b)<=eps
     }
@@ -1639,7 +1672,8 @@ function refreshDecision(){
   byId('trust').textContent=terms.source[d.source]+'　·　'+terms.confidence[d.confidence]
   byId('trust').className=d.confidence==='consistent'?'ok':'fail'
   byId('continue-group').hidden=d.source!=='declared_measurement'||d.confidence!=='consistent'||!['A','B'].includes(d.stage)
-  byId('append-pair').textContent=d.stage==='A'?'追加换件记录 B1、B2':'追加恢复记录 R1、R2'
+  byId('append-pair').textContent=d.stage!=='A'?'追加恢复记录 R1、R2':
+    d.action==='keep_link'?'已有换件实测时，可选填 B1、B2':'追加换件记录 B1、B2'
   byId('load-summary').textContent=board&&run.load?'负载　'+run.load.summary.sweeps.map(v=>v.file+'  '+fmt(v.worst_db)+' dB').join('　')+
     '　·　−20 dB 筛查线':''
   const gaps=byId('gaps')
@@ -1967,6 +2001,7 @@ byId('print').onclick=()=>window.print()
 byId('download').onclick=()=>{
   if(!active||active.summary.kind==='synthetic'||!recompute()) return
   const data={...active.summary,decision:run.decision}
+  if(data.decision.confidence==='retest') data.next_step='review'
   downloadFile(active.summary.kind==='load_screen'?'load-check.json':'sweep-check.json',JSON.stringify(data,null,2)+'\n','application/json')
 }
 window.addEventListener('resize',chart)
