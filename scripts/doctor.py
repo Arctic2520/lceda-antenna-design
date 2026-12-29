@@ -68,6 +68,7 @@ def missing_resources(root):
         "scripts/bench_decision.py",
         "scripts/bench_input.py",
         "scripts/bench_report.py",
+        "scripts/bench_archive.py",
         "assets/sweep.html",
         "assets/bench.html",
         "assets/revb.html",

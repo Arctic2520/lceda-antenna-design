@@ -10,6 +10,7 @@ import re
 import tempfile
 
 from bench_decision import SLOTS
+from bench_archive import NAME as BUNDLE, archive, unpack
 from bench_input import EVIDENCE, LOADS, capture, example, record
 from outcome import outcome, notice
 
@@ -147,6 +148,36 @@ def build(
     plane=None,
     demo=False,
     local=False,
+    archive_raw=False,
+):
+    separate(output, folder, ledger, project.parent if project else None)
+    if archive_raw and (demo or not local):
+        raise ValueError("Use --local with --archive-raw to include private originals")
+    if folder is not None and folder.is_file() and ledger:
+        raise ValueError("Use either a raw archive or a verified ledger")
+    with unpack(folder) as inputs:
+        return _build(
+            output,
+            folder=inputs,
+            project=project,
+            ledger=ledger,
+            plane=plane,
+            demo=demo,
+            local=local,
+            archive_raw=archive_raw,
+        )
+
+
+def _build(
+    output,
+    *,
+    folder=None,
+    project=None,
+    ledger=None,
+    plane=None,
+    demo=False,
+    local=False,
+    archive_raw=False,
 ):
     separate(output, folder, ledger, project.parent if project else None)
     if demo and any((folder, ledger, project, plane, local)):
@@ -165,6 +196,8 @@ def build(
         write_json(stage / "report.json", payload)
         if not payload["redacted"]:
             write_json(stage / EVIDENCE, record(data))
+        if archive_raw:
+            archive(stage / BUNDLE, data, folder, ledger)
         write_csv(stage / "board-db.csv", payload["board"])
         if payload["load"]:
             write_csv(stage / "load-db.csv", payload["load"])
@@ -180,7 +213,7 @@ def main():
     ap.add_argument(
         "--folder",
         type=Path,
-        help="Folder of raw A/B/R and optional L files and revb-evidence.json",
+        help="Raw A/B/R folder with optional L files and revb-evidence.json, or RevB-local-raw.zip",
     )
     ap.add_argument(
         "--plane", choices=("SMA", "J1"), help="Required when no metadata is available"
@@ -198,6 +231,11 @@ def main():
         "--local",
         action="store_true",
         help="Retain bench identifiers, SHA-256s and a private sidecar",
+    )
+    ap.add_argument(
+        "--archive-raw",
+        action="store_true",
+        help="With --local, include a private ZIP of the original S1P files, photos and acquisition record",
     )
     a = ap.parse_args()
     try:

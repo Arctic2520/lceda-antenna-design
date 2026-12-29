@@ -28,8 +28,14 @@ const jobs=JSON.parse(fs.readFileSync(0,'utf8'))
         const b=Buffer.from(b64,'base64')
         return {name,size:b.length,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}
       }
-      const entries=job.files.map(unpack)
+      let entries=job.files.map(unpack)
+      if(job.archive) entries=await RawBundle.restore(entries[0])
       let run=job.demo?Bench.example():await Bench.collect(entries,job.plane,job.mode)
+      if(job.export){
+        const file=await RawBundle.build(run,entries)
+        out.push({zip:Buffer.from(await file.arrayBuffer()).toString("base64")})
+        continue
+      }
       if(job.additional){
         if(job.replace) entries[entries.findIndex(f=>f.name===job.replace[0])]=unpack(job.replace)
         run=(await Bench.advance(run,entries,job.additional.map(unpack))).data
@@ -56,7 +62,8 @@ const jobs=JSON.parse(fs.readFileSync(0,'utf8'))
 def web(home, jobs):
     file = home / "test-viewer.cjs"
     source = "\n".join(
-        bench_report.section("script", k) for k in ("sweep-core", "decision-core")
+        bench_report.section("script", k)
+        for k in ("sweep-core", "decision-core", "archive-core")
     )
     file.write_text(source + NODE, encoding="utf8")
     proc = subprocess.run(
@@ -279,6 +286,36 @@ class Viewer(unittest.TestCase):
         self.assertIn("照片", results[2]["error"])
         self.assertIn("复用", results[4]["error"])
         self.assertIn("内置", results[-1]["error"])
+
+    def test_browser_and_cli_archives_interoperate_and_detect_mutated_bytes(self):
+        source = self.home / "fixture"
+        prepare(source, photos=True)
+        target = self.home / "cli"
+        bench_report.build(target, folder=source, local=True, archive_raw=True)
+        raw = (target / bench_report.BUNDLE).read_bytes()
+        broken = raw.replace(b"UNIT-TEST-PRIVATE-BYTES", b"unit-test-PRIVATE-BYTES", 1)
+        self.assertNotEqual(raw, broken)
+        self.assertEqual(len(raw), len(broken))
+
+        def run(data):
+            return dict(
+                archive=True,
+                files=[["local.zip", base64.b64encode(data).decode()]],
+                plane="SMA",
+            )
+
+        result, imported, bad, cut = web(
+            self.home,
+            [case(source, export=True), run(raw), run(broken), run(raw[:123])],
+        )
+        self.assertIn("error", bad)
+        self.assertIn("error", cut)
+        self.assertEqual(imported["decision"]["action"], "confirm_trial")
+        zipfile = self.home / "browser.zip"
+        zipfile.write_bytes(base64.b64decode(result["zip"]))
+        new = bench_report.build(self.home / "new", folder=zipfile)
+        self.assertEqual(new, bench_report.report(bench_input.capture(source)))
+        self.assertTrue(new["redacted"])
 
 
 if __name__ == "__main__":

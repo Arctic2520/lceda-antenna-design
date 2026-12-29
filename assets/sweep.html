@@ -33,6 +33,8 @@ summary{cursor:pointer;font-weight:700}details p{margin:7px 0}small{font-size:13
 [hidden]{display:none!important}
 @media(max-width:690px){main{padding:12px 10px}header,section{padding:16px}header svg{display:none}.steps,.controls,.metrics{gap:8px}.steps>div{flex:1 1 100%;display:flex;justify-content:space-between;align-items:center;gap:6px}.steps b{font-size:15px}.metrics>div{flex-basis:40%;padding:9px}.metrics b{font-size:17px}#drop{padding:14px}#drop button{width:100%}#readout{font-size:14px}.labels{gap:5px 14px}#grid{padding:6px}th,td{padding:8px}}
 @media print{body,main{background:white;padding:0}header{background:white;color:#133744;padding:0}header div p,header small{color:#265366}#drop,.controls,.buttons,#setup-box,header svg,footer,#slider,#readout{display:none}section{break-inside:avoid;border:0;padding:6px;margin-top:8px}table{font-size:12px}.metrics b{font-size:16px}#chart{max-height:280px}#results{break-inside:auto}}
+#labels .label{border:1px solid #ccdfe6;background:#fff;color:var(--ink);padding:5px 10px;min-height:36px;width:auto}
+#labels .label[aria-pressed=true]{border-color:var(--teal);background:#e8f7ee}.is-muted{display:none}
 #decision{margin:8px 0}#gaps{list-style:none;padding:0;margin:8px 0;font-size:14px}#gaps li{margin:5px 0;display:flex;gap:12px}#gaps b{flex:0 0 7em}
 #load-summary{font-size:14px;margin-top:6px;color:var(--mute)}
 #metadata,#exports{border:1px solid var(--line);border-radius:11px;padding:12px 15px;margin:12px 0}
@@ -45,7 +47,7 @@ fieldset{border:0;padding:0;min-inline-size:0}legend{font-size:15px;font-weight:
 .checkline{display:block;margin:10px 0}.checkline select{display:block;margin-top:4px}input[type=checkbox]{margin-right:7px;accent-color:var(--teal);width:17px;height:17px;vertical-align:text-bottom}
 button:disabled{opacity:.55;cursor:default}
 @media(max-width:600px){#gaps li{display:block}#gaps li b{margin-right:.7em}#metadata,#exports{padding:10px}.field-grid{grid-template-columns:1fr}}
-@media print{#metadata,#exports,#session,#import{display:none}}
+@media print{#metadata,#exports,#session,#import,#continue-group,.plot-help{display:none}.is-muted{display:inline}#labels .label{border:0;background:none!important}}
 </style>
 </head>
 <body><main>
@@ -63,7 +65,7 @@ button:disabled{opacity:.55;cursor:default}
 <div class="steps">
 <div><b>A　直连 0 Ω</b><span>A1.s1p　A2.s1p</span></div>
 <div><b>B　仅更换 S1</b><span>B1.s1p　B2.s1p</span></div>
-<div><b>A2　恢复 0 Ω</b><span>R1.s1p　R2.s1p</span></div>
+<div><b>R　恢复 0 Ω</b><span>R1.s1p　R2.s1p</span></div>
 </div><p>全程不装 P1、P2。A2.s1p 是直连组第二次采集。恢复组统一用 R 开头。每换一种容量都另建目录。</p>
 </section>
 <section id="import">
@@ -71,7 +73,7 @@ button:disabled{opacity:.55;cursor:default}
 <label>02　检查对象<select id="mode"><option value="board">RevB 同板扫频</option><option value="independent">独立的 50 Ω 负载</option><option value="calibration">原校准件回测</option><option value="unknown">卖家文件 · 负载未确认</option></select></label>
 <label>实际校准面<select id="plane"><option value="">请先确认校准位置</option><option value="SMA">SMA 端口或测试线末端</option><option value="J1">已校准至板端 J1</option></select></label>
 </div>
-<div id="drop"><button id="choose">选择本机文件</button><input type="file" id="files" hidden multiple accept=".s1p,.S1P,.json,.png,.jpg,.jpeg">
+<div id="drop"><button id="choose">选择本机文件</button><input type="file" id="files" hidden multiple accept=".s1p,.S1P,.json,.png,.jpg,.jpeg,.zip">
 <div><b id="pick"></b><p id="how"></p></div>
 <div class="buttons"><button class="alt" id="example">看合成示例</button><button class="alt" id="clear">清空</button></div></div>
 <div id="status" role="status" aria-live="polite"></div>
@@ -137,9 +139,15 @@ button:disabled{opacity:.55;cursor:default}
 <p id="preview"></p>
 <div class="buttons"><button id="export">一键生成报告</button><button id="save-record" class="alt">保存本机记录</button></div>
 <p id="local-note">本机记录含标识、批次和文件摘要。保留原始文件，再次导入时一并选中 revb-evidence.json 可复算。请勿公开本机记录。</p>
+<details id="raw-panel"><summary>归档原件到本机</summary>
+<p id="raw-list"></p>
+<p class="alert">本机 ZIP 未加密，包含原始扫频、编号和批次。所选照片会保留原始拍摄信息，可能包括位置。请妥善保管。</p>
+<button class="alt" id="archive-raw">保存私有原件 ZIP</button>
+<p>再次使用时，先选相同校准面，再单独导入 ZIP。归档不含工程和报告，重新导入会从原件复算。</p></details>
 <p id="export-status" role="status"></p>
 </div>
 <div class="metrics" id="stats"></div>
+<p class="plot-help">点曲线编号单独查看该次扫频并定位最差频点，再点一次恢复全部。</p>
 <div id="labels" class="labels"></div>
 <svg id="chart" role="img" aria-label="2402 至 2480 MHz 各次扫频的 S11 曲线"></svg>
 <label for="slider" id="readout"></label><input type="range" min="0" max="1" value="0" id="slider" aria-label="移动频率游标">
@@ -273,7 +281,9 @@ section p,footer,.wrap{overflow-wrap:anywhere}.scroll{overflow:auto}table{border
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:#f1f7f8}th:first-child,td:first-child{text-align:left}
 .ok{color:var(--ok)}.flag{color:var(--warm)}#checks{list-style:none;margin:0;padding:0}#checks li{display:flex;gap:12px;margin:6px 0}li b{flex:0 0 6.8em}
 .legend{gap:5px 16px;justify-content:flex-start;font-weight:600;font-size:14px}
-.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:23px;height:0;border-top:3px solid}
+.legend button{display:inline-flex;align-items:center;gap:6px;border-color:#cfdee3;padding:5px 10px;font-weight:600}
+.legend button[aria-pressed=true]{border-color:#086f60;background:#e4f6f0}.legend i{width:23px;height:0;border-top:3px solid}
+.plot-help{font-size:13px;margin:-4px 0 8px}.is-muted{display:none}
 svg{width:100%;display:block;user-select:none;touch-action:pan-y;cursor:crosshair;overflow:visible}
 input[type=range]{width:100%;accent-color:var(--ok)}output{display:block;font-size:14px}footer{margin:14px 4px}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px}dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
@@ -287,6 +297,7 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
  h1{font-size:18pt;margin:3px 0}h2{font-size:12pt;margin-bottom:4px}.kpi div{flex-basis:20%}.kpi b{font-size:13pt}
  th,td{padding:3px 5px}.scroll{overflow:visible}p,th,td,footer,li,dl,.legend,.kpi small{font-size:9pt}
  .kpi,#checks li{break-inside:avoid}button,output,input,.cursor{display:none!important}svg{max-height:54mm}#local{break-inside:auto}
+ .legend button{display:inline-flex!important;padding:1px 4px;border:0!important;background:none!important}.legend .all,.plot-help{display:none!important}.is-muted{display:inline}
 }
 </style>
 <main>
@@ -393,7 +404,12 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
     const role={independent:'独立负载',calibration:'原校准件',unknown:'来源待确认'}
     const title=load?'50 Ω 负载　·　'+role[data.load_role]:'样板 S11　·　'+(demo?'合成曲线':'带内曲线')
     el(section,'h2',title)
+    el(section,'p','点编号只看该条曲线，并定位其最差频点。点“全部”返回对照。','plot-help')
     const legend=el(section,'div',null,'legend')
+    const all=el(legend,'button','全部','all')
+    const labels=[]
+    let selected=-1
+    all.addEventListener('click',()=>choose(-1))
     const colors={A:'#115f9c',B:'#008069',A2:'#aa4d16',LOAD:'#6757a3'}
     series.forEach((s,i)=>{
       const tr=el(find('raw'),'tr')
@@ -401,7 +417,10 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
       const boundary = Math.abs(s.worst_db-limit)<=1e-10
       el(tr,'td',boundary?'临界':s.passes?'满足':'未满足',s.passes&&!boundary?'ok':'flag')
       if (!p.redacted) detail(s.slot+' SHA-256',s.sha256)
-      const label=el(legend,'span')
+      const label=el(legend,'button')
+      labels.push(label)
+      label.title='只看 '+s.slot+' · 定位至 '+num(s.worst_mhz)+' MHz'
+      label.addEventListener('click',()=>choose(selected===i?-1:i))
       const line=el(label,'i')
       line.style.borderColor=colors[s.state]
       if(i%2) line.style.borderTopStyle='dashed'
@@ -430,15 +449,22 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
     const bottom=Math.floor((minimum-1)/5)*5
     const step=bottom<-100?40:bottom<-50?20:bottom<-30?10:5
     const left=45,top=20,h=200
-    let plotWidth,marker
+    let plotWidth,marker,point
+    function choose(index){
+      selected=index
+      if(index>=0) range.value=String(axis.indexOf(series[index].worst_mhz))
+      draw()
+    }
     const x=f=>left+plotWidth*(f-2402)/78
     const y=v=>top+h*v/bottom
     function position() {
       const i=Number(range.value)
-      const label=num(axis[i])+' MHz　'+series.map(s=>s.slot+' '+num(s.db[i],2)).join('　')+' dB'
+      const values=selected===-1?series:[series[selected]]
+      const label=num(axis[i])+' MHz　'+values.map(s=>s.slot+' '+num(s.db[i],2)).join('　')+' dB'
       output.textContent=label
       range.setAttribute('aria-valuetext',label)
       marker.setAttribute('transform','translate('+x(axis[i])+' 0)')
+      if(selected>=0) point.setAttribute('cy',y(series[selected].db[i]))
     }
     function draw(){
       const width=Math.max(316,Math.min(Math.floor(svg.getBoundingClientRect().width)||895,1000))
@@ -458,13 +484,16 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
       }
       line(left,y(limit),left+plotWidth,y(limit),'#9e4116','4 4')
       text(left+plotWidth-4,y(limit)-6,num(limit,0)+' dB','end','#913e19')
+      all.setAttribute('aria-pressed',String(selected===-1))
       series.forEach((s,i)=>{
+        labels[i].setAttribute('aria-pressed',String(i===selected))
         const points=s.db.map((v,j)=>x(axis[j]).toFixed(2)+','+y(v).toFixed(2)).join(' ')
-        node('polyline',{points,fill:'none',stroke:colors[s.state],'stroke-width':2,
+        node('polyline',{points,fill:'none',stroke:colors[s.state],'stroke-width':2,class:selected>=0&&selected!==i?'is-muted':'',
           'stroke-linejoin':'round','stroke-dasharray':i%2?'7 4':'none'},svg)
       })
       marker=node('g',{class:'cursor'},svg)
       node('line',{x1:0,y1:top,x2:0,y2:top+h,stroke:'#0f3441','stroke-dasharray':'3 3'},marker)
+      if(selected>=0) point=node('circle',{cx:0,r:4,stroke:'white',fill:colors[series[selected].state]},marker)
       position()
     }
     function seek(e){
@@ -1022,12 +1051,113 @@ const Bench = (() => {
   return {evaluate,collect,advance,record,restore,fromFiles,report,page,example,checkExamples,sourceFields,loadFields,partFields}
 })()
 </script>
+<script id="archive-core">
+'use strict'
+// Flat, uncompressed ZIP32 with a fixed list of names. Never interpret paths from the archive.
+const RawBundle=(()=>{
+  const encoder=new TextEncoder(), decoder=new TextDecoder('utf-8',{fatal:true})
+  const evidence='revb-evidence.json',limit=65*1024*1024
+  const fail=()=>{throw Error('本机归档不完整或格式不符。请选原始 ZIP 或解压后重新选择原文件。')}
+  const crcTable=Uint32Array.from({length:256},(_,n)=>{
+    let v=n
+    for(let i=0;i<8;i++) v=v&1?0xedb88320^(v>>>1):v>>>1
+    return v>>>0
+  })
+  function crc32(bytes) {
+    let v=0xffffffff
+    for(const b of bytes) v=crcTable[(v^b)&255]^(v>>>8)
+    return (v^0xffffffff)>>>0
+  }
+  const canonical=name=>{
+    if(/^[ABRL][12]\.s1p$/i.test(name)) return name.slice(0,2).toUpperCase()+'.s1p'
+    if(/^(assembly|calibration)\.(png|jpe?g)$/i.test(name)) return name.toLowerCase()
+    if(name===evidence) return evidence
+    fail()
+  }
+  const maxSize=name=>name===evidence?128*1024:name.endsWith('.s1p')?4*1024*1024:16*1024*1024
+  function header(length,values) {
+    const buffer=new Uint8Array(length),view=new DataView(buffer.buffer)
+    for(const [offset,n,size=2] of values) {
+      if(size===4) view.setUint32(offset,n,true)
+      else view.setUint16(offset,n,true)
+    }
+    return buffer
+  }
+  function pack(entries){
+    const bodies=[],central=[]
+    let offset=0,dirSize=0
+    for(const [name,raw] of entries){
+      const nameBytes=encoder.encode(canonical(name)),n=raw.length,c=crc32(raw)
+      if(!n||n>maxSize(name)) fail()
+      const data=[[4,20],[12,33],[14,c,4],[18,n,4],[22,n,4],[26,nameBytes.length]]
+      bodies.push(header(30,[[0,0x04034b50,4],...data]),nameBytes,raw)
+      central.push(header(46,[[0,0x02014b50,4],[4,20],...data.map(([i,v,k])=>[i+2,v,k]),
+        [42,offset,4]]),nameBytes)
+      offset+=30+nameBytes.length+n
+      dirSize+=46+nameBytes.length
+    }
+    const count=entries.length
+    return new Blob([...bodies,...central,header(22,[[0,0x06054b50,4],[8,count],[10,count],
+      [12,dirSize,4],[16,offset,4]])],{type:'application/zip'})
+  }
+  async function restore(file){
+    if(file.size<22||file.size>limit) fail()
+    const buffer=await file.arrayBuffer(),end=buffer.byteLength-22,view=new DataView(buffer)
+    const u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true)
+    if(end<0||u32(end)!==0x06054b50||u32(end+4)!==0||u16(end+20)!==0) fail()
+    const count=u16(end+10),start=u32(end+16)
+    if(count<3||count>11||count!==u16(end+8)||start+u32(end+12)!==end) fail()
+    const names=new Set(),files=[]
+    let pos=start,offset=0
+    for(let i=0;i<count;i++){
+      if(pos+46>end||u32(pos)!==0x02014b50||u16(pos+8)||u16(pos+10)||u16(pos+30)||
+         u16(pos+32)||u16(pos+34)||u32(pos+42)!==offset||(u32(pos+38)>>>28)===10) fail()
+      const c=u32(pos+16),size=u32(pos+20),len=u16(pos+28)
+      if(pos+46+len>end||!size||size!==u32(pos+24)||len>32) fail()
+      const name=decoder.decode(new Uint8Array(buffer,pos+46,len))
+      const norm=canonical(name)
+      if(names.has(norm)||norm!==name||size>maxSize(name)) fail()
+      names.add(name)
+      const base=offset+30+len
+      if(base+size>start||u32(offset)!==0x04034b50||u16(offset+6)||u16(offset+8)||
+        u32(offset+14)!==c||u32(offset+18)!==size||u32(offset+22)!==size||u16(offset+26)!==len||
+        u16(offset+28)!==0||decoder.decode(new Uint8Array(buffer,offset+30,len))!==name) fail()
+      if(crc32(new Uint8Array(buffer,base,size))!==c) fail()
+      files.push({name,size,arrayBuffer:async()=>buffer.slice(base,base+size)})
+      pos+=46+len
+      offset=base+size
+    }
+    if(pos!==end||offset!==start||!names.has(evidence)) fail()
+    return files
+  }
+  async function build(run,files){
+    const record=Bench.record(run), entries=[],names=new Set()
+    const signature=async raw=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),
+      x=>x.toString(16).padStart(2,'0')).join('')
+    for(const f of files){
+      if(f.name.toLowerCase()===evidence) continue
+      const name=canonical(f.name)
+      if(names.has(name)||!f.size||f.size>maxSize(name)) fail()
+      const raw=new Uint8Array(await f.arrayBuffer())
+      const role=name.split('.')[0]
+      const expected=name.endsWith('.s1p')?record.digests[role]:record.facts.support?.[role]
+      if(await signature(raw)!==expected) throw Error('导出前原始文件有变化，已停止打包。')
+      entries.push([name,raw])
+      names.add(name)
+    }
+    if(names.size!==Object.keys(record.digests).length+Object.keys(record.facts.support||{}).length) fail()
+    entries.push([evidence,encoder.encode(JSON.stringify(record,null,2)+'\n')])
+    return pack(entries)
+  }
+  return {build,restore}
+})()
+</script>
 <script>
 'use strict'
 const byId = id => document.getElementById(id)
 const palette = ['#1263a4','#1263a4','#00785b','#00785b','#a54620','#a54620']
 const fmt = (v,d=3) => v.toFixed(d).replace('-','−')
-let active=null, version=0, plot=null
+let active=null, version=0, plot=null,selectedTrace=-1
 function element(tag,text,parent,klass='') {
   const el=document.createElement(tag)
   el.textContent=text
@@ -1063,6 +1193,8 @@ function initRecord(data) {
   byId('part-fields').hidden=!board||run.decision.groups.length<2
   byId('load-fields').hidden=!run.load
   byId('local-wrap').hidden=byId('local-note').hidden=byId('save-record').hidden=demo
+  byId('raw-panel').hidden=demo
+  byId('raw-list').textContent=demo?'':'文件清单　'+[...originals.map(f=>f.name).filter(n=>n.toLowerCase()!=='revb-evidence.json'),'revb-evidence.json'].join('、')
   byId('metadata-fields').disabled=run.saved
   byId('edit').hidden=!run.saved
   byId('saved-status').textContent=run.saved?'已核对本机记录与全部原始文件的摘要。':
@@ -1128,6 +1260,7 @@ function refreshDecision(){
   }
   byId('session').hidden=demo||!board||s.next_step!=='ledger'||d.confidence==='retest'
   byId('save-record').disabled=d.issues.some(i=>i.code==='hash')
+  byId('archive-raw').disabled=byId('save-record').disabled
   byId('private').disabled=byId('save-record').disabled
   byId('export').disabled=byId('download').disabled=false
   showPreview()
@@ -1141,6 +1274,7 @@ function recompute(){
     return true
   } catch(e){
     byId('save-record').disabled=byId('export').disabled=byId('download').disabled=byId('private').disabled=true
+    byId('archive-raw').disabled=true
     byId('continue-group').hidden=true
     byId('session').hidden=true
     byId('summary').className='callout warn'
@@ -1187,15 +1321,32 @@ byId('save-record').onclick=()=>{
     byId('export-status').textContent='请将记录与全部原文件保存在同一目录。留意浏览器自动添加的文件名后缀。'
   }catch(e){byId('export-status').textContent=e.message}
 }
+byId('archive-raw').onclick=async()=>{
+  if(!run?.board||!recompute()) return
+  const held=run,token=version
+  const msg=byId('export-status')
+  byId('archive-raw').disabled=true
+  msg.textContent='正在核对原件并归档…'
+  try{
+    const file=await RawBundle.build(held,originals)
+    if(token!==version||held!==run) return
+    downloadFile('RevB-local-raw.zip',file,'application/zip')
+    msg.textContent='私有原件包已生成，请勿作为分享报告发送。'
+  }catch(err){if(token===version) msg.textContent=err.message}
+  finally{if(token===version) byId('archive-raw').disabled=byId('save-record').disabled}
+}
 function reset() {
   version++
   active=plot=run=null
+  selectedTrace=-1
   originals=[]
   byId('next-files').value=''
   byId('append-status').textContent=''
   byId('append-pair').disabled=false
   byId('record').reset()
   byId('metadata').open=false
+  byId('raw-panel').open=false
+  byId('raw-list').textContent=''
   byId('metadata-fields').disabled=false
   byId('private').checked=false
   byId('export-status').textContent=''
@@ -1208,7 +1359,7 @@ function reset() {
   const board=byId('mode').value==='board'
   byId('evidence-help').hidden=!board
   byId('pick').textContent=board?'可拖入 2、4 或 6 份样板扫频和负载记录':'可拖入 1 或 2 份负载文件'
-  byId('how').textContent=board?'选齐已完成的各组。可同时加入 L1、L2、照片和本机记录。':'只选择同一负载的记录，文件名请避开样板的 A、B、R 编号。'
+  byId('how').textContent=board?'可同时加入 L1、L2、照片和本机记录，或单独导入本机原件 ZIP。':'只选择同一负载的记录，文件名请避开样板的 A、B、R 编号。'
   message('')
 }
 function cursor() {
@@ -1219,11 +1370,13 @@ function cursor() {
   group.replaceChildren()
   svg('path',{d:'M'+x(f)+' '+top+' V'+bottom,stroke:'#53798a','stroke-dasharray':'3 3'},group)
   const labels=traces.map((trace,k)=>{
+    if(selectedTrace!==-1&&k!==selectedTrace) return null
     const v=Sweep.db(trace[i])
     svg('circle',{cx:x(f),cy:y(v),r:3.8,stroke:'white','stroke-width':1,fill:palette[k]},group)
     return summary.sweeps[k].file.slice(0,-4)+' '+fmt(v,2)
   })
-  byId('readout').textContent=fmt(f,4)+' MHz　/　'+labels.join('　')+' dB'
+  byId('readout').textContent=fmt(f,4)+' MHz　/　'+labels.filter(Boolean).join('　')+' dB'
+  byId('slider').setAttribute('aria-valuetext',byId('readout').textContent)
 }
 function chart() {
   if(!active) return
@@ -1249,8 +1402,10 @@ function chart() {
   svg('path',{d:'M'+left+' '+y(s.limit_db)+' H'+right,stroke:'#a75427','stroke-width':1.7,'stroke-dasharray':'4 5'})
   svg('text',{x:right-3,y:y(s.limit_db)-5,'text-anchor':'end',fill:'#93431d','font-size':12},el,s.limit_db+' dB')
   traces.forEach((trace,i)=>{
+    byId('labels').children[i].setAttribute('aria-pressed',String(i===selectedTrace))
     const points=trace.map(p=>x(p.f).toFixed(2)+','+y(Sweep.db(p)).toFixed(2)).join(' ')
-    svg('polyline',{points,fill:'none',stroke:palette[i],'stroke-width':i%2?2:2.5,'stroke-dasharray':i%2?'7 5':'none'})
+    svg('polyline',{points,fill:'none',stroke:palette[i],'stroke-width':i%2?2:2.5,'stroke-dasharray':i%2?'7 5':'none',
+      class:selectedTrace>=0&&selectedTrace!==i?'is-muted':''})
   })
   plot={x,y,left,right,top,bottom,group:svg('g',{})}
   cursor()
@@ -1283,7 +1438,13 @@ function render(data) {
     if(s.repeat.length) stat('最大组内极差',fmt(Math.max(...s.repeat.map(r=>r.spread_db)))+' dB')
   }
   s.sweeps.forEach((r,i)=>{
-    const label=element('span','',byId('labels'),'label')
+    const label=element('button','',byId('labels'),'label')
+    label.title='单独查看并定位到 '+fmt(r.worst_mhz,4)+' MHz'
+    label.onclick=()=>{
+      selectedTrace=selectedTrace===i?-1:i
+      if(selectedTrace>=0) byId('slider').value=result.traces[i].findIndex(v=>v.f===r.worst_mhz)
+      chart()
+    }
     const line=element('i','',label,'line')
     line.style.borderColor=palette[i]
     if(i%2) line.style.borderTopStyle='dashed'
@@ -1315,6 +1476,10 @@ async function readFiles(files) {
     const mode=byId('mode').value
     if(!byId('plane').value) throw Error('先选择实际校准面。若不确定，请向测量者核实。')
     message('正在读取本机文件…')
+    if(mode==='board'&&files.length===1&&files[0].name.toLowerCase().endsWith('.zip')){
+      files=await RawBundle.restore(files[0])
+      if(token!==version) return
+    }
     const data=await Bench.collect(files,byId('plane').value,mode)
     if(token===version) {originals=files;render(data)}
   }catch(e){
