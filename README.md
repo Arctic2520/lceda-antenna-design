@@ -51,6 +51,8 @@ python scripts/product.py device.epro2 runs/edges --depth 8
 
 将 S1 设为 **1.1、1.2、1.3 pF**，每个容值单独跑三档网格。九次全波仿真中，最差 S11 为 **−15.489 dB**，出现在 1.3 pF、2480 MHz。打开 `runs/review/terminal/index.html` 可逐频对照[带载数据](examples/v2.0/confirmation/loaded.csv)。这里使用理想电容，实际器件还需同板复测。
 
+考虑 0603 封装后，[26 款村田电容模型](references/sensitivity.md)中 1.0 pF 的标称预测最优。把容量扰动 ±0.1 pF 后，这一型号在区间内部出现 1.024 dB 的网格差异。按 1 dB 复核线筛选后，1.1 pF 在 9 个入围型号中余量最大。打样时可先给 RevB 焊 0 Ω，再用[离线扫频页](assets/sweep.html)检查两次直连记录，决定是否换件。
+
 历史网格仍可独立复现。P1 并联 0.8 pF 时，带内最差 S11 从 −10.21 dB 变为 −9.76 dB，达标判断翻转，程序停止这组数据的自动筛选。
 
 安装 NumPy 后，运行下方命令并打开 `runs/compare/index.html`，切换装配和网格，查看[独立全波仿真与电路预测](examples/v1.9/README.md)。

@@ -65,7 +65,7 @@ def manual_copper(data, geometry):
             raise ValueError(f"Unexpected {key} copper ({delta} mm²)")
 
 
-def reviewed_board(archive, ref):
+def reviewed_board(archive, ref, *, require_evidence=False):
     # ZIP timestamps and aperture numbering vary across exports. For a new ZIP,
     # require a matched Pro readback and recalculate the manufacturing manifest.
     if archive.stat().st_size > 4_000_000:
@@ -73,7 +73,7 @@ def reviewed_board(archive, ref):
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     g = layout()
     g["fills"] = overlap(g["fills"])
-    if digest != ref["sha256"]:
+    if require_evidence or digest != ref["sha256"]:
         paths = [
             archive.parent / f
             for f in ("fabrication.json", "readback.json", "geometry.json")
@@ -101,11 +101,11 @@ def reviewed_board(archive, ref):
     return digest, plots
 
 
-def generate(archive, output):
+def generate(archive, output, *, require_evidence=False):
     ref = read(ROOT / "examples/v1.7/pi/fabrication.json")
     if output.suffix.lower() != ".html" or output.exists():
         raise ValueError("Select a new HTML file")
-    digest, plots = reviewed_board(archive, ref)
+    digest, plots = reviewed_board(archive, ref, require_evidence=require_evidence)
     report = inspect_copper(plots, False)
     if (
         report["pads"] != ref["pads"]

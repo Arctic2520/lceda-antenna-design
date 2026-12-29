@@ -4,6 +4,17 @@
 
 下表列出各版本的测试条件、预期结果和复现步骤。变更见[提交历史](https://github.com/Arctic2520/lceda-antenna-design/commits/main/)。
 
+## V2.0 P1 检查范围
+
+| 验收项 | 检查方法 | 结果 |
+|---|---|---|
+| RevB 测试包 | [核对工程、Gerber 和回读记录](tests/test_revb_kit.py)，逐项检查本地链接和文件摘要 | 板上 9 个焊盘、5 个金属化过孔，P1、S1、P2 的焊盘间隙均为 0.8 mm。缺少回读记录或回读异常时停止打包 |
+| 串联器件模型 | [26 个型号的容量扰动](references/sensitivity.md)，[四端口及阻抗矩阵复算](tests/test_sensitivity20.py) | 12 款符合标称要求。只改变容量 ±0.1 pF 后有 9 款入围。1.0 pF 型号的网格差异在 1.012 pF 处超过 1 dB |
+| 便携网分 | [离线页](assets/sweep.html)与[命令行交叉检查](tests/test_portable20.py) | 101、201、301、401、601 点的合成曲线。覆盖 RI、MA、DB，核对频率单位、负载身份、重复数据与恢复漂移 |
+| 接口与账单 | [模拟响应与异常用例](tests/test_provider20.py) | 三种请求格式，检查工具限制、版本、失败记录和金额。真实接口成绩须由完整运行记录产生 |
+
+在仓库根目录运行 `python -m unittest discover -s tests -v`。本地复核完整工程时，把 `ANTENNA_REVB_DIR` 指向含 Gerber、三份导出记录与 `project/` 的[手焊板目录](references/pi.md)。复算完整器件矩阵时，把 `ANTENNA_GRM_V79` 指向[26 份原始器件模型](references/sensitivity.md)所在目录。未提供这些文件时，对应测试会标记为跳过。真实扫频和模型在线评测另行记录。
+
 ## V2.0 P0 检查范围
 
 用 `python scripts/review_examples.py runs/review` 生成本地报告。报告读入保存的仿真与回读，现场求解和绘制按[操作步骤](references/optimization.md)另行验证。

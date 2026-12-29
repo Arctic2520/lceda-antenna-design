@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>RevB · 从打样到同板复测</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f7;color:#133847;font:16px/1.72 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1030px;margin:auto;padding:24px 18px 52px}header,section{padding:22px 28px;border-radius:14px;margin-bottom:15px;background:white;border:1px solid #dbe6ea}
+header{background:#123a46;color:white;border:0}h1,h2,p{margin:5px 0 12px}h1{font-size:clamp(24px,4vw,32px)}h2{font-size:20px}
+header small{color:#95e4cc;font-weight:650;letter-spacing:.05em}a{color:#086750}nav,.grid{display:flex;flex-wrap:wrap;gap:10px}nav a,.action{font-weight:600;background:#d1f4e5;border-radius:8px;padding:8px 13px;color:#0d5447;text-decoration:none;display:inline-block}
+.grid>div{flex:1 1 210px;background:#f2f7f8;padding:13px 16px;border-radius:10px}
+table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1px solid #dfe6e7;padding:8px}th{background:#eff6f6}code{overflow-wrap:anywhere}small,footer{color:#4a6470;font-size:14px}
+label{display:block;padding:.32em 0}input{accent-color:#087567;width:17px;height:17px;vertical-align:middle}
+label:has(input:checked){color:#006456}aside{border-left:3px solid #b8602a;padding:9px 13px;background:#fff4e9;margin:12px 0}
+.wrap{overflow:auto}li{padding-bottom:7px}ol{padding-left:1.35em}section>:last-child{margin-bottom:0}b{color:#086955}
+@media(max-width:610px){main{padding:10px}header,section{padding:15px}td,th{font-size:14px;padding:6px}table{min-width:530px}nav a{font-size:14px}}@media print{body{background:white}header{background:white;color:#123}section{break-inside:avoid;padding:8px}nav{display:none}}
+</style></head>
+<body><main><header><small>REVB　/　23 × 45 mm　/　0603　/　单端口 S11</small>
+<h1>一块板，三种装配，六份扫频</h1>
+<p>先测直连，再试一颗串联电容，最后恢复直连。比较 2402–2480 MHz 整个频带内最差的 S11，目标为 ≤ −10 dB。</p>
+<nav><a href="assembly.html">看底面焊盘</a><a href="sweep.html">检查扫频</a><a href="bench.html">填写记录</a><a href="sensitivity/index.html">选择试验电容</a></nav></header>
+<section><h2>01　只把 Gerber 交给板厂</h2>
+<a class="action" href="@BOARD@"><code>@BOARD@</code></a>
+<p>选双层 FR-4、板厚 1.0 mm、外层 1 oz、裸板。已有同铜形的 V1.7 π 板可复用。新板先焊一片，其余留作备份。</p>
+<label><input type="checkbox"> 预览中核对 23 × 45 mm 外形、5 个 0.30 mm 金属化孔、底面 9 个焊盘。顶部天线区域不加铜，生产编号避开辐射臂。</label>
+<label><input type="checkbox"> 底面朝自己，天线端向上。由上到下依次为 P2、S1、P1、J1。J1 的信号脚朝向 P1，两侧大焊盘接地。</label>
+<small>Gerber SHA-256　<code>@CHECKSUM@</code></small></section>
+<section><h2>02　准备器材</h2>
+<div class="grid"><div><b>网分与校准件</b><br>覆盖目标频段的 50 Ω 矢量网络分析仪。需要开路、短路、负载校准件和数据线。确认能导出带相位的 .s1p。另备一只在 2.4 GHz 有规格的 50 Ω 负载做复查。</div>
+<div><b>板座与短转接线</b><br>一代 U.FL-R-SMT-1(01) 或焊盘兼容座子。一代 U.FL 插头转普通 SMA 的短 50 Ω 同轴线。SMA 端按实际接口配对，避开 RP-SMA。</div>
+<div><b>手焊器件</b><br>英制 0603（公制 1608）0 Ω 若干颗、1.1 pF C0G 电容一颗，绝对容差 ±0.1 pF。可选 1.2 pF 做第二轮。保留料袋和批号，备万用表、镊子和放大镜。</div></div>
+<aside>焊接和测通断前先断开网分。S1 空置时 J1 中心针对地应开路。焊好 0 Ω 后，中心针通过倒 F 天线的短路臂接地，万用表可能鸣响。用放大镜排除意外锡桥。装串联电容后稳态应开路。</aside></section>
+<section><h2>03　先定频段，再做校准</h2>
+<div class="wrap"><table><thead><tr><th>扫描点数</th><th>起止频率 / MHz</th><th>步进 / MHz</th><th>用途</th></tr></thead>
+<tbody><tr><td>101</td><td>2402–2480</td><td>0.78</td><td>仅核对目标频带</td></tr>
+<tr><td>201</td><td>2390–2490</td><td>0.50</td><td>便携网分首选</td></tr>
+<tr><td>301</td><td>2350–2500</td><td>0.50</td><td>观察低频侧变化</td></tr>
+<tr><td>401 / 601</td><td>2300–2600</td><td>0.75 / 0.50</td><td>查找带外谐振</td></tr></tbody></table></div>
+<ol><li>使用 Port 1（CH0），S11、50 Ω。保持测试线和所有固定转接头不动，在最终可接标准件的位置依次做 OPEN、SHORT、LOAD，应用并保存校准。</li>
+<li>接独立 50 Ω 负载测两次。保存 L1.s1p、L2.s1p，用<a href="sweep.html">扫频页</a>选择独立负载检查。带内高于 −20 dB 时先复核负载规格、接头和校准。回测原校准件不能证明仪器准确。</li>
+<li>在同一接口接上 U.FL 转接线和 J1。若校准止于 SMA，记录选择 SMA，转接线仍包含在结果内。只有留有校准到 J1 的依据时才选 J1。</li>
+<li>将板固定在干燥的非金属支架上，远离手、金属桌面和电池。只接无源板。拍照记录姿态。换件时从 SMA 端断开，尽量保持板端扣合，避免热传入接头。若移动线缆、改变插拔次数或重新校准，另开一组。</li></ol></section>
+<section><h2>04　P1、P2 全程不装，只换 S1</h2>
+<div class="wrap"><table><thead><tr><th>组别</th><th>装配</th><th>两次独立导出</th><th>目的</th></tr></thead><tbody>
+<tr><td>A</td><td>0 Ω</td><td>A1.s1p、A2.s1p</td><td>确认直连基线</td></tr>
+<tr><td>B</td><td>1.1 pF</td><td>B1.s1p、B2.s1p</td><td>观察换件效果</td></tr>
+<tr><td>A2</td><td>恢复 0 Ω</td><td>R1.s1p、R2.s1p</td><td>检查恢复漂移</td></tr>
+</tbody></table></div>
+<p>每次等新一轮扫频结束再导出。先在<a href="sweep.html">扫频页</a>选两份 A。只关心匹配目标时，两次均达标即可保留直连。验证换件时再选前四份、全六份。每次只比较一种容量，换另一种电容时重新建组。</p>
+<p>试验候选为 GRM1885C1H1R1BA01D。1.0 pF 的<a href="nominal/index.html">标称预测</a>最好，但容量改变后网格差异超过 1 dB。1.1 pF 在<a href="sensitivity/index.html">区间复算</a>的入围型号中余量最大。1.2 pF 可作备选。其他同值型号也能实测，请按实际料号记录。器件模型计算与实物测量分开保存。</p>
+<label><input type="checkbox"> 保留原件。RI 为实部和虚部，MA 为线性幅度和相位，DB 为 dB 和相位。仅凭驻波截图无法还原复反射系数。</label>
+<label><input type="checkbox"> 在扫频页检查改善量、恢复漂移和各组是否达到 −10 dB。改善与达标分开判断。S11 不能单独说明效率、增益或通信距离。</label>
+<label><input type="checkbox"> 用<a href="bench.html">记录表</a>导出 session.json。将六份 S1P、板号、装配照片、校准截图和器件标签保存在同一测试目录。project 目录保留原样，供复核工程。</label>
+<aside>拆下 0 Ω 之前，先核对 A1.s1p、A2.s1p 和校准照片。若做完整对比，再保留 B1、B2、R1、R2 与同板记录。</aside></section>
+<footer>Arctic2520　·　<a href="kit.json">文件清单</a>　·　<a href="LICENSES/GPL-3.0-or-later.txt">工具 GPL-3.0-or-later</a>　·　<a href="LICENSES/CERN-OHL-P-2.0.txt">硬件 CERN-OHL-P-2.0</a>　·　<a href="LICENSES/CC-BY-4.0.txt">说明 CC BY 4.0</a><br>勾选只在当前页面保留。目录可离线使用，外部厂商资料需联网打开。</footer>
+</main></body></html>

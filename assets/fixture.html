@@ -143,11 +143,11 @@ footer{font-size:13px;color:var(--muted);padding:19px 0 0}
 <tr><td>S1</td><td>馈线串联</td><td id="s1">留空</td></tr>
 <tr><td>P2</td><td>天线侧对地</td><td>留空</td></tr>
 </tbody></table>
-<p class="note">每块备一只 U.FL-R-SMT-1(01) 或已核对焊盘的同型座子，一颗英制 0603 的 0 Ω 电阻。按需另备同封装 1.5 pF C0G。三个匹配位的铜间隙均为 0.80 mm。</p>
+<p class="note">每块备一只 U.FL-R-SMT-1(01) 或已核对焊盘的同型座子，一颗英制 0603 的 0 Ω 电阻。按需另备同封装 1.1 pF C0G。三个匹配位的铜间隙均为 0.80 mm。</p>
 </section>
 <section class="panel">
 <h2><span class="num">03</span>把两次扫频留在同一块板上</h2>
-<p class="note">先保存 0 Ω 的原始 S1P。固定板、线缆和参考面，建议扫 2.30–2.60 GHz，至少 401 点，保留相位和校准记录。换件后按相同条件复测，比较 2402–2480 MHz 带内最差 S11 是否 ≤ −10 dB。</p>
+<p class="note">先保存 0 Ω 的原始 S1P。固定板、线缆和参考面，201 点可扫 2390–2490 MHz，301 点可扫 2350–2500 MHz，601 点可扫 2300–2600 MHz，保留相位和校准记录。换件后按相同条件复测，比较 2402–2480 MHz 带内最差 S11 是否 ≤ −10 dB。</p>
 </section>
 </div>
 </div>
@@ -158,7 +158,7 @@ const el=id=>document.getElementById(id)
 const steps=[
 {label:'裸板 · 9 个焊盘',title:el('task').textContent,how:el('how').textContent,meter:el('meter').textContent,j1:'空焊盘',s1:'留空'},
 {label:'直连基线 · S1 装 0 Ω',title:'先焊 J1，再焊 S1 的 0 Ω',how:'J1 的独立信号脚朝向 P1。焊好座子后先测中心针对地仍开路，再装 0 Ω。P1 和 P2 都留空。',meter:'装上 0 Ω 后，J1 中心针可通过短路臂对地导通。保留这次扫频作为同板基线。',j1:'已焊 U.FL',s1:'0 Ω'},
-{label:'换件试验 · S1 串 1.5 pF',title:'直连未达标时再尝试换件',how:'断开仪器并移除 0 Ω，清理焊锡。只在 S1 装一颗 1.5 pF 高频 C0G 电容。P1 和 P2 继续留空。',meter:'装电容后，J1 中心针对地稳态应开路。1.5 pF 是试验值，若实测变差可恢复 0 Ω。',j1:'保留 U.FL',s1:'1.5 pF'}
+{label:'换件试验 · S1 串 1.1 pF',title:'直连未达标时再尝试换件',how:'断开仪器并移除 0 Ω，清理焊锡。只在 S1 装一颗 1.1 pF 高频 C0G 电容。P1 和 P2 继续留空。',meter:'装电容后，J1 中心针对地稳态应开路。1.1 pF 是试验值，若实测变差可恢复 0 Ω。',j1:'保留 U.FL',s1:'1.1 pF'}
 ]
 const legend=el('legend').textContent
 function view(top){

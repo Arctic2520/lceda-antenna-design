@@ -76,6 +76,8 @@ The [native component project](examples/v1.9/native/verified.json) checks schema
 
 Use [the RF review guide](references/rf-protection.md) to check a board against a WS63 or ESP32-C3 schematic profile. Keep the chip-side filter separate from the three antenna matching sites. Open the [offline form](assets/bench.html) locally to record the actual fixture, calibration and file names. Run `python scripts/bench_ledger.py runs/bench --demo` to generate a synthetic six-sweep session with a Smith chart, component records and a comparison of the restored baseline.
 
+For a 201-point VNA, set 2390–2490 MHz before calibration. Use the [offline sweep viewer](assets/sweep.html) for a separate load check and for two, four or six board sweeps. With P1 and P2 open, fit a 0 Ω link at S1. The [series capacitor study](references/sensitivity.md) compares 26 nominal models and a ±0.1 pF perturbation with fixed residual impedance. The 1.1 pF part is a candidate for a same-board trial. Retain the raw complex data and the actual calibration plane.
+
 V1.8.1 corrects the bottom silkscreen on the [23 mm hand-soldering board](references/pi.md). Earlier boards use the same copper, mask and drills. Use the underside assembly drawing if the lettering reads backwards.
 
 ## Check the physical matching site

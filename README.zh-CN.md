@@ -20,6 +20,8 @@
 
 [射频保护指南](references/rf-protection.md)提供 WS63 和 ESP32-C3 两套原理图核对示例，涵盖双引脚天线、独立短接符、额外支路和净空冲突。只有审核结果允许调整的三个天线端位号会参与匹配。独立试验工程将底面 R1、C1、C2 分别对应到 S1、P1、P2。原理图同步和铺铜后，检查六个引脚、短路臂、BOM、坐标文件和 Gerber。
 
+RevB 的 S1 先焊 0 Ω，P1、P2 留空。使用 201 点的便携网分时，将频段设为 2390–2490 MHz，再做单端口校准。用[离线扫频页](assets/sweep.html)分开核对 50 Ω 负载和同板扫频。换件前先看[容量扰动结果](references/sensitivity.md)，1.1 pF 是本轮同板试验候选。
+
 将[离线采集表](assets/bench.html)保存到本机，用浏览器打开后填写记录并导出 `session.json`。[复测台账](references/session.md)支持整组导入、摘要校验和原始数据复算。[对照记录](examples/v1.8/README.md)区分公开数据、合成测试与实机验证。
 
 ## 在 23 mm π 型板上比较装配

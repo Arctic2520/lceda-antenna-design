@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>RevB · 网分扫频检查</title>
+<style>
+:root{--ink:#113745;--mute:#476578;--line:#d6e3e8;--teal:#086f60;--bg:#f1f5f7;--alert:#a13d1c}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1110px;margin:auto;padding:28px 20px 64px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3.5vw,35px);margin:.2em 0}h2{font-size:20px}h3{font-size:16px}
+header{background:#0f3441;color:white;border-radius:17px;padding:24px 30px;display:flex;justify-content:space-between;align-items:center;gap:15px}
+header small{color:#98e4cd;font-weight:700;letter-spacing:.08em}header div p{font-size:15px;color:#d5e7ec}header svg{width:210px;max-width:23%;min-width:120px}
+section{background:#fff;border:1px solid var(--line);border-radius:15px;margin-top:16px;padding:22px 25px}section p,footer,p.notes{font-size:14px;color:var(--mute)}
+.bar,.controls,.steps,.metrics,.buttons,.labels{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.bar{justify-content:space-between}
+.controls,.steps{align-items:stretch}.controls{margin-bottom:12px}.controls label,.steps>div,.metrics>div{flex:1 1 160px;min-width:0}
+.steps{margin:13px 0}.steps>div{border-left:3px solid #177862;background:#f1f8f6;border-radius:0 8px 8px 0;padding:10px 13px}
+.steps b,.metrics b{display:block;font-size:18px}.steps span,footer,.metrics small{font-size:14px}.steps span{color:var(--mute)}
+select,button,input{font:inherit;color:inherit}label,button{font-weight:600;font-size:15px}select{background:white;border:1px solid #b8cbd4;border-radius:8px;padding:9px;max-width:100%}.controls select{display:block;margin-top:4px;width:100%}
+button{background:var(--teal);color:white;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;min-height:44px}button.alt{background:#e5f1ef;color:#075c50}
+button:hover{filter:brightness(.93)}:focus-visible{outline:3px solid #de8617;outline-offset:3px}
+#drop{border:2px dashed #a8c8ce;border-radius:12px;background:#f6fafc;padding:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#drop.over{background:#e5f6e8;border-color:var(--teal)}#drop>div{flex:1 1 240px}#drop b{font-size:16px}#drop p{margin-top:4px}#status{margin-top:10px;color:var(--mute);overflow-wrap:anywhere}
+.alert,#status.bad,.fail{color:var(--alert)}.ok{color:var(--teal)}#status.bad{font-weight:bold}.callout{padding:12px 16px;border-radius:10px;background:#e9f6f1;margin-bottom:12px}.callout.warn{background:#fff0e5;color:var(--alert)}.callout p{color:inherit;margin-top:4px}
+.metrics{margin:10px 0 12px}.metrics>div{padding:10px 14px;background:var(--bg);border-radius:10px}.metrics b{font-size:21px}.metrics small{color:var(--mute)}
+.labels{gap:8px 24px;font-size:14px;font-weight:600;margin-top:8px}.label{display:inline-flex;align-items:center;gap:6px}.line{width:24px;height:0;border-top:3px solid}
+#chart{width:100%;display:block;overflow:visible;margin:8px 0;touch-action:pan-y;user-select:none;cursor:crosshair}
+#slider{width:100%;margin:2px 0 12px;accent-color:var(--teal)}#readout{font-variant-numeric:tabular-nums;font-size:15px}#demo-flag{font-size:15px;font-weight:700;letter-spacing:.03em;background:#fff2db;color:#89451f;border-radius:7px;padding:6px 9px}
+.tablewrap{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}th,td{text-align:right;padding:9px 11px;border-bottom:1px solid var(--line)}
+th{text-align:right;background:var(--bg)}th:first-child,td:first-child{text-align:left}#reply{font-size:15px;margin-top:8px}#summary{margin-top:10px;font-size:15px}
+#next{font-size:18px}#session{color:var(--teal);font-weight:600}footer{margin:16px 0}details{font-size:14px;color:var(--mute);margin-top:12px}
+summary{cursor:pointer;font-weight:700}details p{margin:7px 0}small{font-size:13px}#grid{font-size:16px;font-weight:500}#setup{color:var(--teal);font-weight:650}
+[hidden]{display:none!important}
+@media(max-width:690px){main{padding:12px 10px}header,section{padding:16px}header svg{display:none}.steps,.controls,.metrics{gap:8px}.steps>div{flex:1 1 100%;display:flex;justify-content:space-between;align-items:center;gap:6px}.steps b{font-size:15px}.metrics>div{flex-basis:40%;padding:9px}.metrics b{font-size:17px}#drop{padding:14px}#drop button{width:100%}#readout{font-size:14px}.labels{gap:5px 14px}#grid{padding:6px}th,td{padding:8px}}
+@media print{body,main{background:white;padding:0}header{background:white;color:#133744;padding:0}header div p,header small{color:#265366}#drop,.controls,.buttons,#setup-box,header svg,footer,#slider,#readout{display:none}section{break-inside:avoid;border:0;padding:6px;margin-top:8px}table{font-size:12px}.metrics b{font-size:16px}#chart{max-height:280px}#results{break-inside:auto}}
+</style>
+</head>
+<body><main>
+<header>
+<div><small>REVB　/　S11　/　50 Ω</small><h1>换件前，先检查扫频</h1>
+<p>把带内最差值、重复性和恢复漂移放在一起看。文件只在本机读取。</p></div>
+<svg viewBox="0 0 210 90" aria-hidden="true"><g stroke="#36606e"><path d="M1 10H209M1 45H209M1 80H209M20 0V90M105 0V90M190 0V90"/></g>
+<path d="M2 16C62 18 68 22 91 47S125 76 142 50S173 24 208 20" stroke="#76dfbd" stroke-width="3.5" fill="none"/><path d="M2 36H208" stroke="#f8c189" stroke-dasharray="5 6"/><circle cx="118" cy="66" r="4" fill="white"/></svg>
+</header>
+<section id="setup-box">
+<div class="bar"><h2>01　设定网分</h2>
+<label>扫描点数　<select id="grid" aria-label="扫描点数"><option>101</option><option selected>201</option><option>301</option><option>401</option><option>601</option></select></label></div>
+<div id="setup" aria-live="polite"></div>
+<p>先选频段和点数，再在端口 1 的实际参考面做开路、短路、负载校准。修改设置后重新校准。固定线缆和板的姿态，等待扫频刷新后单独保存每一份 S1P。</p>
+<div class="steps">
+<div><b>A　直连 0 Ω</b><span>A1.s1p　A2.s1p</span></div>
+<div><b>B　仅更换 S1</b><span>B1.s1p　B2.s1p</span></div>
+<div><b>A2　恢复 0 Ω</b><span>R1.s1p　R2.s1p</span></div>
+</div><p>全程不装 P1、P2。A2.s1p 是直连组第二次采集。恢复组统一用 R 开头。每换一种容量都另建目录。</p>
+</section>
+<section id="import">
+<div class="controls">
+<label>02　检查对象<select id="mode"><option value="board">RevB 同板扫频</option><option value="independent">独立的 50 Ω 负载</option><option value="calibration">原校准件回测</option><option value="unknown">卖家文件 · 负载未确认</option></select></label>
+<label>实际校准面<select id="plane"><option value="">请先确认校准位置</option><option value="SMA">SMA 端口或测试线末端</option><option value="J1">已校准至板端 J1</option></select></label>
+</div>
+<div id="drop"><button id="choose">选择 S1P 文件</button><input type="file" id="files" hidden multiple accept=".s1p,.S1P">
+<div><b id="pick"></b><p id="how"></p></div>
+<div class="buttons"><button class="alt" id="example">看合成示例</button><button class="alt" id="clear">清空</button></div></div>
+<div id="status" role="status" aria-live="polite"></div>
+<details><summary>购买前如何检查卖家发来的文件？</summary>
+<p>请卖家用端口 1 在 2390–2490 MHz 做 201 点校准，另接一只在该频段有指标的 50 Ω 负载，独立测两次。请对方提供 USB 导出的原始复数 S1P、硬件版本和附件照片。仅有驻波比截图看不到相位。</p>
+<p>−20 dB 是本页用于排查明显异常的经验筛查线。负载规格、线缆和接头都会影响结果。原校准件回测受自身校准影响，回测值很低也无法证明仪器精度。</p></details>
+</section>
+<section id="results" hidden>
+<div class="bar"><h2 id="title">03　带内结果</h2><span id="demo-flag" hidden>合成示例 · 非实板测量</span></div>
+<div id="summary" class="callout" role="status"><b id="next"></b><div id="warnings"></div></div>
+<div class="metrics" id="stats"></div>
+<div id="labels" class="labels"></div>
+<svg id="chart" role="img" aria-label="2402 至 2480 MHz 各次扫频的 S11 曲线"></svg>
+<label for="slider" id="readout"></label><input type="range" min="0" max="1" value="0" id="slider" aria-label="移动频率游标">
+<p id="quality"></p>
+<div class="tablewrap"><table><thead><tr><th>文件</th><th>最差 dB</th><th>MHz</th><th>筛查</th></tr></thead><tbody id="sweeps"></tbody></table></div>
+<div id="spreads"></div><p id="reply"></p>
+<div class="bar" style="margin:16px 0 8px"><div class="buttons"><button id="download">保存检查摘要</button><button class="alt" id="print">打印结果</button></div><a id="session" href="bench.html">填写同板记录 →</a></div>
+<p>这里只核对文件和重复性。摘要不能替代原始扫频、校准依据与工程核验。正式导入会另查工程和样例曲线。S11 描述匹配，不能单独证明增益、辐射效率或通信距离。</p>
+</section><footer>23 × 45 mm 手焊板　·　仅本机处理　·　无网络依赖</footer>
+</main>
+<script id="sweep-core">
+'use strict'
+const Sweep = (() => {
+  const stems = ['A1', 'A2', 'B1', 'B2', 'R1', 'R2']
+  const phases = ['A', 'A', 'B', 'B', 'A2', 'A2']
+  const settings = {
+    101: [2402,2480], 201: [2390,2490], 301: [2350,2500], 401: [2300,2600], 601: [2300,2600]
+  }
+  const reject = message => { throw new Error(message) }
+  const magnitude = point => Math.hypot(point.x, point.y)
+  const db = point => 20*Math.log10(Math.max(1e-12, magnitude(point)))
+  function num(s) {
+    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:E[+-]?\d+)?$/.test(s) || !Number.isFinite(Number(s))) {
+      reject('数据中出现空值或无效数字。')
+    }
+    return Number(s)
+  }
+  const numericEpsilonDb = 1e-10
+  function parse(raw, limit=-10) {
+    const exponent = {HZ:-6, KHZ:-3, MHZ:0, GHZ:3}
+    const lines = raw.replace(/^\uFEFF/,'').split(/\r\n?|\n/).map(s =>
+      s.split('!',1)[0].trim().toUpperCase().replace(/\s+/g, ' ')).filter(Boolean)
+    if (lines[0] === '[VERSION] 2.0') {
+      if (lines[2] !== '[NUMBER OF PORTS] 1' || lines.at(-1) !== '[END]' ||
+          lines[4] !== '[NETWORK DATA]' || lines[3] !== '[NUMBER OF FREQUENCIES] ' + (lines.length-6)) {
+        reject('请导出单端口 Touchstone 2.0，核对频点数和结束标识。')
+      }
+      lines.splice(0,5,lines[1])
+      lines.pop()
+    }
+    const head = /^#\s*(HZ|KHZ|MHZ|GHZ) S (RI|MA|DB) R (\S+)$/.exec(lines.shift())
+    if (!head || num(head[3]) !== 50) reject('需要明确的 50 Ω 单端口文件头，如 # Hz S RI R 50。')
+    let last = 0
+    const data = lines.map((s,i) => {
+      const row = s.split(' ')
+      if (row.length !== 3) reject('每行需含频率及两个复数分量。仅有幅度的表格无法检查。')
+      let [f,x,y] = row.map(num)
+      const [digits, exp='0'] = row[0].split('E')
+      f = Number(digits+'e'+(Number(exp)+exponent[head[1]]))
+      if (!Number.isFinite(f) || f <= last) reject('请检查频率顺序及重复点。')
+      last = f
+      if (head[2] !== 'RI') {
+        if (head[2] === 'MA' && x < 0) reject('线性幅度不能为负。')
+        const a = head[2] === 'MA' ? x : 10**(x/20)
+        const angle = y*(Math.PI/180)
+        if (a >= 1) reject('第 '+(i+1)+' 个频点 |Γ| ≥ 1，请复查校准。')
+        x = a*Math.cos(angle)
+        y = a*Math.sin(angle)
+      }
+      if (!(Math.hypot(x,y) < 1)) reject('第 '+(i+1)+' 个频点反射异常，请复查校准。')
+      return {f,x,y}
+    })
+    if (data.length < 3 || data[0].f > 2402 || data.at(-1).f < 2480) reject('频段需覆盖 2402 至 2480 MHz。')
+    const band = data.filter(p => p.f >= 2402 && p.f <= 2480)
+    const native = band.length
+    if (native < 3) reject('带内至少需要三个原始点。')
+    const edges = []
+    for (const f of [2402,2480]) {
+      const i = data.findIndex(p => p.f >= f)
+      const b = data[i]
+      if (b.f === f) continue
+      const a = data[i-1], t = (f-a.f)/(b.f-a.f)
+      const edge = {f, x:a.x+t*(b.x-a.x), y:a.y+t*(b.y-a.y)}
+      if (f === 2402) band.unshift(edge)
+      else band.push(edge)
+      edges.push(f)
+    }
+    let gap = 0
+    data.forEach(({f},i) => {
+      if (i && f>2402 && data[i-1].f<2480) gap = Math.max(gap, f-data[i-1].f)
+    })
+    const value = p => Math.abs(db(p)-limit)<=numericEpsilonDb ? limit : db(p)
+    const worst = band.reduce((a,b) => value(a)>value(b) ? a : b)
+    return {band, gap, native, edges, grid:data.map(p=>p.f), worst_db:value(worst), worst_mhz:worst.f}
+  }
+  function order(entries, load) {
+    if (entries.some(e => !/^[^/\\\x00-\x1f]+\.s1p$/i.test(e.name))) reject('请选择原始 .s1p 文件。')
+    const ids = entries.map(e => e.name.slice(0,-4).toUpperCase())
+    if (new Set(ids).size !== ids.length) reject('文件名重复，请重新确认。')
+    if (load) {
+      if (![1,2].includes(entries.length) || ids.some(id=>stems.includes(id))) {
+        reject('请单独选择一至两份负载扫频。A、B、R 文件留给样板。')
+      }
+      return entries
+    }
+    if (![2,4,6].includes(entries.length)) reject('按阶段选择 2、4 或 6 份文件，每次包含已完成的前几组。')
+    return stems.slice(0,entries.length).map(id => entries[ids.indexOf(id)] ||
+      reject('缺少 '+id+'.s1p。A1、A2 属于直连，R1、R2 属于恢复。'))
+  }
+  function distinguish(records) {
+    const mid = [0,2,4].map(i=>(records[i].worst_db+records[i+1].worst_db)/2)
+    const improvement_db = mid[0]-mid[1]
+    const recovery_drift_db = Math.abs(mid[2]-mid[0])
+    const repeat_range_db = Math.max(...[0,2,4].map(i=>Math.abs(records[i].worst_db-records[i+1].worst_db)))
+    const threshold_db = 2*Math.max(recovery_drift_db,repeat_range_db)
+    const state = improvement_db>threshold_db+numericEpsilonDb ? 'improved' :
+      improvement_db < -threshold_db-numericEpsilonDb ? 'worse' : 'indistinguishable'
+    return {state, improvement_db, recovery_drift_db, repeat_range_db, threshold_db}
+  }
+  function inspect(entries,plane,load=null,demo=false) {
+    if (!['SMA','J1'].includes(plane)) reject('先选实际校准面。')
+    if (load!==null && !['independent','calibration','unknown'].includes(load)) reject('请确认负载来源。')
+    const limit_db = load ? -20 : -10
+    const traces = [], sweeps = [], warnings = [], repeat = []
+    let first
+    order(entries,load).forEach((input,i)=>{
+      if (!demo && /SYNTHETIC|SIMULATION ONLY|合成演示/i.test(input.text)) reject('演示或仿真文件请单独查看。')
+      let part
+      try { part=parse(input.text,limit_db) } catch(e) { reject(input.name+' · '+e.message) }
+      if (i===0) first = part
+      if (part.grid.length!==first.grid.length || part.grid.some((v,j)=>v!==first.grid[j])) {
+        reject('频率表不同。请保持起止频率和点数一致，重新校准后另起一组。')
+      }
+      if (traces.some(t=>part.band.every((p,j)=>Math.hypot(p.x-t[j].x,p.y-t[j].y)<1e-11))) {
+        reject(input.name+' 与另一份带内曲线重复。等待仪器重新扫频后再导出。')
+      }
+      const {band,worst_db,worst_mhz}=part
+      sweeps.push({file:input.name,sha256:input.sha256||null,state:load?'LOAD':phases[i],
+        worst_db,worst_mhz,passes:worst_db<=limit_db})
+      traces.push(band)
+      if (i%2) {
+        const a=sweeps[i-1], b=sweeps[i]
+        const max_delta_gamma = band.reduce((m,p,j)=>Math.max(m,
+          Math.hypot(p.x-traces[i-1][j].x,p.y-traces[i-1][j].y)),0)
+        repeat.push({state:a.state,spread_db:Math.abs(a.worst_db-b.worst_db),
+          max_delta_gamma,split_verdict:a.passes!==b.passes})
+      }
+    })
+    if (sweeps.some(s=>s.worst_db===limit_db)) warnings.push('最差值恰在 '+limit_db+' dB 门槛上，请复测确认余量。')
+    if (first.gap>0.975+1e-9) warnings.push('带内间距超过 0.975 MHz。改用 2390–2490 MHz、201 点并重新校准。')
+    if (load) {
+      if (load!=='independent') warnings.push('请另用一只在目标频段有指标的 50 Ω 负载。复接原校准件只能排查接触问题。')
+      if (sweeps.some(s=>!s.passes)) warnings.push('负载 S11 高于 −20 dB 筛查线。请检查接头、负载、线缆和校准。')
+      if (sweeps.length===1) warnings.push('再独立扫一次负载，检查两次记录是否一致。')
+    } else if (repeat.some(r=>r.split_verdict)) {
+      warnings.push('同一装配的两次结果跨过 −10 dB。先固定线缆、复核校准并重测。')
+    }
+    const comparison=sweeps.length===6?distinguish(sweeps):null
+    const next_step=warnings.length?'review':load?'A':({2:'B',4:'A2',6:'ledger'})[sweeps.length]
+    const summary={kind:demo?'synthetic':load?'load_screen':'file_preflight',plane,load_role:load,limit_db,
+      project_verified:false,model_compared:false,calibration_verified:false,reference_ohm:50,assignment:{},
+      points:first.grid.length,in_band:first.native,max_gap_mhz:first.gap,band_mhz:[2402,2480],
+      range_mhz:[first.grid[0],first.grid.at(-1)],interpolated_edges_mhz:first.edges,
+      sweeps,repeat,warnings,comparison,next_step}
+    return {summary,traces}
+  }
+  function example() {
+    return stems.map((id,k)=>{
+      let text='! SYNTHETIC DEMO\n# MHz S RI R 50\n'
+      for(let i=0;i<=200;i++) {
+        const f=2390+i*.5, b=phases[k]==='B'
+        const x=(f-(b?2442:2478)-k*.19)/(b?145:136)
+        const g=Math.hypot(x,b ? .073 : .134)/Math.hypot(1,x)
+        const phase=Math.atan2(x,.105)+k*.013
+        text+=f+' '+(g*Math.cos(phase))+' '+(g*Math.sin(phase))+'\n'
+      }
+      return {name:id+'.s1p',text}
+    })
+  }
+  function handoff(s) {
+    if (s.kind!=='file_preflight' || s.next_step!=='ledger' || s.sweeps.length!==6 ||
+        !s.sweeps.every(row=>/^[0-9a-f]{64}$/.test(row.sha256))) return ''
+    return '#revb='+[s.plane,...s.sweeps.map(row=>row.file+'.'+row.sha256)].join(',')
+  }
+  async function readFile(f) {
+    const raw=await f.arrayBuffer()
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(raw)
+    const hash=globalThis.crypto?.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256',raw)) : null
+    const sha256=hash ? Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') : null
+    return {name:f.name,text,sha256}
+  }
+  return {inspect, parse, example, db, settings, stems, readFile, handoff}
+})()
+</script>
+<script>
+'use strict'
+const byId = id => document.getElementById(id)
+const palette = ['#1263a4','#1263a4','#00785b','#00785b','#a54620','#a54620']
+const fmt = (v,d=3) => v.toFixed(d).replace('-','−')
+let active=null, version=0, plot=null
+function element(tag,text,parent,klass='') {
+  const el=document.createElement(tag)
+  el.textContent=text
+  el.className=klass
+  parent.appendChild(el)
+  return el
+}
+function svg(tag,attrs,parent=byId('chart'),label='') {
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+  for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,String(v))
+  el.textContent=label
+  parent.appendChild(el)
+  return el
+}
+function message(s,err=false) {
+  byId('status').textContent=s
+  byId('status').className=err?'bad':''
+}
+function guide() {
+  const n=Number(byId('grid').value)
+  const [a,b]=Sweep.settings[n]
+  byId('setup').textContent=a+'–'+b+' MHz　·　'+n+' 点　·　步进 '+((b-a)/(n-1))+' MHz　·　50 Ω'
+}
+function reset() {
+  version++
+  active=plot=null
+  byId('files').value=''
+  byId('results').hidden=true
+  byId('session').href='bench.html'
+  for(const id of ['chart','labels','sweeps','stats','spreads','warnings','next','reply','quality','readout']) byId(id).replaceChildren()
+  const board=byId('mode').value==='board'
+  byId('pick').textContent=board?'可拖入 2、4 或 6 份原始扫频':'可拖入 1 或 2 份负载文件'
+  byId('how').textContent=board?'每次包含前几组，按上方文件名自动排序。':'只选择同一负载的记录，文件名请避开样板的 A、B、R 编号。'
+  message('')
+}
+function cursor() {
+  if (!active || !plot) return
+  const i=Number(byId('slider').value)
+  const {summary,traces}=active, f=traces[0][i].f
+  const {x,y,group,top,bottom}=plot
+  group.replaceChildren()
+  svg('path',{d:'M'+x(f)+' '+top+' V'+bottom,stroke:'#53798a','stroke-dasharray':'3 3'},group)
+  const labels=traces.map((trace,k)=>{
+    const v=Sweep.db(trace[i])
+    svg('circle',{cx:x(f),cy:y(v),r:3.8,stroke:'white','stroke-width':1,fill:palette[k]},group)
+    return summary.sweeps[k].file.slice(0,-4)+' '+fmt(v,2)
+  })
+  byId('readout').textContent=fmt(f,4)+' MHz　/　'+labels.join('　')+' dB'
+}
+function chart() {
+  if(!active) return
+  const {summary:s,traces}=active
+  const el=byId('chart')
+  const w=Math.max(270,Math.floor(el.clientWidth)), h=w<540?260:315
+  const left=43, right=w-17, top=16, bottom=h-34
+  el.replaceChildren()
+  el.setAttribute('viewBox','0 0 '+w+' '+h)
+  const low=Math.min(s.limit_db-5,...traces.map(t=>t.reduce((m,p)=>Math.min(m,Sweep.db(p)),0)))
+  const tick=low < -80?40:low < -45?10:5
+  const depth=Math.ceil(-low/tick)*tick
+  const x=f=>left+(right-left)*(f-2402)/78
+  const y=db=>top-(bottom-top)*db/depth
+  for (let d=0;d<=depth;d+=tick) {
+    svg('path',{d:'M'+left+' '+y(-d)+' H'+right,stroke:'#dae7ea'})
+    svg('text',{x:left-7,y:y(-d)+4,'font-size':12,'text-anchor':'end',fill:'#416376'},el,d===0?'dB':String(-d))
+  }
+  for(const f of (w<540?[2402,2441,2480]:[2402,2420,2441,2460,2480])) {
+    svg('path',{d:'M'+x(f)+' '+top+' V'+bottom,stroke:'#dae7ea'})
+    svg('text',{x:x(f),y:bottom+22,'font-size':12,'text-anchor':'middle',fill:'#416376'},el,f===2441?'2441 MHz':f)
+  }
+  svg('path',{d:'M'+left+' '+y(s.limit_db)+' H'+right,stroke:'#a75427','stroke-width':1.7,'stroke-dasharray':'4 5'})
+  svg('text',{x:right-3,y:y(s.limit_db)-5,'text-anchor':'end',fill:'#93431d','font-size':12},el,s.limit_db+' dB')
+  traces.forEach((trace,i)=>{
+    const points=trace.map(p=>x(p.f).toFixed(2)+','+y(Sweep.db(p)).toFixed(2)).join(' ')
+    svg('polyline',{points,fill:'none',stroke:palette[i],'stroke-width':i%2?2:2.5,'stroke-dasharray':i%2?'7 5':'none'})
+  })
+  plot={x,y,left,right,top,bottom,group:svg('g',{})}
+  cursor()
+}
+function render(result) {
+  const s=result.summary, demo=s.kind==='synthetic', load=Boolean(s.load_role)
+  active=result
+  byId('results').hidden=false
+  byId('demo-flag').hidden=!demo
+  byId('download').hidden=demo
+  byId('session').hidden=demo || load || s.next_step!=='ledger'
+  const handoff=Sweep.handoff(s)
+  byId('session').href='bench.html'+handoff
+  byId('session').textContent=handoff?'带入六份文件和校准面 →':'手填同板记录 →'
+  byId('title').textContent='03　'+(load?'负载检查':'同板扫频')+' · '+s.plane
+  byId('summary').className='callout'+(s.warnings.length?' warn':'')
+  const c=s.comparison
+  const dec={improved:'改善',worse:'恶化',indistinguishable:'无法区分'}
+  const next={A:'两次负载扫频均在筛查线内。可以开始测直连组。',B:'两次直连的门限判断一致。若继续换件，采集 B1 和 B2。',A2:'下一步恢复 0 Ω，采集 R1 和 R2。',
+    ledger:'六份已齐。请核对工程和采集记录。',review:'先复查本组数据，暂缓下一步。'}
+  let verdict=next[s.next_step]
+  if (c && !s.warnings.length) verdict='相对直连'+dec[c.state]+'。B 组'+
+    (s.sweeps.slice(2,4).every(r=>r.passes)?'两次都达到 −10 dB。':'未能两次都达到 −10 dB。')+verdict
+  byId('next').textContent=(demo?'合成示例　':'')+verdict
+  for(const w of s.warnings) element('p',w,byId('warnings'))
+  const stat=(name,value)=>{const block=element('div','',byId('stats'));element('small',name,block);element('b',value,block)}
+  if(c){
+    stat('改善量',fmt(c.improvement_db)+' dB')
+    stat('最大组内极差',fmt(c.repeat_range_db)+' dB')
+    stat('恢复漂移',fmt(c.recovery_drift_db)+' dB')
+    stat('区分门槛','±'+fmt(c.threshold_db)+' dB')
+  } else {
+    stat('带内最差',fmt(Math.max(...s.sweeps.map(r=>r.worst_db)))+' dB')
+    stat('原始点数',s.points+' 点')
+    stat('最大间距',fmt(s.max_gap_mhz,4)+' MHz')
+    if(s.repeat.length) stat('最大组内极差',fmt(Math.max(...s.repeat.map(r=>r.spread_db)))+' dB')
+  }
+  s.sweeps.forEach((r,i)=>{
+    const label=element('span','',byId('labels'),'label')
+    const line=element('i','',label,'line')
+    line.style.borderColor=palette[i]
+    if(i%2) line.style.borderTopStyle='dashed'
+    element('span',r.file,label)
+    const tr=element('tr','',byId('sweeps'))
+    element('td',r.file,tr)
+    element('td',fmt(r.worst_db),tr)
+    element('td',fmt(r.worst_mhz,4),tr)
+    element('td',r.passes?'线内':'超出',tr,r.passes?'ok':'fail')
+  })
+  const edge=s.interpolated_edges_mhz
+  byId('quality').textContent=s.range_mhz.join('–')+' MHz，'+s.points+' 点。带内 '+s.in_band+
+    ' 个原始点，最大间隔 '+fmt(s.max_gap_mhz,4)+' MHz。'+(edge.length?edge.join('、')+' MHz 使用复数插值。':'两个带边都有原始采样。')
+  for(const r of s.repeat) element('p',r.state+'　两次最差值相差 '+fmt(r.spread_db)+' dB，最大复反射系数差 '+fmt(r.max_delta_gamma,5)+'。',byId('spreads'))
+  byId('reply').textContent=load?'−20 dB 是负载排查参考线。请同时核对负载规格和重复接触情况。':
+    (s.plane==='SMA'?'结果包含 SMA 至 U.FL 转接线，只比较同板变化。':'请保存移至 J1 校准面的依据。')+
+    (c?'改善量取 A 减 B 的最差值中位数之差。绝对值须超过组内极差与恢复漂移中较大者的两倍，才区分改善与恶化。':'')
+  const points=result.traces[0]
+  byId('slider').max=points.length-1
+  byId('slider').value=points.reduce((a,p,i)=>Math.abs(p.f-2441)<Math.abs(points[a].f-2441)?i:a,0)
+  chart()
+  message(demo?'下方为合成示例，未读取样板数据。':'已在本机检查 '+s.sweeps.length+' 份文件。')
+}
+async function readFiles(files) {
+  reset()
+  const token=version
+  try{
+    const mode=byId('mode').value
+    if(!byId('plane').value) throw Error('先选择实际校准面。若不确定，请向测量者核实。')
+    if(!files.length || files.length>6 || files.some(f=>f.size>4*1024*1024)) throw Error('一次最多 6 份，每份不超过 4 MiB。')
+    message('正在读取本机文件…')
+    const entries=await Promise.all(files.map(Sweep.readFile))
+    if(token===version) render(Sweep.inspect(entries,byId('plane').value,mode==='board'?null:mode))
+  }catch(e){
+    if(token===version){reset();message(e.message,true)}
+  }
+}
+byId('mode').onchange=byId('plane').onchange=reset
+byId('grid').onchange=()=>{reset();guide()}
+byId('choose').onclick=()=>{
+  if(!byId('plane').value){message('请先选择校准面，再导入文件。',true);byId('plane').focus();return}
+  byId('files').click()
+}
+byId('files').onchange=e=>readFiles([...e.target.files])
+byId('clear').onclick=()=>{byId('plane').value='';byId('mode').value='board';reset()}
+byId('example').onclick=()=>{
+  byId('mode').value='board'
+  byId('plane').value=''
+  reset()
+  render(Sweep.inspect(Sweep.example(),'SMA',null,true))
+}
+byId('drop').ondragover=e=>{e.preventDefault();byId('drop').classList.add('over')}
+byId('drop').ondragleave=()=>byId('drop').classList.remove('over')
+byId('drop').ondrop=e=>{e.preventDefault();byId('drop').classList.remove('over');readFiles([...e.dataTransfer.files])}
+byId('slider').oninput=cursor
+byId('chart').onpointermove=byId('chart').onpointerdown=e=>{
+  if(!active || !plot) return
+  const target=e.clientX-byId('chart').getBoundingClientRect().left
+  const pts=active.traces[0]
+  const f=2402+(target-plot.left)/(plot.right-plot.left)*78
+  let a=0,b=pts.length-1
+  while(b-a>1){const mid=Math.floor((a+b)/2);if(pts[mid].f<=f)a=mid;else b=mid}
+  byId('slider').value=Math.abs(f-pts[a].f)<Math.abs(f-pts[b].f)?a:b
+  cursor()
+}
+byId('print').onclick=()=>window.print()
+byId('download').onclick=()=>{
+  if(!active || active.summary.kind==='synthetic')return
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(active.summary,null,2)+'\n'],{type:'application/json'}))
+  a.download=active.summary.kind==='load_screen'?'load-check.json':'sweep-check.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+window.addEventListener('resize',chart)
+guide()
+reset()
+</script>
+</body></html>

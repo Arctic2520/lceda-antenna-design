@@ -4,6 +4,7 @@ import argparse
 import bisect
 import cmath
 import csv
+from decimal import Decimal, DecimalException
 import hashlib
 import math
 import re
@@ -17,7 +18,7 @@ from html import escape
 
 def touchstone(path, *, diagnostic=False):
     points = []
-    scale = {"HZ": 1e-6, "KHZ": 1e-3, "MHZ": 1, "GHZ": 1e3}
+    exponent = {"HZ": -6, "KHZ": -3, "MHZ": 0, "GHZ": 3}
     ref = None
     lines = [
         s.partition("!")[0].strip().upper()
@@ -50,7 +51,7 @@ def touchstone(path, *, diagnostic=False):
             unit, s, fmt, r, value = line[1:].split()
             if (
                 ref is not None
-                or unit not in scale
+                or unit not in exponent
                 or s != "S"
                 or r != "R"
                 or fmt not in ("RI", "MA", "DB")
@@ -64,8 +65,14 @@ def touchstone(path, *, diagnostic=False):
             continue
         if ref is None:
             raise ValueError("Missing S1P header")
-        f, x, y = map(float, line.split())
-        f *= scale[unit]
+        freq, real, imag = line.split()
+        # Convert the decimal unit first. Identical physical grids exported
+        # in Hz and MHz must not differ by one floating-point rounding step.
+        try:
+            f = float(Decimal(freq).scaleb(exponent[unit]))
+        except DecimalException as exc:
+            raise ValueError("Invalid Touchstone frequency") from exc
+        x, y = float(real), float(imag)
         if (
             not all(map(math.isfinite, (f, x, y)))
             or f <= 0

@@ -42,7 +42,7 @@ description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。
 
 用 `pi_confirm.py` 核对同一筛选记录下的三档网格和三个容值。分别报告筛选排名、区间电路细扫和九组独立全波。检查 `ranking_sensitivity` 里各档首位是否相同。排名反转时指出候选间的差距，保留备选。缺组或未收敛时不能推断通过。`ideal_load_confirmed` 仅表示理想负载仿真通过，不能作为实测结果或采购依据。
 
-手焊换件先用 `bench_check.py` 检查两条直连扫频。用 `pi_catalog.py` 查看 0603 标称模型，再按[同板流程](references/session.md)导入 A、B、A2。仅在校准到 J1 且位号、料号、标称值、容差与手焊板均吻合时使用 `pi_bench.py --terminal` 对照模型。SMA 端校准保留转接线影响。相邻料号不代表同一器件的容差。
+RevB 打样资料齐全时可按[手焊指南](references/pi.md)用 `revb_kit.py` 整理工程、Gerber 和本机测试页。用[离线扫频页](assets/sweep.html)或 `bench_check.py` 分开检查 50 Ω 负载与样板。先保存两次直连，在[同板流程](references/session.md)中分组导入 A、B、A2。用 `pi_catalog.py` 看标称模型，`pi_sensitivity.py` 查[容量扰动](references/sensitivity.md)。只改变理想容量项的计算不能证明器件批次容差。仅在校准到 J1 且位号、料号、标称值、容差与手焊板均吻合时使用 `pi_bench.py --terminal` 对照模型。SMA 端校准保留转接线影响。相邻料号不代表同一器件的容差。
 
 ## 实测调谐
 

@@ -34,6 +34,7 @@ code{font-size:14px;overflow-wrap:anywhere}.label{letter-spacing:2px;font-weight
 <header><p class="label">23 × 45 mm　/　0603　/　2402–2480 MHz</p>
 <h1>π 型板同板复测清单</h1>
 <p class="small">填写真实采集记录，在本机导出 session.json。页面不联网，不读取或上传曲线。关闭前请先下载。</p></header>
+<p id="carried" hidden></p>
 <form id="record" autocomplete="off">
 <section><h2><b>01</b>　固定板号与校准条件</h2>
 <div class="grid">
@@ -51,7 +52,7 @@ code{font-size:14px;overflow-wrap:anywhere}.label{letter-spacing:2px;font-weight
 <p class="small">A 与恢复组均为 S1 装 0 Ω，P1、P2 留空。只填写 B 组实际装入的器件，其他位置保持原装配。</p>
 <div class="grid">
 <label>换件位号<select name="site" required><option value="">选择变化的位置</option><option value="S1">S1 串联</option><option value="P1">P1 连接器侧并联</option><option value="P2">P2 天线侧并联</option></select></label>
-<label>元件标称值<input required name="value" placeholder="含单位，如 1.5 pF"></label>
+<label>元件标称值<input required name="value" placeholder="含单位，如 1.1 pF"></label>
 <label>实际绝对容差<input required name="tolerance" placeholder="含单位，如 ±0.10 pF"></label>
 <label>厂商料号<input required name="part_number" placeholder="完整料号"></label>
 <label>元件批次<input required name="lot" placeholder="料袋、批次或追溯编号"></label>
@@ -69,10 +70,46 @@ code{font-size:14px;overflow-wrap:anywhere}.label{letter-spacing:2px;font-weight
 <p class="small">将下载的清单与所有原始 S1P 放在同一目录，再用 bench_ledger.py 导入。工具会复核曲线内容、频率覆盖、装配状态和工程摘要。</p>
 </section>
 </form></main>
+<script id="carry">
+function carriedSweeps(hash){
+  if (!hash.startsWith('#revb=')) return null
+  const [plane,...files]=hash.slice(6).split(',')
+  const stems=['A1','A2','B1','B2','R1','R2']
+  if (!['SMA','J1'].includes(plane) || files.length!==6) throw Error('扫频链接不完整。请回到检查页重选六份文件。')
+  const records=files.map((item,i)=>{
+    const match=/^([ABR][12]\.s1p)\.([0-9a-f]{64})$/i.exec(item)
+    if(!match || match[1].slice(0,2).toUpperCase()!==stems[i]) throw Error('文件名或摘要错误。请重新检查扫频。')
+    return {file:match[1],state:['A','B','A2'][Math.floor(i/2)],sha256:match[2].toLowerCase()}
+  })
+  if(new Set(records.map(r=>r.sha256)).size!==6) throw Error('文件摘要重复。请独立采集六次。')
+  return {plane,records}
+}
+</script>
 <script>
 'use strict'
 const form = document.querySelector('#record')
 const statusBox = document.querySelector('#status')
+const carried = document.querySelector('#carried')
+let preset=null
+try{
+  preset=carriedSweeps(location.hash)
+  if(preset){
+    const plane=form.elements.namedItem('plane')
+    plane.value=preset.plane
+    plane.disabled=true
+    for(const key of ['A','B','A2']){
+      const field=form.elements.namedItem(key)
+      field.value=preset.records.filter(row=>row.state===key).map(row=>row.file).join('\n')
+      field.readOnly=true
+    }
+    carried.textContent='已带入 '+preset.plane+' 校准面和六份文件摘要。请核对实际仪器、板号和换件记录。若条件变化，请返回扫频页重新检查。'
+    carried.hidden=false
+  }
+}catch(error){
+  carried.textContent=error.message
+  carried.hidden=false
+  form.hidden=true
+}
 function clearStatus(){
   statusBox.textContent = ''
   statusBox.classList.remove('done')
@@ -108,6 +145,7 @@ function plan(){
       p.sweeps.push({state,file})
     }
   }
+  if(preset) p.preflight=preset
   return p
 }
 form.addEventListener('submit',e=>{

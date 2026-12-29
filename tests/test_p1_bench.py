@@ -24,7 +24,7 @@ class Acquisition(unittest.TestCase):
 
     def sweep(self, path, value, step=1):
         path.write_text(
-            "! synthetic test only\n# Hz S RI R 50\n"
+            "! generated unit test fixture only\n# Hz S RI R 50\n"
             + "".join(
                 f"{2300000000 + j * 500000} {value} {0.0001 * j}\n"
                 for j in range(0, 601, step)
@@ -51,6 +51,10 @@ class Acquisition(unittest.TestCase):
         )
 
     def test_bad_exports_and_repeated_values(self):
+        marked = self.root / "example.s1p"
+        marked.write_bytes(b"! synthetic test only\n" + self.files[0].read_bytes())
+        with self.assertRaisesRegex(ValueError, "demonstration"):
+            bench_check.inspect([marked, self.files[1]], "SMA")
         for files in (self.files[:3], self.files[:1] * 2):
             with self.assertRaises(ValueError):
                 bench_check.inspect(files, "SMA")
@@ -134,3 +138,7 @@ class Acquisition(unittest.TestCase):
             checked["differences"]["fifths"]["series_db"], -18.392167137
         )
         self.assertIn("端口五等分", pi_bench.render(checked))
+        self.assertIn("component_sensitivity_review", checked["warnings"])
+        self.assertEqual(checked["component_sensitivity"]["status"], "mesh")
+        self.assertIn("1.0120 pF", pi_bench.render(checked))
+        self.assertNotIn("component_sensitivity", data)

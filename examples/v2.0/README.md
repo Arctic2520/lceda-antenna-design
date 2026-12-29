@@ -52,3 +52,12 @@ python scripts/joint_record.py --reference runs/selection
 执行 `python scripts/pi_confirm.py replay examples/v2.0/convergence examples/v2.0/confirmation` 核对[带载复数扫频](confirmation/loaded.csv)。程序从父级四端口重新筛选，检查[装配和网格](confirmation/plan.json)、[探针记录](confirmation/probes.json)及[九组结果](confirmation/confirmation.json)。默认离线报告同时展示这些曲线和三组容值对应的电路预测。
 
 [三档端口网格](convergence/study.json)的 27 组求解使用 J1 参考面。每档有四次独立激励、四组装配对照和一组留出装配。[按步骤复算](../../references/convergence.md)可以查看 84 个方案的排名，比较每个容值在各档网格的效果。这个案例只比较手焊板，不能把容值直接移到上面的走线板。
+
+## RevB 的 0603 器件对照
+
+[器件清单](parts/catalog.json)保留原文件摘要。[标称结果](parts/nominal.json)和[容量扰动](parts/sensitivity.json)来自同一组板级四端口。使用下列命令查看 26 款型号在三档网格下的差异，打开第二份报告查看内部峰值。复算方法及原文件要求见[容量扰动说明](../../references/sensitivity.md)。
+
+```sh
+python scripts/pi_catalog.py runs/nominal
+python scripts/pi_sensitivity.py runs/sensitivity
+```

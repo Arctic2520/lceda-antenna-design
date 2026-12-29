@@ -10,7 +10,7 @@ import numpy as np
 
 from antenna import read, save
 from bench_ledger import snapshot, verify as verify_ledger
-from bench_session import digest
+from bench_session import at_limit, digest
 from draw import overlap, verify
 from outcome import outcome, notice
 from pi_board import layout
@@ -140,7 +140,7 @@ def on_grid(ledger, meta):
         counts.append(n)
         # Include the actual bracketing intervals at both band edges.
         gaps.append(float(np.diff(f)[(f[:-1] < grid[-1]) & (f[1:] > grid[0])].max()))
-        peak = float(db(np.interp(grid, f, g)).max())
+        peak = at_limit(float(db(np.interp(grid, f, g)).max()), LIMIT_DB)
         groups[label].append(peak)
         differences.append(abs(peak - raw))
         if (peak <= LIMIT_DB) != (raw <= LIMIT_DB):
@@ -199,11 +199,16 @@ def evaluate(ledger, project, *, terminal=False):
         return result
     result["legend"] = manual_project(project)
     if terminal:
+        import pi_sensitivity
         from pi_catalog import NETWORK, REFERENCE as nominal, match, stored
         from pi_convergence import GRIDS
 
         model = match(meta["change"])
         prediction = stored()
+        scenarios = pi_sensitivity.ranking(pi_sensitivity.stored())
+        scenario = next(row for row in scenarios if row["model"] == model)
+        if scenario["status"] != "screened":
+            result["warnings"] = [*result["warnings"], "component_sensitivity_review"]
         controls = read(NETWORK / "study.json")
         if digest(NETWORK / "study.json") != prediction["study_sha256"]:
             raise ValueError("Terminal study changed")
@@ -217,6 +222,8 @@ def evaluate(ledger, project, *, terminal=False):
         }
         result.update(
             component_model=model,
+            component_sensitivity=scenario,
+            sensitivity_sha256=digest(pi_sensitivity.ARCHIVE),
             nominal_sha256=digest(nominal),
             tolerance_verified=False,
             study_sha256=prediction["study_sha256"],
@@ -313,6 +320,10 @@ th{{background:#eef6f5}}code,p{{overflow-wrap:anywhere}}svg{{display:block;width
         body += f"<p>合成输入的计算结果为{verdict[r['repeatability']]}。这份记录仅用于演示，未测量实板。</p>"
     else:
         body += f"<p>同板复测结论为{verdict[r['repeatability']]}。</p>"
+    if "at_band_limit" in r["warnings"]:
+        body += "<p>最差值恰在 −10 dB 门槛上，请复测确认余量。</p>"
+    if "split_band_verdict" in r["warnings"]:
+        body += "<p>同一装配有扫频分布在 −10 dB 两侧，请核对校准并复测。</p>"
     body += pi_repeat.chart(r["repeat_curves"])
     if r["differences"]:
         lines = ""
@@ -344,6 +355,11 @@ th{{background:#eef6f5}}code,p{{overflow-wrap:anywhere}}svg{{display:block;width
 <p>对复反射系数插值到 81 个仿真频点。A 为 {r["common_grid_db"]["A"]:.3f} dB，B 为 {r["common_grid_db"]["B"]:.3f} dB。原始复测结论保持不变。</p>
 <div><table><tr><th>模型</th><th>A 全波</th><th>B 器件仿真</th><th>A 差值</th><th>B 差值</th><th>改善量差值</th></tr>{lines}</table></div>
 <p>差值为同板复测减去仿真。A 用理想铜桥，B 取已记录的厂商电容模型整板预测。J1 采用简化馈电，差值还会受接口、焊接、板材和放置环境影响。</p>"""
+        if "component_sensitivity" in r:
+            item = r["component_sensitivity"]
+            body += f"""<h2>同一型号的容量扰动</h2><p>{escape(item["model"])} 仅改变容量 ±0.1 pF，保留其余串联阻抗。区间最差 S11 为 {item["worst_db"]:.3f} dB。网格差异的采样峰值为 {item["sampled_spread_db"]:.4f} dB，位于 {item["spread_pf"]:.4f} pF，上界为 {item["spread_bound_db"]:.4f} dB。此项单列，实物误差仍按标称预测对照。不能据此反推焊上去的电容值。</p>"""
+            if "component_sensitivity_review" in r["warnings"]:
+                body += "<p><strong>容量扰动未通过全部筛选条件。</strong>请保留三档数值，复核同板重复性与元件信息。</p>"
         check = r["sampling"]
         body += f"""<p>各次原始扫频带内至少有 {check["minimum_raw_points"]} 个采样点，覆盖带边在内的最大原始间距为 {check["maximum_source_gap_mhz"]:.3f} MHz。统一频点后，单次带内最差值最多变化 {check["maximum_peak_change_db"]:.3f} dB。</p>"""
         if "coarser_source_intervals" in r["warnings"]:

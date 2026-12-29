@@ -13,6 +13,19 @@ from tune import window, chart, smith_chart
 from html import escape
 from outcome import outcome
 
+# Only absorb floating point noise from gamma -> Z -> gamma. This is not
+# an instrument tolerance and never replaces the repeatability check.
+NUMERIC_EPS_DB = 1e-10
+
+
+def at_limit(value, limit):
+    return float(limit) if abs(value - limit) <= NUMERIC_EPS_DB else value
+
+
+def has_simulation_label(path):
+    text = path.read_text("utf-8-sig").upper()
+    return any(mark in text for mark in ("SYNTHETIC", "SIMULATION ONLY", "合成演示"))
+
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -45,10 +58,7 @@ def validate(manifest, path):
         "unclassified",
     ):
         raise ValueError("Invalid provenance")
-    if (
-        m.get("kind") != "synthetic"
-        and "SYNTHETIC" in path.read_text("utf-8-sig").upper()
-    ):
+    if m.get("kind") != "synthetic" and has_simulation_label(path):
         raise ValueError("Synthetic samples cannot be marked as measurements")
     if not re.fullmatch("[0-9a-f]{64}", str(m.get("project_sha256", ""))) or m.get(
         "sha256"
@@ -75,9 +85,9 @@ def distinguish(a, b, restored):
     delta = median(a) - median(b)
     threshold = 2 * max(spread, drift)
     state = "indistinguishable"
-    if delta > threshold:
+    if delta > threshold + NUMERIC_EPS_DB:
         state = "improved"
-    elif delta < -threshold:
+    elif delta < -threshold - NUMERIC_EPS_DB:
         state = "worse"
     return dict(
         state=state,
@@ -144,6 +154,8 @@ def compare(manifests, out, lo=2402, hi=2480):
         phase = index
         seen.add(m["sha256"])
         ref, rows = window(path, lo, hi)
+        if ref != 50:
+            raise ValueError("Use a 50 ohm S1P export for the RevB session")
         # Comments and out-of-band changes cannot establish independent repeats.
         signature = _signature(rows)
         if signature in known and m.get("kind") != "synthetic":
@@ -191,7 +203,7 @@ def compare(manifests, out, lo=2402, hi=2480):
         assembly = normalized_assembly(m["assembly"])
         if identity != key or states.setdefault(state, assembly) != assembly:
             raise ValueError("Mixed assembly, reference plane, board or setup")
-        worst = max(db(z, 50) for _, z in rows)
+        worst = at_limit(max(db(z, 50) for _, z in rows), -10)
         traces.setdefault(state, []).append([z for _, z in rows])
         groups[state].append(worst)
         evidence.append(dict(manifest=m, manifest_sha256=digest(file), worst_db=worst))
@@ -215,6 +227,10 @@ def compare(manifests, out, lo=2402, hi=2480):
         lot=lot,
     )
     result["warnings"] = []
+    if any(-10 in values for values in groups.values()):
+        result["warnings"].append("at_band_limit")
+    if any(min(values) <= -10 < max(values) for values in groups.values()):
+        result["warnings"].append("split_band_verdict")
     if identity[4] == "SMA":
         result["warnings"].append("includes_adapter")
     if identity[6] > 20:
@@ -266,6 +282,8 @@ def compare(manifests, out, lo=2402, hi=2480):
 <p>{label}</p><h1>同板复测 · {title}</h1><p>{escape(identity[0])} · {identity[4]} · {lo:g}–{hi:g} MHz · 50 Ω</p>
 <p>更换 {show(changed)}　{show(states["A"][changed])} → {show(states["B"][changed])} · {show(part)} · {show(tolerance)} · 批次 {show(lot)}</p>
 <p>改善量 {result["improvement_db"]:.3f} dB，判定门槛 ±{result["threshold_db"]:.3f} dB。恢复漂移 {result["recovery_drift_db"]:.3f} dB。</p>
+{"<p>最差值恰在 −10 dB 门槛上，需复测确认余量。</p>" if "at_band_limit" in result["warnings"] else ""}
+{"<p>同一装配有扫频分布在 −10 dB 两侧，请固定线缆、核对校准并复测。</p>" if "split_band_verdict" in result["warnings"] else ""}
 <table><tr><th>状态</th><th>次数</th><th>最差值中位数 / dB</th><th>极差 / dB</th><th>全组 ≤ −10 dB</th></tr>{table}</table>
 <p>A2 为恢复直连。每组绘制最差值最接近组中位数的一条原始轨迹，等距时取较早记录。完整记录见 comparison.json。</p>
 <p>{"测量包含转接线。" if identity[4] == "SMA" else ""}{"请复核连接器磨损。" if identity[6] > 20 else ""}</p>

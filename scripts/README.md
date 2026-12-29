@@ -7,7 +7,9 @@
 | 想做什么 | 脚本 | 运行前后看什么 |
 |---|---|---|
 | 看离线选型、阻断与回退 | [review_examples.py](review_examples.py) | 用 NumPy 生成[演示报告](../examples/v2.0/README.md)，打开 `index.html` |
-| 检查换件前的原始扫频 | [bench_check.py](bench_check.py) | 按[采集顺序](../references/session.md)检查 2、4 或 6 份 S1P |
+| 整理 RevB 打样和测量文件 | [revb_kit.py](revb_kit.py) | 核对[原工程及 Gerber](../references/pi.md)，生成可离线打开的工作目录 |
+| 检查换件前的原始扫频 | [bench_check.py](bench_check.py) | 检查 50 Ω 负载，或按[采集顺序](../references/session.md)检查 2、4 或 6 份 S1P。也可用[离线页](../assets/sweep.html) |
+| 复核容量扰动 | [pi_sensitivity.py](pi_sensitivity.py) | 检查[区间内部峰值和网格差异](../references/sensitivity.md) |
 | 比较 0603 串联电容 | [pi_catalog.py](pi_catalog.py) | 查看[三档网格的器件预测](../references/session.md)，按料号核对同板记录 |
 | 从复阻抗复算并核对铜形 | [joint_record.py](joint_record.py) · [selection_plot.py](selection_plot.py) | 先核对 34 组曲线和原来的确认摘要，再按同一数据生成 SVG |
 | 核对三档端口网格 | [pi_convergence.py](pi_convergence.py) | `plan` 查看预算。`replay` 只复算，`solve` 才运行 openEMS。[复核方法](../references/convergence.md) |

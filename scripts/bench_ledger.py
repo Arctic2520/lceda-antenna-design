@@ -51,6 +51,28 @@ def snapshot(project, *, demo):
     return project_digest(project)
 
 
+def validate_preflight(session, manifests):
+    """Keep the optional browser handoff tied to the original file contents."""
+    if "preflight" not in session:
+        return
+    proof = session["preflight"]
+    if len(manifests) != 6 or session.get("kind") != "measurement":
+        raise ValueError("The RevB preflight covers six declared measurements")
+    records = []
+    for path, stem, state in zip(
+        manifests,
+        ("a1", "a2", "b1", "b2", "r1", "r2"),
+        ("A", "A", "B", "B", "A2", "A2"),
+        strict=True,
+    ):
+        m = read(path)
+        if m["original_file"].lower() != stem + ".s1p" or m["assembly_id"] != state:
+            raise ValueError("Changed RevB preflight order or file name")
+        records.append(dict(file=m["original_file"], state=state, sha256=m["sha256"]))
+    if proof != {"plane": session["plane"], "records": records}:
+        raise ValueError("Sweep, name or plane changed after the file preflight")
+
+
 def capture(plan, project, out, *, demo=False):
     if out.exists() or out.is_symlink():
         raise FileExistsError(out)
@@ -141,6 +163,7 @@ def capture(plan, project, out, *, demo=False):
             index.append(
                 [key, state, len(points), points[0][0], points[-1][0], m["sha256"]]
             )
+        validate_preflight(p, files)
         result = compare(files, stage / "comparison")
         if source_hash != project_digest(project) or digest(plan) != plan_digest:
             raise ValueError("Inputs changed during import")
@@ -223,6 +246,7 @@ def verify(folder, project):
             )
         ):
             raise ValueError("Session does not match sweep manifests")
+    validate_preflight(session, files)
     source_hash = snapshot(project, demo=session.get("kind") == "synthetic")
     if any(v["manifest"]["project_sha256"] != source_hash for v in meta["evidence"]):
         raise ValueError("Wrong project snapshot")
