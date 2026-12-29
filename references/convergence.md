@@ -25,6 +25,19 @@ python scripts/review_examples.py runs/all --refined examples/v2.0/convergence -
 
 复算核对导出的网格线、探针布局、积分权重、介质、批次索引、复数响应与汇总。完整时域探针、XML 和求解日志保留在原始求解目录中。复算无需启动 openEMS。
 
+## 如何看懂筛选排名
+
+27 组求解中，四组对照和留出组在同一网格上的带内最差 S11 重建误差最大为 0.128 dB。三档网格两两比较的最大变化为 0.633 dB。三档都把 P1 并联 0.8 pF 判为未达标。每个装配先在带内取 S11 最大值，随后在容差和网格之间取最大值，数值越低越好。
+
+| S1 串联 | 三等分 | 四等分 | 五等分 | 三档最差 |
+|---|---:|---:|---:|---:|
+| 1.2 ± 0.1 pF | −16.450 | −15.941 | −15.651 | −15.651 |
+| 1.1 ± 0.1 pF | −15.637 | −15.852 | −15.989 | −15.637 |
+
+表内为四端口电路预测值，单位 dB。两者相差 0.0137 dB，五等分时 1.1 pF 领先。筛选按事先确定的最差值规则选择 1.2 pF 进入下一步。该排名无法确认哪款实物电容更好。
+
+启用 `--circuit-check` 后，scikit-rf 分别检查 15 组对照与留出端接，以及 270 种去重后的候选端接。另用节点导纳法直接求各端口电压和 J1 电流，逐项核对筛选值。报告的 `tolerance.csv` 以 0.001 pF 步进检查 1.100–1.300 pF。仅看三个容值时极差最大为 0.927 dB，考虑全部 201 个采样点后为 0.969 dB，出现在 1.166 pF。细扫固定频点和四端口网络，不能替代独立带载全波。
+
 ## 固定几何和装配
 
 使用 23 × 45 mm 双层手焊板、1 mm 厚基材、介电常数 4.3、损耗角正切 0.018。三档都使用 raised 馈电模型、0.8 mm 面端口和 PML_8 边界，网格参数固定为 36。终止阈值为 −80 dB，步数上限 100000。每条曲线在 2402–2480 MHz 取 81 点。端口顺序固定为 J1、P1、S1、P2。
@@ -76,3 +89,17 @@ python scripts/pi_convergence.py review runs/checked --fields runs/resumed
 ```
 
 已有六个独立批次时，使用 `review 输出目录 --thirds 主批次 留出批次 --quarters 主批次 留出批次 --fifths 主批次 留出批次`。不与 `--fields` 混用。`review` 需要完整原始记录，会重新积分、检查各组铜形与网格，执行独立电路复核，不会补跑缺失的全波任务。
+
+## 对筛选出的容值重新求解
+
+`plan` 从原始四端口矩阵重算候选，忽略手工修改的筛选表。`solve` 在同一铜形上分别安装理想负载，保留 J1 激励，重新求解三个容值与三档网格。中断后可向 `solve` 传入 `--resume-from 旧目录` 并指定新输出目录。
+
+```sh
+python scripts/pi_confirm.py plan examples/v2.0/convergence
+python scripts/pi_confirm.py solve examples/v2.0/convergence runs/loaded --jobs 2
+python scripts/pi_confirm.py review examples/v2.0/convergence runs/loaded runs/check
+python scripts/pi_confirm.py replay examples/v2.0/convergence runs/check
+python scripts/review_examples.py runs/combined --refined examples/v2.0/convergence --confirmation runs/check --circuit-check
+```
+
+每组都要满足 −10 dB 门槛并优于对应网格的直连。带内最差值的重建误差与同一容值的全波跨网格极差各不超过 1 dB。报告同时列出逐频差异，两类误差分开判断。九组齐全且全部通过才返回 `ideal_load_confirmed`。实物复测还需要记录元件、焊接、校准面及重复装配。

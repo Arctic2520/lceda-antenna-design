@@ -40,6 +40,8 @@ description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。
 
 [端口网格复核](references/convergence.md)用 `pi_convergence.py`。先执行 `plan` 查看 27 个任务。离线验证用 `replay`。全波求解需要单独授权，`status` 只查已完成的清单。区分历史对照和局部加密的三档网格。理想电容筛选输出只用于确定待复核装配，未验证的元件不写入工程。
 
+用 `pi_confirm.py` 核对同一筛选记录下的三档网格和三个容值。分别报告筛选排名、区间电路细扫和九组独立全波。检查 `ranking_sensitivity` 里各档首位是否相同。排名反转时指出候选间的差距，保留备选。缺组或未收敛时不能推断通过。`ideal_load_confirmed` 仅表示理想负载仿真通过，不能作为实测结果或采购依据。
+
 ## 实测调谐
 
 读[调谐说明](references/tuning.md)。确认校准面、负载、频段、装配和参考方向后使用 tune.py。按[同板复测](references/session.md)核验清单，J1 和 SMA 只评价整板。实际分配位号需要 bare_load 清单、去嵌记录和已确认的可调区段。理想并列或倒 F 网络疑似短接时停止自动分配。区分直连、标称、容差和复测结果。交付 report.html、curves.csv 和 tuning.json。仅在相同参考面比较仿真与复测，勿由 S11 推断辐射效率或通信距离。

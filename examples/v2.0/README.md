@@ -46,3 +46,7 @@ python scripts/joint_record.py --reference runs/selection
 ```
 
 [WS63E 公开板核对](../../references/ws63-reference.md)使用另一份四层板工程。两组板的层叠、射频接口和验证范围不同。
+
+## 单独复算底面馈电的 π 型板
+
+[三档端口网格](convergence/study.json)的 27 组求解使用 J1 参考面。每档有四次独立激励、四组装配对照和一组留出装配。[按步骤复算](../../references/convergence.md)可以查看 84 个方案的排名，比较每个容值在各档网格的效果。这个案例只比较手焊板，不能把容值直接移到上面的走线板。
