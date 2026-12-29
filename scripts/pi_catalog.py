@@ -4,10 +4,11 @@ import argparse
 import csv
 from pathlib import Path
 from html import escape
+import json
 import math
 import re
 
-from antenna import read, save
+from antenna import read
 from outcome import outcome
 from pi_convergence import GRIDS, study
 from pi_extract import digest
@@ -21,6 +22,15 @@ CATALOG = BASE / "parts/catalog.json"
 REFERENCE = BASE / "parts/nominal.json"
 CATALOG_ID = "8ec270265610fd85c62bf159c66bf66b4ba5f7919f367d031b8793c7ae14b5d8"
 REFERENCE_ID = "92581fa18373fbfbf20e3cd418175547485729a6965d8209aa87a9c5795920bf"
+
+
+def save_model(path, record):
+    """Match the archived JSON bytes on both Windows and POSIX."""
+    path.write_text(
+        json.dumps(record, indent=2, ensure_ascii=False, allow_nan=False),
+        encoding="utf8",
+        newline="\n",
+    )
 
 
 def catalog():
@@ -177,7 +187,7 @@ def run(out, directory=None):
     record = compute(directory) if directory else stored()
     rows = ranking(record)
     out.mkdir(parents=True)
-    save(out / "nominal.json", record)
+    save_model(out / "nominal.json", record)
     with (out / "ranking.csv").open("x", encoding="ascii", newline="") as f:
         table = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         table.writeheader()

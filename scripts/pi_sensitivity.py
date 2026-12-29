@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 import pi_catalog
-from antenna import read, save
+from antenna import read
 from outcome import outcome
 from pi_convergence import GRIDS, study
 from pi_extract import Z0, digest
@@ -27,7 +27,7 @@ from pi_part import series_load
 from pi_replay import s4p
 
 ARCHIVE = pi_catalog.BASE / "parts/sensitivity.json"
-ARCHIVE_ID = "b8966ec7ee64c1881d6393796d1d99c5f517afc24d62fc22d274bb78089c4030"
+ARCHIVE_ID = "27932e735aa35afd6973ac6f3d9eea0f7648c539f80fda4257a49e1463206298"
 DELTA_PF = 0.1
 INTERVALS = 2000
 CAP = 1 / (2j * np.pi * FREQ * 1e-12)
@@ -395,7 +395,7 @@ def run(out, directory=None):
     rows = ranking(record)
     page = render(record, rows)
     out.mkdir(parents=True)
-    save(out / "sensitivity.json", record)
+    pi_catalog.save_model(out / "sensitivity.json", record)
     with (out / "sensitivity.csv").open("x", encoding="ascii", newline="") as stream:
         table = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
         table.writeheader()

@@ -26,6 +26,17 @@ class Sensitivity(unittest.TestCase):
     def setUpClass(cls):
         cls.data = sens.stored()
 
+    def test_replayed_json_matches_the_distributed_files_byte_for_byte(self):
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for module, name, original in (
+            (sens, "sensitivity.json", sens.ARCHIVE),
+            (sens.pi_catalog, "nominal.json", sens.pi_catalog.REFERENCE),
+        ):
+            out = tmp / Path(name).stem
+            module.run(out)
+            self.assertNotIn(b"\r", original.read_bytes())
+            self.assertEqual((out / name).read_bytes(), original.read_bytes())
+
     def test_interior_extremum_pole_and_constant(self):
         # Real response with a peak between the grid nodes. |1/(c-m + j)| peaks at m.
         def vector(v):
