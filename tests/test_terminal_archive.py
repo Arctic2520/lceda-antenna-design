@@ -14,6 +14,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from pi_convergence import GRIDS, study  # noqa: E402
+from pi_confirm import replay  # noqa: E402
 from pi_resolve import fine_sweep, screen  # noqa: E402
 from toolkit import execute  # noqa: E402
 
@@ -130,9 +131,67 @@ class TerminalArchive(unittest.TestCase):
         self.assertEqual(original["use"], "per_assembly_fullwave")
         self.assertEqual(latest["use"], "circuit_screening")
         self.assertEqual(latest["four_port"]["eligible"], 19)
+        check = latest["four_port"]["confirmation"]
+        self.assertEqual(check["status"], "ideal_load_confirmed")
+        self.assertEqual(check["count"], 9)
+        self.assertEqual(check["assemblies"]["nominal"], {"S1": 1.2})
+        self.assertFalse(
+            check["assignment"] or check["component_verified"] or check["measured"]
+        )
         self.assertFalse(
             latest["measured"] or latest["assignment"] or latest["candidates"]
         )
+
+    def test_loaded_spectra_and_independent_circuit(self):
+        folder = SOURCE.parent / "confirmation"
+        result = replay(SOURCE, folder)
+        with (folder / "loaded.csv").open(encoding="ascii") as fh:
+            rows = list(csv.DictReader(fh))
+        self.assertEqual(len(rows), 729)
+        self.assertAlmostEqual(result["worst_db"], -15.4894407294)
+        self.assertAlmostEqual(result["max_error_db"], 0.1878657771)
+        self.assertAlmostEqual(max(result["spread_db"].values()), 0.9429899526)
+        for g in GRIDS:
+            net = network(SOURCE / g)
+            for n, key in enumerate(("low", "nominal", "high"), 11):
+                samples = [r for r in rows if (r["grid"], r["corner"]) == (g, key)]
+                self.assertEqual(
+                    [float(r["Hz"]) for r in samples],
+                    list(range(2402000000, 2480000001, 975000)),
+                )
+                fw = [
+                    20 * math.log10(math.hypot(float(r["s11_re"]), float(r["s11_im"])))
+                    for r in samples
+                ]
+                fast = 20 * np.log10(abs(nodal(net, "S1", n / 10)))
+                cell = result["cases"][g][key]
+                self.assertAlmostEqual(max(fw), cell["fullwave_db"])
+                self.assertAlmostEqual(max(fast), cell["circuit_db"])
+                self.assertAlmostEqual(max(abs(fw - fast)), cell["max_pointwise_db"])
+                self.assertLess(max(fw), -10)
+                self.assertLess(max(fw), direct(SOURCE / g))
+                self.assertEqual(fw.index(max(fw)), 0 if n == 11 else 80)
+
+    def test_missing_spectrum_or_changed_probe_evidence_fails_closed(self):
+        folder = SOURCE.parent / "confirmation"
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for name in ("loaded.csv", "probes.json", "plan.json", "confirmation.json"):
+            with self.subTest(name=name):
+                target = shutil.copytree(folder, tmp / name)
+                p = target / name
+                if name == "loaded.csv":
+                    p.write_bytes(b"\n".join(p.read_bytes().splitlines()[:-1]))
+                else:
+                    record = json.loads(p.read_text(encoding="utf8"))
+                    if name == "probes.json":
+                        record["fifths/check-S1-11"]["checks"]["end_db"] = -79.99
+                    elif name == "plan.json":
+                        record["nominal_pf"] = 1.1
+                    else:
+                        record["measured"] = True
+                    p.write_text(json.dumps(record), encoding="utf8")
+                with self.assertRaises(ValueError):
+                    replay(SOURCE, target)
 
     def test_modified_grid_fails_closed(self):
         tmp = Path(self.enterContext(tempfile.TemporaryDirectory())) / "case"

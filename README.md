@@ -49,6 +49,8 @@ python scripts/product.py device.epro2 runs/edges --depth 8
 
 [23 mm π 型手焊板](references/pi.md)采用底面馈线，在连接器 J1 端比较串联和两侧并联三种接法。经过 [27 组端口网格复核](references/convergence.md)，84 个单电容方案中有 19 个通过筛选。按三档网格与容差端点的最差值排序，S1 串联 1.2 pF 排在首位，与 1.1 pF 只差 0.014 dB。最细网格上的先后次序相反，报告保留两者的对照。
 
+将 S1 设为 **1.1、1.2、1.3 pF**，每个容值单独跑三档网格。九次全波仿真中，最差 S11 为 **−15.489 dB**，出现在 1.3 pF、2480 MHz。打开 `runs/review/terminal/index.html` 可逐频对照[带载数据](examples/v2.0/confirmation/loaded.csv)。这里使用理想电容，实际器件还需同板复测。
+
 历史网格仍可独立复现。P1 并联 0.8 pF 时，带内最差 S11 从 −10.21 dB 变为 −9.76 dB，达标判断翻转，程序停止这组数据的自动筛选。
 
 安装 NumPy 后，运行下方命令并打开 `runs/compare/index.html`，切换装配和网格，查看[独立全波仿真与电路预测](examples/v1.9/README.md)。

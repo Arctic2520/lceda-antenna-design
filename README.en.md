@@ -7,9 +7,13 @@ Trace an RF path on a populated board, compare antenna designs with openEMS, dra
 
 ## Replay the 23 mm board
 
+Run `python scripts/review_examples.py runs/review` with Python 3.13 and NumPy. Open `runs/review/index.html` to inspect the routed demo and `runs/review/terminal/index.html` to compare the fixture traces.
+
 The [bottom-fed π fixture](references/convergence.md) has a separate J1 reference plane. Its 27 field solves cover three terminal meshes. Of 84 single-capacitor configurations, 19 meet the screening criteria. A series 1.2 pF capacitor leads by just 0.014 dB over 1.1 pF on the worst-case score. The order reverses on the finest mesh. The report keeps the ideal-load comparison separate from the choice of a physical part.
 
-With Python 3.13 and NumPy, run `python scripts/review_examples.py runs/review` and open `runs/review/index.html`. The local report includes 34 solver cases, two synthetic RF faults and the historical four-port controls. No network, EDA session or model account is needed. The saved DRC result belongs to the routed demo copy.
+Nine [independent full-wave sweeps](examples/v2.0/confirmation/loaded.csv) cover 1.1, 1.2 and 1.3 pF on all three meshes. The worst simulated S11 was −15.489 dB at 2480 MHz with 1.3 pF. The maximum spread across meshes was 0.943 dB. This check uses ideal capacitors and leaves the bill of materials unchanged.
+
+The local report also includes 34 solver cases for the routed board, two synthetic RF faults and the historical four-port controls. No network, EDA session or model account is needed. The saved DRC result belongs to the routed demo copy.
 
 [Six designs](examples/v2.0/README.md) fit the 23 × 45 mm board. Only the top-edge meandered inverted F with a 1 mm tail at the 6.75 mm feed parameter passed both the −10 dB target and the numerical checks. The pad center is at 7.25 mm. Across 2402–2480 MHz the worst simulated S11 was −13.039 dB. The second passing response varied by 2.366 dB under refinement, above the 1 dB limit.
 

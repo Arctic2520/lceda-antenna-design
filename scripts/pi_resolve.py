@@ -131,7 +131,7 @@ def screen(root, study, validate):
 
 
 def fine_sweep(root, study, candidate):
-    """Interpolate the load, never the full-wave spectra or the frequency grid."""
+    """Sweep capacitance with the original network and frequency points."""
     center = round(candidate["nominal_pf"] * 1000)
     site = candidate["site"]
     loads = state(site, round(center / 100))

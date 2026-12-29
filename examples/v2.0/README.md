@@ -49,4 +49,6 @@ python scripts/joint_record.py --reference runs/selection
 
 ## 单独复算底面馈电的 π 型板
 
+执行 `python scripts/pi_confirm.py replay examples/v2.0/convergence examples/v2.0/confirmation` 核对[带载复数扫频](confirmation/loaded.csv)。程序从父级四端口重新筛选，检查[装配和网格](confirmation/plan.json)、[探针记录](confirmation/probes.json)及[九组结果](confirmation/confirmation.json)。默认离线报告同时展示这些曲线和三组容值对应的电路预测。
+
 [三档端口网格](convergence/study.json)的 27 组求解使用 J1 参考面。每档有四次独立激励、四组装配对照和一组留出装配。[按步骤复算](../../references/convergence.md)可以查看 84 个方案的排名，比较每个容值在各档网格的效果。这个案例只比较手焊板，不能把容值直接移到上面的走线板。

@@ -1,0 +1,39 @@
+{
+  "kind": "independent_ideal_load_check",
+  "measured": false,
+  "assignment": {},
+  "study_sha256": "a7362cd4838b2d09d93973c5570a9d1b31f821a9ec18fb77d5a7783e5d96da1b",
+  "site": "S1",
+  "nominal_pf": 1.2,
+  "assemblies": {
+    "low": {
+      "S1": 1.1
+    },
+    "nominal": {
+      "S1": 1.2
+    },
+    "high": {
+      "S1": 1.3
+    }
+  },
+  "jobs": {
+    "low": "check-S1-11",
+    "nominal": "check-S1-12",
+    "high": "check-S1-13"
+  },
+  "grids": {
+    "thirds": "932e353c973d88766c98e5d52208db1bab66cb0d9bcbf0478513bf3a9364feb3",
+    "quarters": "f6d4059d89d534abde8d1411bd0e96eef8fd14cea32b48a311103475a3731c2e",
+    "fifths": "092c032761cde36c3d61d4b7eee0f03b3ca016b35a6acdda419b1b5c56dd008b"
+  },
+  "count": 9,
+  "openems": "0.37.0",
+  "limit_db": -10.0,
+  "tolerance_pf": 0.1,
+  "error_budget_db": 1.0,
+  "direct_db": {
+    "thirds": -6.387909813418796,
+    "quarters": -6.268680195981876,
+    "fifths": -6.197530019966903
+  }
+}

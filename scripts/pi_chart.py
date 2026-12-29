@@ -43,7 +43,7 @@ def sensitivity_note(ranking):
     )
     return (
         f"<p>合格方案中，{part(ranking['first'])} 与 {part(ranking['second'])} "
-        f"的最差值相差 {ranking['gap_db']:.4f} dB。按单档网格分别排名，首位在{by_grid}。{warning}</p>"
+        f"的最差值相差 {ranking['gap_db']:.4f} dB。分档比较首位方案，{by_grid}。{warning}</p>"
     )
 
 
@@ -57,10 +57,10 @@ def loaded_table(check, traces, series, labels):
             a, b = traces[grid][key]
             series[grid][key] = [[round(float(y), 6) for y in db(t)] for t in (a, b)]
             r = check["cases"][grid][key]
-            freq = FREQ[abs(a).argmax()] / 1e6
+            freq = f"{FREQ[abs(a).argmax()] / 1e6:.6f}".rstrip("0").rstrip(".")
             cells.append(
                 f"<td>{r['fullwave_db']:.3f}<small>{r['circuit_db']:.3f}</small>"
-                f"<small>{freq:g} MHz</small></td>"
+                f"<small>{freq} MHz</small></td>"
             )
         parts.append(
             f"<tr><th>{labels[key]}</th>{''.join(cells)}<td>{check['spread_db'][key]:.3f}</td></tr>"

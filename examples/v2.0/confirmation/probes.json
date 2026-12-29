@@ -1,0 +1,74 @@
+{
+  "thirds/check-S1-11": {
+    "manifest": "e38012347db417f341d31ac5c17d4495e1ffa1f00e89d25a0e76335b6156471b",
+    "checks": {
+      "end_db": -81.17,
+      "steps": 52008,
+      "relative_fourier_error": 7.760652090616655e-16
+    }
+  },
+  "thirds/check-S1-12": {
+    "manifest": "1fc21201f11781c11099f4ebb72c1e886a3e4804571223da5527292e3d750368",
+    "checks": {
+      "end_db": -82.01,
+      "steps": 47256,
+      "relative_fourier_error": 8.979732027842612e-16
+    }
+  },
+  "thirds/check-S1-13": {
+    "manifest": "b60af3bf6ba48d1692fde85268a8c52528c55da5108cd490d4c217970a40d976",
+    "checks": {
+      "end_db": -82.22,
+      "steps": 45144,
+      "relative_fourier_error": 8.773909422223928e-16
+    }
+  },
+  "quarters/check-S1-11": {
+    "manifest": "90b2f001292e3d514335b1ce3f92cd2af1153728d51cc5b42d0c8bcd12122453",
+    "checks": {
+      "end_db": -80.26,
+      "steps": 64889,
+      "relative_fourier_error": 6.373193454839663e-16
+    }
+  },
+  "quarters/check-S1-12": {
+    "manifest": "d3cb1f3d03adc55134070a5a95b25efda04aa08cfb1e0483f58c5f3fad969347",
+    "checks": {
+      "end_db": -82.49,
+      "steps": 62113,
+      "relative_fourier_error": 6.521595404257658e-16
+    }
+  },
+  "quarters/check-S1-13": {
+    "manifest": "f31804cae192b4aa90e356fa6082638a8a561fc6e2a959dd5bea70bc79973f8a",
+    "checks": {
+      "end_db": -80.08,
+      "steps": 58990,
+      "relative_fourier_error": 7.54844741191842e-16
+    }
+  },
+  "fifths/check-S1-11": {
+    "manifest": "cb3e071235ffa48de410114329764caae5576f00a8d9d58df6e8a181e2fafff5",
+    "checks": {
+      "end_db": -80.21,
+      "steps": 80597,
+      "relative_fourier_error": 7.390970428661828e-16
+    }
+  },
+  "fifths/check-S1-12": {
+    "manifest": "95f408e68c26cca52bead325e1af4dbd6695d2ce8e25a0e761bda09191f2c1da",
+    "checks": {
+      "end_db": -82.23,
+      "steps": 77149,
+      "relative_fourier_error": 9.048231604061013e-16
+    }
+  },
+  "fifths/check-S1-13": {
+    "manifest": "5f91aba8ab4c5407ef1f9be2c9ba54221348bc91fe48afe9fb0a0f3fc414ff1c",
+    "checks": {
+      "end_db": -82.15,
+      "steps": 73701,
+      "relative_fourier_error": 9.47577813664092e-16
+    }
+  }
+}

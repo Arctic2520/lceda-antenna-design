@@ -1,0 +1,82 @@
+{
+  "status": "ideal_load_confirmed",
+  "kind": "fullwave_simulation",
+  "measured": false,
+  "component_verified": false,
+  "assignment": {},
+  "failed_checks": [],
+  "cases": {
+    "thirds": {
+      "low": {
+        "fullwave_db": -17.697425544248592,
+        "circuit_db": -17.677155248420405,
+        "max_delta_gamma": 0.002363902915970909,
+        "max_pointwise_db": 0.18930025380145565
+      },
+      "nominal": {
+        "fullwave_db": -17.89665954262317,
+        "circuit_db": -18.068747501435993,
+        "max_delta_gamma": 0.002502954614313526,
+        "max_pointwise_db": 0.17524742611342248
+      },
+      "high": {
+        "fullwave_db": -16.30433007957974,
+        "circuit_db": -16.449934636469543,
+        "max_delta_gamma": 0.002559680827393243,
+        "max_pointwise_db": 0.1596732090420403
+      }
+    },
+    "quarters": {
+      "low": {
+        "fullwave_db": -17.82059656220996,
+        "circuit_db": -17.80471159856331,
+        "max_delta_gamma": 0.0027010213995966657,
+        "max_pointwise_db": 0.20283235061238614
+      },
+      "nominal": {
+        "fullwave_db": -17.2947809850495,
+        "circuit_db": -17.47543078709674,
+        "max_delta_gamma": 0.00281351622302427,
+        "max_pointwise_db": 0.18442412539381436
+      },
+      "high": {
+        "fullwave_db": -15.785518910119256,
+        "circuit_db": -15.94052442494473,
+        "max_delta_gamma": 0.002892078011521636,
+        "max_pointwise_db": 0.17008307341917828
+      }
+    },
+    "fifths": {
+      "low": {
+        "fullwave_db": -17.891738611035652,
+        "circuit_db": -17.88112317586716,
+        "max_delta_gamma": 0.002920022108158735,
+        "max_pointwise_db": 0.21228709245431432
+      },
+      "nominal": {
+        "fullwave_db": -16.953669590050147,
+        "circuit_db": -17.141535367168892,
+        "max_delta_gamma": 0.003039993244119178,
+        "max_pointwise_db": 0.19252139567180748
+      },
+      "high": {
+        "fullwave_db": -15.489440729414898,
+        "circuit_db": -15.650573710686082,
+        "max_delta_gamma": 0.0031104598409205856,
+        "max_pointwise_db": 0.17683201752855737
+      }
+    }
+  },
+  "spread_db": {
+    "low": 0.1943130667870605,
+    "nominal": 0.9429899525730221,
+    "high": 0.8148893501648402
+  },
+  "worst_db": -15.489440729414898,
+  "max_error_db": 0.18786577711874486,
+  "sources": {
+    "loaded.csv": "06ea55bb27ed4641a25db5e96b76ec84eb18e6a2b81b09606589b3284ef846d6",
+    "probes.json": "e9a9184d213837bb2e9f2258acc871a05aea898931dacdc64408127b9880bd74",
+    "plan.json": "9539451d85d01b4b9db8e90deb151f42cf8cd6e1425499758042e902aa56b53e"
+  }
+}

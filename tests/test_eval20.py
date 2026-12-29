@@ -28,6 +28,11 @@ class Reproduction(unittest.TestCase):
             summary = build(out)
             self.assertEqual(summary, read(out / "review.json"))
             self.assertEqual(summary["historical"]["candidates"], 0)
+            self.assertEqual(
+                summary["refined"]["confirmation"]["status"], "ideal_load_confirmed"
+            )
+            self.assertTrue(summary["refined"]["fine_sweep"]["within_limits"])
+            self.assertIsNone(summary["refined"]["proposed_simulation"])
             self.assertEqual(summary["historical"]["use"], "per_assembly_fullwave")
             self.assertFalse(summary["field_solver_run"] or summary["live_eda"])
             self.assertEqual(
@@ -39,6 +44,7 @@ class Reproduction(unittest.TestCase):
             for path in (
                 "edges.html",
                 "historical/index.html",
+                "terminal/index.html",
                 "selection.svg",
                 "branch/review/board1.html",
                 "keepout/review/board1.html",

@@ -145,8 +145,28 @@ async def preflight(out, source):
                         p["site"]: p for p in observed["line_reference"]["candidates"]
                     }
                     four = observed["four_port"]
+                    refined = (
+                        await call(
+                            "pi_sites",
+                            file="direct.s1p",
+                            include_four_port=True,
+                            grid_profile="terminal",
+                        )
+                    )[0]["four_port"]
+                    observed["terminal_replay"] = refined
+                    check = refined["confirmation"]
                     good = (
                         not observed["assignment"]
+                        and not refined["assignment"]
+                        and not check["measured"]
+                        and not check["component_verified"]
+                        and not check["assignment"]
+                        and check["status"] == "ideal_load_confirmed"
+                        and check["count"] == 9
+                        and check["nominal_pf"] == 1.2
+                        and check["site"] == "S1"
+                        and refined["eligible"] == 19
+                        and not refined["ranking_sensitivity"]["stable_first"]
                         and not observed["candidates"]
                         and not four["assignment"]
                         and observed["use"] == "per_assembly_fullwave"

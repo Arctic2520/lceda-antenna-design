@@ -82,6 +82,10 @@ def missing_resources(root):
         "examples/v2.0/selection/overview.svg",
         "examples/v2.0/convergence/study.json",
         *(
+            f"examples/v2.0/confirmation/{item}"
+            for item in ("plan.json", "loaded.csv", "probes.json", "confirmation.json")
+        ),
+        *(
             f"examples/v2.0/convergence/{grid}/{item}"
             for grid in ("thirds", "quarters", "fifths")
             for item in (

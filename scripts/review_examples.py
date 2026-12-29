@@ -88,7 +88,7 @@ def check_reference(path, folder):
 def build(out, *, check=False, archive=None, refined=None, confirmation=None):
     if refined is None:
         refined = EXAMPLES / "v2.0/convergence"
-        if confirmation is None and (EXAMPLES / "v2.0/confirmation").exists():
+        if confirmation is None:
             confirmation = EXAMPLES / "v2.0/confirmation"
     if any(
         out.resolve().is_relative_to(p.resolve())

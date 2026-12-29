@@ -350,11 +350,8 @@ def summary(root):
     data = study(root)
     result, _ = screen(root, data, validate=False)
     confirmation = None
-    if (
-        data["use"] == "circuit_screening"
-        and (root.parent / "confirmation").exists()
-        and root.resolve()
-        == (Path(__file__).resolve().parents[1] / "examples/v2.0/convergence")
+    if data["use"] == "circuit_screening" and root.resolve() == (
+        Path(__file__).resolve().parents[1] / "examples/v2.0/convergence"
     ):
         from pi_confirm import summary as confirm
 
