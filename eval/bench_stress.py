@@ -42,10 +42,24 @@ FAULTS = {
     "recovery": ("R1", "recovery_phase"),
     "load": ("L2", "load_mismatch"),
 }
-SOURCES = [
-    "scripts/" + p + ".py"
-    for p in ("bench_check", "bench_decision", "bench_input", "bench_session", "tune")
-] + ["eval/bench_stress.py"]
+SOURCES = (
+    [
+        "scripts/" + p + ".py"
+        for p in (
+            "bench_check",
+            "bench_decision",
+            "bench_input",
+            "bench_parts",
+            "bench_session",
+            "tune",
+        )
+    ]
+    + ["eval/bench_stress.py"]
+    + [
+        "examples/v2.0/parts/" + name + ".json"
+        for name in ("catalog", "nominal", "sensitivity")
+    ]
+)
 
 
 @dataclass(frozen=True)

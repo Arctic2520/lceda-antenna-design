@@ -11,6 +11,7 @@ import unittest
 
 from test_bench_report20 import ABR, ROOT, context, prepare, write
 import bench_input
+import bench_parts
 import bench_report
 import bench_session
 
@@ -87,6 +88,14 @@ def case(folder, **options):
 
 
 class RuleParity(unittest.TestCase):
+    def test_offline_screen_embeds_the_complete_reviewed_table(self):
+        source = bench_report.section("script", "decision-core")
+        table = re.search(
+            r"const reviewedParts=(\[[\s\S]+?\])\s+const intervalStudy=", source
+        )
+        self.assertEqual(json.loads(table[1]), bench_parts.table())
+        self.assertIn('const intervalStudy="' + bench_parts.ARCHIVE_ID + '"', source)
+
     def test_browser_identifies_every_bundled_curve_and_demo_trace(self):
         source = bench_report.section("script", "decision-core")
         self.assertEqual(
@@ -163,6 +172,14 @@ class Viewer(unittest.TestCase):
             dict(load_role="unknown"),
             dict(setup_unchanged=False),
             dict(replacement={}),
+            dict(
+                replacement=context()["replacement"]
+                | {"part_number": "GRM1885C1H1R2BA01D"}
+            ),
+            dict(
+                replacement=context()["replacement"]
+                | {"part_number": "GRM1885C1H1R2BA01D", "value": "1.2 pF"}
+            ),
             dict(replacement=context()["replacement"] | dict(value="0R")),
             dict(replacement=context()["replacement"] | dict(value="1.2 pF")),
             dict(replacement=context()["replacement"] | dict(tolerance="2%")),

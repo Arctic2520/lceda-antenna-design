@@ -8,6 +8,7 @@ import math
 import re
 from statistics import median
 
+import bench_parts
 from bench_session import NUMERIC_EPS_DB as EPS, distinguish
 
 VERSION = "revb.2"
@@ -17,7 +18,6 @@ MAX_GAP = 0.975
 # Local review thresholds, not an uncertainty model or VNA accuracy spec.
 REPEAT_FACTOR = 2.0
 MAX_DELTA_GAMMA = 0.1
-PART = "GRM1885C1H1R1BA01D"
 METADATA = ("board_id", "instrument", "calibration_id", "fixture", "posture")
 COMPONENT = ("value", "part_number", "tolerance", "lot")
 SUPPORT = ("calibration", "assembly")
@@ -66,7 +66,13 @@ def _check_part(part, issue):
     pm = _capacitance(part["tolerance"], tolerance=True)
     if not 0 < pm < pf:
         issue("part_value", "B", "missing")
-    elif part["part_number"].strip().upper() == PART and (pf, pm) != (1.1, 0.1):
+        return
+    try:
+        row = bench_parts.lookup(part["part_number"])
+    except (OSError, ValueError):
+        issue("catalog", "B", "missing")
+        return
+    if row and (pf, pm) != (row["nominal_pf"], bench_parts.DELTA_PF):
         issue("part_mismatch", "B")
 
 
@@ -324,13 +330,10 @@ def decide(board, load=None, facts=None, *, synthetic=False):
         ),
     )
     if action == "try_series" and not synthetic:
-        # A bounded trial on this fixture, never inferred from connector impedance.
-        result["candidate"] = dict(
-            source="revb_fixed_series_residual",
-            trial_only=True,
-            site="S1",
-            nominal_pf=1.1,
-            absolute_pf=0.1,
-            part=PART,
-        )
+        # The connector measurement gates a trial. The archived study ranks it.
+        try:
+            result["candidate"] = bench_parts.candidate(TARGET)
+        except (OSError, ValueError):
+            issue("catalog", "setup", "missing")
+            result.update(action="complete_record", confidence="incomplete")
     return result

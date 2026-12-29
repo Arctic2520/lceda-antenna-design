@@ -10,6 +10,7 @@ import numpy as np
 
 import pi_catalog
 from antenna import read
+from bench_parts import ARCHIVE_ID, DELTA_PF
 from outcome import outcome
 from pi_convergence import GRIDS, study
 from pi_extract import Z0, digest
@@ -27,8 +28,6 @@ from pi_part import series_load
 from pi_replay import s4p
 
 ARCHIVE = pi_catalog.BASE / "parts/sensitivity.json"
-ARCHIVE_ID = "27932e735aa35afd6973ac6f3d9eea0f7648c539f80fda4257a49e1463206298"
-DELTA_PF = 0.1
 INTERVALS = 2000
 CAP = 1 / (2j * np.pi * FREQ * 1e-12)
 SAMPLES = len(FREQ)

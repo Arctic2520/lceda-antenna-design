@@ -224,7 +224,8 @@ button:disabled{opacity:.55;cursor:default}
     "wear": "已记录超过 20 次插拔，建议复核接触重复性。",
     "part": "补齐 B 组 S1 的实际容值、料号、容差和批次。",
     "part_value": "请按料袋核对 S1 的电容量和绝对容差，两项都用 pF 记录。容差应大于零且小于标称容量。",
-    "part_mismatch": "GRM1885C1H1R1BA01D 对应 1.1 ± 0.1 pF，与记录不符。核对料袋、实装件和批次后再比较。",
+    "part_mismatch": "S1 的容值或容差与已收录的订货号不符。核对料袋、实装件和批次后再比较。",
+    "catalog": "无法核对 RevB 器件筛选记录。请用完整的同版工具包重新复核，暂缓试装。",
     "unchanged_part": "B 组没有记录有效的替换件，请核对实际装配。",
     "provenance": "原始文件只作预检。请先核实来源，再声明为实板测量。",
     "hash": "未取得文件摘要。请在支持 Web Crypto 的本机环境重开，或使用命令行复核文件。",
@@ -385,7 +386,14 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
   put('foot',origin+'　·　'+d.schema)
   put('result',(demo?'演示判断　':'') + w.action[d.action])
   put('advice',(demo?'以下仅展示流程。':'') + w.hint[d.action])
-  if (d.candidate) put('part','限本版样板试装　' + d.candidate.part + '　1.1 ± 0.1 pF。此候选来自既有验证方案，未根据本组 S11 反演器件。')
+  if (d.candidate) {
+    const c=d.candidate
+    put('part','RevB 试装　' + c.part + '　' + c.nominal_pf + ' ± ' + c.absolute_pf + ' pF。' +
+      '按 J1 模型、三档网格和容值区间筛选，' + c.checked + ' 款中有 ' + c.eligible + ' 款通过。' +
+      '该型号的模型最差点为 ' + num(c.worst_mhz,3) + ' MHz、' + db(c.worst_db) +
+      '，网格差上界 ' + num(Math.ceil(c.spread_bound_db*1e4)/1e4,4) + ' dB。' +
+      '仅改变模型中的理想电容项，寄生残差固定。实装效果需换件后复测。')
+  }
   put('quality',w.confidence[d.confidence])
   if (d.confidence !== 'consistent') find('quality').className = 'review'
   put('setup',p.plane + ' 参考面　·　50 Ω　·　2402–2480 MHz　·　目标 ≤ −10 dB')
@@ -766,7 +774,41 @@ const Bench = (() => {
   const partFields=['value','part_number','tolerance','lot']
   const imageRoles=['calibration','assembly']
   const factsFields=[...sourceFields,...loadFields,'plane','kind','ufl_mating_count','manual_revb','setup_unchanged','load_role','load_plane','replacement','support']
-  const partId='GRM1885C1H1R1BA01D'
+  const reviewedParts=[{"part":"GRM1885C1HR50BA01D","nominal_pf":0.5,"worst_db":-3.6047455404171638,"worst_pf":0.4,"worst_mhz":2402.0,"spread_bound_db":0.2010540995132466},
+    {"part":"GRM1885C1HR60BA01D","nominal_pf":0.6,"worst_db":-5.555749059171253,"worst_pf":0.5,"worst_mhz":2402.0,"spread_bound_db":0.2854494125998528},
+    {"part":"GRM1885C1HR70BA01D","nominal_pf":0.7,"worst_db":-7.973279769561392,"worst_pf":0.6,"worst_mhz":2402.0,"spread_bound_db":0.3775377809696856},
+    {"part":"GRM1885C1HR80BA01D","nominal_pf":0.8,"worst_db":-10.576439795075046,"worst_pf":0.7000000000000001,"worst_mhz":2402.0,"spread_bound_db":0.3999896100249263},
+    {"part":"GRM1885C1HR90BA01D","nominal_pf":0.9,"worst_db":-13.448767034740467,"worst_pf":0.8,"worst_mhz":2402.0,"spread_bound_db":0.9209367425655124},
+    {"part":"GRM1885C1H1R0BA01D","nominal_pf":1.0,"worst_db":-16.10155115824011,"worst_pf":1.1,"worst_mhz":2480.0,"spread_bound_db":1.0262356676065458},
+    {"part":"GRM1885C1H1R1BA01D","nominal_pf":1.1,"worst_db":-14.235772337413916,"worst_pf":1.2000000000000002,"worst_mhz":2480.0,"spread_bound_db":0.9905121944764517},
+    {"part":"GRM1885C1H1R2BA01D","nominal_pf":1.2,"worst_db":-13.027558615939457,"worst_pf":1.3,"worst_mhz":2480.0,"spread_bound_db":0.8215525077971364},
+    {"part":"GRM1885C1H1R3BA01D","nominal_pf":1.3,"worst_db":-12.10443036400861,"worst_pf":1.4000000000000001,"worst_mhz":2480.0,"spread_bound_db":0.6751379992903264},
+    {"part":"GRM1885C1H1R4BA01D","nominal_pf":1.4,"worst_db":-11.526469801296491,"worst_pf":1.5,"worst_mhz":2480.0,"spread_bound_db":0.5882986598966884},
+    {"part":"GRM1885C1H1R5BA01D","nominal_pf":1.5,"worst_db":-10.930490874351463,"worst_pf":1.6,"worst_mhz":2480.0,"spread_bound_db":0.5160095793404498},
+    {"part":"GRM1885C1H1R6BA01D","nominal_pf":1.6,"worst_db":-10.44086996537647,"worst_pf":1.7000000000000002,"worst_mhz":2480.0,"spread_bound_db":0.46354529684585977},
+    {"part":"GRM1885C1H1R7BA01D","nominal_pf":1.7,"worst_db":-10.06392630740434,"worst_pf":1.8,"worst_mhz":2480.0,"spread_bound_db":0.4264884039411072},
+    {"part":"GRM1885C1H1R8BA01D","nominal_pf":1.8,"worst_db":-9.715341411684403,"worst_pf":1.9000000000000001,"worst_mhz":2480.0,"spread_bound_db":0.3953647145410244},
+    {"part":"GRM1885C1H1R9BA01D","nominal_pf":1.9,"worst_db":-9.41610789736495,"worst_pf":2.0,"worst_mhz":2480.0,"spread_bound_db":0.3704656099840271},
+    {"part":"GRM1885C1H2R0BA01D","nominal_pf":2.0,"worst_db":-9.194654678362292,"worst_pf":2.1,"worst_mhz":2480.0,"spread_bound_db":0.35285580377514947},
+    {"part":"GRM1885C1H2R1BA01D","nominal_pf":2.1,"worst_db":-8.965940009426323,"worst_pf":2.2,"worst_mhz":2480.0,"spread_bound_db":0.3357314560795821},
+    {"part":"GRM1885C1H2R2BA01D","nominal_pf":2.2,"worst_db":-8.764035967233976,"worst_pf":2.3000000000000003,"worst_mhz":2480.0,"spread_bound_db":0.3212659428217517},
+    {"part":"GRM1885C1H2R3BA01D","nominal_pf":2.3,"worst_db":-8.580448103310536,"worst_pf":2.4,"worst_mhz":2480.0,"spread_bound_db":0.30868264199660445},
+    {"part":"GRM1885C1H2R4BA01D","nominal_pf":2.4,"worst_db":-8.419895294082275,"worst_pf":2.5,"worst_mhz":2480.0,"spread_bound_db":0.29798375225370144},
+    {"part":"GRM1885C1H2R5BA01D","nominal_pf":2.5,"worst_db":-8.275387570973358,"worst_pf":2.6,"worst_mhz":2480.0,"spread_bound_db":0.288637343294603},
+    {"part":"GRM1885C1H2R6BA01D","nominal_pf":2.6,"worst_db":-8.138140387295286,"worst_pf":2.7,"worst_mhz":2480.0,"spread_bound_db":0.28016602784578026},
+    {"part":"GRM1885C1H2R7BA01D","nominal_pf":2.7,"worst_db":-8.019410520512974,"worst_pf":2.8000000000000003,"worst_mhz":2480.0,"spread_bound_db":0.2728669754864459},
+    {"part":"GRM1885C1H2R8BA01D","nominal_pf":2.8,"worst_db":-7.911018020988992,"worst_pf":2.9,"worst_mhz":2480.0,"spread_bound_db":0.2663452363562957},
+    {"part":"GRM1885C1H2R9BA01D","nominal_pf":2.9,"worst_db":-7.769578474023784,"worst_pf":3.0,"worst_mhz":2480.0,"spread_bound_db":0.2581866006773783},
+    {"part":"GRM1885C1H3R0BA01D","nominal_pf":3.0,"worst_db":-7.678896867381688,"worst_pf":3.1,"worst_mhz":2480.0,"spread_bound_db":0.2529537190594091}]
+  const intervalStudy="27932e735aa35afd6973ac6f3d9eea0f7648c539f80fda4257a49e1463206298"
+  function screenParts() {
+    const eligible=reviewedParts.filter(p=>p.worst_db<=-10&&p.spread_bound_db<=1)
+    eligible.sort((a,b)=>a.worst_db-b.worst_db||(a.part<b.part?-1:a.part>b.part?1:0))
+    if(!eligible.length||reviewedParts.length!==26) return null
+    return {...eligible[0],source:'revb_fixed_series_residual',trial_only:true,site:'S1',
+      absolute_pf:.1,checked:reviewedParts.length,eligible:eligible.length,mesh_limit_db:1,
+      measured:false,tolerance_verified:false,study_sha256:intervalStudy}
+  }
   const fail=reason=>{throw Error(reason)}
   const object=v=>v!=null&&typeof v==='object'&&!Array.isArray(v)
   const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)
@@ -857,8 +899,9 @@ const Bench = (() => {
           const pf=txt=>Number(/^([0-9]*\.?[0-9]+)pf$/i.exec(txt)?.[1]||0)
           const c=pf(part.value.replace(/\s+/g,''))
           const pm=pf(part.tolerance.replace(/\s+/g,'').replace(/^(?:±|\+\/-|\+-)/,''))
+          const reviewed=reviewedParts.find(row=>row.part===part.part_number.trim().toUpperCase())
           if(!(pm>0&&pm<c)) issue('part_value','B','missing')
-          else if(part.part_number.trim().toUpperCase()===partId&&(c!==1.1||pm!==.1)) issue('part_mismatch','B')
+          else if(reviewed&&(c!==reviewed.nominal_pf||pm!==.1)) issue('part_mismatch','B')
         }
       }
     }
@@ -877,7 +920,7 @@ const Bench = (() => {
       if(drift>eps&&2*drift+eps>=Math.abs(observed_change.improvement_db)) issue('drift','A2','note')
     }
     const block=issues.some(i=>i.level==='retest'), missing=issues.some(i=>i.level==='missing')
-    const confidence=block?'retest':missing?'incomplete':'consistent'
+    let confidence=block?'retest':missing?'incomplete':'consistent'
     const a=groups[0]?.passes_all??null,b=groups[1]?.passes_all??null
     const comparison=!observed_change?'pending':confidence==='consistent'?observed_change.state:'withheld'
     const finding=!s?'load':groups.length===1?(a?'direct_pass':'direct_fail'):
@@ -892,8 +935,12 @@ const Bench = (() => {
     else if(comparison==='improved') action=b?'confirm_trial':'review_match'
     else if(comparison==='worse') action='reject_trial'
     else action='inconclusive'
-    const candidate=action==='try_series'&&!demo?{source:'revb_fixed_series_residual',trial_only:true,
-      site:'S1',nominal_pf:1.1,absolute_pf:.1,part:partId}:null
+    const candidate=action==='try_series'&&!demo?screenParts():null
+    if(action==='try_series'&&!demo&&!candidate) {
+      issue('catalog','setup','missing')
+      action='complete_record'
+      confidence='incomplete'
+    }
     return {schema:'revb.2',source:demo?'synthetic':f.kind==='measurement'?'declared_measurement':'file_check',
       stage,action,confidence,finding,groups,load_groups,issues,baseline_pass:a,trial_pass:b,
       comparison,observed_change,candidate,assignment:{},calibration_verified:false,model_compared:false,
@@ -1316,7 +1363,12 @@ function refreshDecision(){
   byId('summary').className='callout'+(d.confidence==='consistent'?'':' warn')
   byId('next').textContent=(demo?'演示判断　':'')+terms.action[d.action]
   element('p',terms.hint[d.action],explain)
-  if(d.candidate) element('p','仅限本版样板试装　'+d.candidate.part+'，1.1 ± 0.1 pF。候选来自既有方案，未用本次 S11 反演器件。',explain)
+  if(d.candidate) {
+    const c=d.candidate
+    element('p','仅限 RevB 试装　'+c.part+'，'+c.nominal_pf+' ± '+c.absolute_pf+
+      ' pF。按三档网格和容值区间筛选，'+c.checked+' 款中有 '+c.eligible+
+      ' 款通过。排序依据为 J1 模型的带内最差值。请保留原来的 0 Ω，换件后复测。',explain)
+  }
   byId('finding').textContent=terms.finding[d.finding]+(d.observed_change?'　·　'+terms.verdict[d.comparison]:'')
   byId('trust').textContent=terms.source[d.source]+'　·　'+terms.confidence[d.confidence]
   byId('trust').className=d.confidence==='consistent'?'ok':'fail'

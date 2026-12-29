@@ -40,11 +40,15 @@ def execute(root, op, file, *, profile=None, depth=8):
             raise ValueError(
                 "Check revb-evidence.json against the original sweeps and photo hashes locally"
             ) from None
+        public = run.decision.copy()
+        if public["candidate"]:
+            public["candidate"] = public["candidate"].copy()
+            public["candidate"].pop("study_sha256", None)
         return dict(
             plane=run.board.summary["plane"],
             band_mhz=[2402, 2480],
             project_verified=False,
-            **run.decision,
+            **public,
         )
     p = checked(root, file)
     if op == "rf_review" and p.suffix.lower() == ".kicad_pcb":

@@ -4,11 +4,16 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import bench_check as check  # noqa:E402
 import bench_decision as rules  # noqa:E402
+import bench_parts  # noqa:E402
+
+
+TRIAL = "GRM1885C1H1R1BA01D"
 
 
 def context():
@@ -29,7 +34,7 @@ def context():
         load_calibration_id="cal-k",
         replacement=dict(
             site="S1",
-            part_number=rules.PART,
+            part_number=TRIAL,
             value="1.1 pF",
             lot="lot-k",
             tolerance="±0.1 pF",
@@ -76,6 +81,58 @@ class Policy(unittest.TestCase):
     def decide(self, *a, **kw):
         return evaluate(self.base, *a, **kw)
 
+    def test_all_ordering_codes_match_the_interval_screen(self):
+        import pi_sensitivity
+
+        rows = pi_sensitivity.ranking(pi_sensitivity.stored())
+        data = {p["part"]: p for p in bench_parts.table()}
+        self.assertEqual(len(rows), len(data))
+        for row in rows:
+            code = row["model"] + "D"
+            self.assertEqual(data[code], bench_parts.lookup("  " + code.lower()))
+            for name in (
+                "nominal_pf",
+                "worst_db",
+                "worst_pf",
+                "worst_mhz",
+                "spread_bound_db",
+            ):
+                self.assertEqual(row[name], data[code][name])
+            part = context()["replacement"]
+            part.update(part_number=code, value=str(row["nominal_pf"]) + " pF")
+            issues = []
+            rules._check_part(part, lambda *args: issues.append(args))
+            self.assertFalse(issues)
+            part["tolerance"] = "±0.2 pF"
+            rules._check_part(part, lambda *args: issues.append(args))
+            self.assertEqual(issues, [("part_mismatch", "B")])
+        valid = [r for r in rows if r["status"] == "screened"]
+        best = bench_parts.candidate(-10)
+        self.assertEqual(best["part"], valid[0]["model"] + "D")
+        self.assertEqual((best["checked"], best["eligible"]), (26, 9))
+        self.assertEqual(best["eligible"], len(valid))
+        self.assertFalse(best["measured"] or best["tolerance_verified"])
+        with self.assertRaises(ValueError):
+            bench_parts.candidate(-100)
+
+    def test_missing_or_changed_study_never_yields_a_part(self):
+        folder = self.base / "broken"
+        folder.mkdir()
+        for entry in ("catalog.json", "nominal.json", "sensitivity.json"):
+            original = (bench_parts.PARTS / entry).read_bytes()
+            (folder / entry).write_bytes(original + b" ")
+            with patch.object(bench_parts, "PARTS", folder):
+                result = self.decide((-8.6, -8.5))
+                self.assertEqual(result["confidence"], "incomplete")
+                self.assertEqual(result["action"], "complete_record")
+                self.assertIsNone(result["candidate"])
+                self.assertIn("catalog", {i["code"] for i in result["issues"]})
+                self.assertEqual(self.decide((-12.5, -12.6))["action"], "keep_link")
+                self.assertEqual(
+                    self.decide((-8.6, -8.5, -13, -13.1))["action"], "complete_record"
+                )
+            (folder / entry).write_bytes(original)
+
     def test_acquisition_is_separate_from_advice(self):
         for a, want in [
             ((-12.2, -12.1), "keep_link"),
@@ -92,7 +149,8 @@ class Policy(unittest.TestCase):
                 self.assertEqual(bool(dec["candidate"]), want == "try_series")
                 if dec["candidate"]:
                     self.assertTrue(dec["candidate"]["trial_only"])
-                    self.assertEqual(dec["candidate"]["part"], rules.PART)
+                    self.assertEqual(dec["candidate"]["part"], TRIAL)
+                    self.assertEqual(dec["candidate"], bench_parts.candidate(-10))
                 self.assertFalse(
                     dec["assignment"]
                     or dec["calibration_verified"]
