@@ -120,8 +120,37 @@ def _signature(rows):
     return tuple((round(f, 8), round(z.real, 9), round(z.imag, 9)) for f, z in rows)
 
 
-def demo_curve(k):
+SCENARIOS = {
+    "complete": 6,
+    "keep": 2,
+    "candidate": 2,
+    "calibration": 2,
+    "motion": 2,
+    "restore": 4,
+    "partial": 6,
+    "small": 6,
+    "worse": 6,
+    "drift": 6,
+}
+
+
+def demo_curve(slot, scenario="complete"):
     """Analytical S11 in the offline viewer, including the two dummy loads."""
+    if scenario not in SCENARIOS or not 0 <= slot < 8:
+        raise ValueError("Unknown synthetic scenario")
+    k = slot
+    if scenario == "keep" and slot < 2:
+        k += 2
+    if slot in (2, 3) and scenario in {"small", "worse"}:
+        k -= 2
+    shift = (
+        {"small": -0.08, "worse": 2, "partial": 2}.get(scenario, 0)
+        if slot in (2, 3)
+        else 0
+    )
+    rotated = (scenario == "motion" and slot == 1) or (
+        scenario == "drift" and slot in (4, 5)
+    )
     for i in range(201):
         f = 2390 + i * 0.5
         trial = k in (2, 3)
@@ -129,7 +158,8 @@ def demo_curve(k):
         g = math.hypot(x, 0.073 if trial else 0.134) / math.hypot(1, x)
         if k >= 6:
             g = 0.027 + 0.001 * (k - 6) + i * 0.00001
-        phase = math.atan2(x, 0.105) + k * 0.013
+        g *= 10 ** (shift / 20)
+        phase = math.atan2(x, 0.105) + k * 0.013 + (math.pi / 3 if rotated else 0)
         yield f, complex(g * math.cos(phase), g * math.sin(phase))
 
 
@@ -166,18 +196,36 @@ def board_examples():
                 key = row["grid"], row["corner"], "loaded"
                 g = complex(float(row["s11_re"]), float(row["s11_im"]))
                 groups.setdefault(key, []).append((float(row["Hz"]) / 1e6, g))
-    return frozenset(trace_id(points) for points in groups.values())
+    signatures = {trace_id(points) for points in groups.values()}
+    for scenario, count in SCENARIOS.items():
+        for k in (*range(count), 6, 7):
+            signatures.add(
+                trace_id(
+                    (f, g) for f, g in demo_curve(k, scenario) if 2402 <= f <= 2480
+                )
+            )
+    for k in range(6):
+        signatures.add(
+            trace_id((f, g) for f, g in ledger_demo_curve(k) if 2402 <= f <= 2480)
+        )
+    return frozenset(signatures)
+
+
+def ledger_demo_curve(index):
+    for freq in range(2300, 2601):
+        yield (
+            freq,
+            complex(
+                (0.18 if index in (2, 3) else 0.42) + 0.001 * index,
+                (freq - 2441) * 0.0018,
+            ),
+        )
 
 
 def _example_traces(lo, hi):
     """Bundled public and simulated traces are not measurements of the fixture."""
     root = Path(__file__).resolve().parents[1] / "examples"
-    signatures = (
-        {trace_id((f, g) for f, g in demo_curve(k) if lo <= f <= hi) for k in range(8)}
-        | board_examples()
-        if (lo, hi) == (2402, 2480)
-        else set()
-    )
+    signatures = set(board_examples()) if (lo, hi) == (2402, 2480) else set()
     for pattern in ("v1.5/*.s1p", "v1.7/pi/direct.s1p", "v1.8/dn007-*/**/antenna.s1p"):
         for path in root.glob(pattern):
             try:

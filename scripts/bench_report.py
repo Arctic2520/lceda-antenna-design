@@ -10,6 +10,7 @@ import re
 import tempfile
 
 from bench_decision import SLOTS
+from bench_session import SCENARIOS
 from bench_archive import NAME as BUNDLE, archive, unpack
 from bench_input import EVIDENCE, LOADS, capture, example, record
 from outcome import outcome, notice
@@ -150,8 +151,11 @@ def build(
     local=False,
     archive_raw=False,
     compare_j1=False,
+    scenario=None,
 ):
     separate(output, folder, ledger, project.parent if project else None)
+    if scenario is not None and not demo:
+        raise ValueError("Use --scenario only with --demo")
     if demo and compare_j1:
         raise ValueError("Do not compare the synthetic demonstration to a board model")
     if archive_raw and (demo or not local):
@@ -169,6 +173,7 @@ def build(
             local=local,
             archive_raw=archive_raw,
             compare_j1=compare_j1,
+            scenario=scenario,
         )
 
 
@@ -183,12 +188,13 @@ def _build(
     local=False,
     archive_raw=False,
     compare_j1=False,
+    scenario=None,
 ):
     separate(output, folder, ledger, project.parent if project else None)
     if demo and any((folder, ledger, project, plane, local)):
         raise ValueError("Use the synthetic example by itself")
     data = (
-        example()
+        example(scenario or "complete")
         if demo
         else capture(folder, plane=plane, project=project, ledger=ledger)
     )
@@ -243,7 +249,10 @@ def main():
     ap.add_argument(
         "--demo",
         action="store_true",
-        help="Six marked synthetic sweeps and a load pair",
+        help="Marked synthetic board and load examples",
+    )
+    ap.add_argument(
+        "--scenario", choices=tuple(SCENARIOS), help="Demonstration case for --demo"
     )
     ap.add_argument(
         "--local",

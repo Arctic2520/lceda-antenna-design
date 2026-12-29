@@ -8,7 +8,7 @@ import shutil
 import tempfile
 
 from antenna import read, save
-from bench_session import compare, digest
+from bench_session import compare, digest, ledger_demo_curve
 from product import documents, project_digest
 from tune import touchstone
 from outcome import outcome
@@ -281,10 +281,7 @@ def demo_source(folder):
         name = f"trial-{i + 1}.s1p"
         p["sweeps"].append(dict(state=state, file=name))
         rows = ["! SYNTHETIC DEMO", "# MHz S RI R 50"]
-        for freq in range(2300, 2601):
-            g = complex(
-                (0.18 if state == "B" else 0.42) + 0.001 * i, (freq - 2441) * 0.0018
-            )
+        for freq, g in ledger_demo_curve(i):
             rows.append(f"{freq} {g.real:.8f} {g.imag:.8f}")
         (folder / name).write_text("\n".join(rows) + "\n", encoding="utf8")
     save(folder / "session.json", p)

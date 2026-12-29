@@ -86,6 +86,20 @@ button:disabled{opacity:.55;cursor:default}
 </section>
 <section id="results" hidden>
 <div class="bar"><h2 id="title">03　带内结果</h2><span id="demo-flag" hidden>合成示例 · 非实板测量</span></div>
+<div id="examples" hidden>
+<label>切换合成场景　<select id="demo-case">
+<option value="complete">换件后达标，恢复稳定</option>
+<option value="keep">直连已经达标</option>
+<option value="candidate">直连未达标，负载稳定</option>
+<option value="calibration">回测原校准件</option>
+<option value="motion">两次幅度相近，相位突变</option>
+<option value="restore">换件后尚未恢复</option>
+<option value="partial">有改善，仍未达标</option>
+<option value="small">变化接近重复波动</option>
+<option value="worse">反射比换件前更大</option>
+<option value="drift">恢复后线缆相位偏移</option>
+</select></label>
+<p>每次切换都重新计算带内曲线。示例只生成带标记的报告，无法写入实测台账。</p></div>
 <div id="summary" class="callout" role="status"><b id="next"></b><div id="warnings"></div></div>
 <div id="decision" aria-live="polite">
 <div class="bar"><b id="finding"></b><b id="trust"></b></div>
@@ -710,14 +724,19 @@ const Sweep = (() => {
       sweeps,repeat,recovery_gamma,warnings,comparison,next_step}
     return {summary,traces,grid:first.grid}
   }
-  function example() {
-    return stems.map((id,k)=>{
+  function example(scenario='complete') {
+    const n=['keep','candidate','calibration','motion'].includes(scenario)?2:scenario==='restore'?4:6
+    return stems.slice(0,n).map((id,slot)=>{
+      const trial=phases[slot]==='B'
+      const k=scenario==='keep'?slot+2:trial&&['small','worse'].includes(scenario)?slot-2:slot
+      const shift=trial?({small:-.08,worse:2,partial:2}[scenario]||0):0
+      const rotated=(scenario==='motion'&&slot===1)||(scenario==='drift'&&slot>=4)
       let text='! SYNTHETIC DEMO\n# MHz S RI R 50\n'
       for(let i=0;i<=200;i++) {
         const f=2390+i*.5, b=phases[k]==='B'
         const x=(f-(b?2442:2478)-k*.19)/(b?145:136)
-        const g=Math.hypot(x,b ? .073 : .134)/Math.hypot(1,x)
-        const phase=Math.atan2(x,.105)+k*.013
+        const g=10**(shift/20)*Math.hypot(x,b ? .073 : .134)/Math.hypot(1,x)
+        const phase=Math.atan2(x,.105)+k*.013+(rotated?Math.PI/3:0)
         text+=f+' '+(g*Math.cos(phase))+' '+(g*Math.sin(phase))+'\n'
       }
       return {name:id+'.s1p',text}
@@ -881,9 +900,13 @@ const Bench = (() => {
       policy:{target_db:-10,load_limit_db:-20,max_gap_mhz:gap,max_delta_gamma:threshold,repeat_factor:2}}
   }
   const knownExamples=new Set([
+    '0193b0711aee6fa308847eca0cfe528a3c7aaecd0b29df61a997ccb3fd552c93',
+    '08a8929843c54b1f6bbfa56c2d8d215dc2e5ba5c9e31c0961b13fed73a95e9b7',
     '0bea1a3c5417d35d6b907bdce8e30133fd2a2bd1f2c401c5f31e0f73001fbeab',
     '0f9fc052e74cf1224204ff231233a4b7b15fef8fb8a6574df7eef39d8abf5c68',
     '0fc3c8f5f84ffa2ad6e25d242542f3a7632ca16d68d1d0cf307a8c7544237b32',
+    '11ff3029f2d3ed6471d23a11d6c343e0a17fea193733212651429dc475196f79',
+    '212f26153c885b67afba867abebce09035ef2756792bda1072b562087be66911',
     '218185fb29343bcac31334120549cfbfe41172e74b290ebe6df18687dd8a53f7',
     '21adb65c3f4a0440ad4fc26b7d981aaf9e36785541955efde3d4880ad5078317',
     '276950484370f390ce1d344ab4ccd6410f61736520f04e4e8c6526c7ae2ab0bc',
@@ -896,8 +919,10 @@ const Bench = (() => {
     '46f4998477ea4a5d7b6976cf7695a4c3d70140f96b422ea71bd3f3b6d58df33e',
     '4734fba3a55cf4a9494719037c4430d839e48f21e33cd395b760345b30475bc7',
     '4c9ab37b1ef11279d310e93ab0f3f24453807eef5acf8e83f0fe9c25536c1468',
+    '505d4444b08e1daeef307b42d58e2b675d2aa2f535206bf8f21bc50aa48b257e',
     '5b1a57b8bb7eb03139db04e622a45cf6b18313bdc3574892cc52b9289af0c581',
     '5f70fdb52cc7ab49741f1a72e6eee7601cc43c9ba7dfa3ffdcb1a3e8cd44cba5',
+    '6507a67cecfd2041c1b51868fb499b74e87b89cd006ba7ae5b481786bf813802',
     '660abb97a86567afa36c228324f6300b3fc164122b7b774f3a60cd643f1862f4',
     '6aa13249fb15406fece8bf5b7d151e791c834c6be3bb28fdb55e25fa5aeaad0a',
     '6eb2115b6205184a30658a2f1a165c3e920443f051172dda0b9376eb612685ef',
@@ -907,18 +932,24 @@ const Bench = (() => {
     '73b3c0094fc516accdb898b2da9d8a08c58d273dfa0d840531f6ff04b63c71e1',
     '749f9fe969ff69c439b20865e7ba16043b347ac342c768d0bfce806020679962',
     '7bad3ce1646e55e3f63d22a82a466295c2cf44a5083d42d7e5a538526e3cb0e0',
+    '7ec9aa02235a363e2171023da734fa32ddaeb7b921894f2ad5e8b03f3ae78ffe',
+    '82ca8a49dad00cc72fe9c6fb7df04fc2fc33678d4c79b92778a77250f1bb6e12',
     '859b75b94c49fa2d3f4b8bf98b0fe05894ac940c8ff8f89a92d4c14816ec243e',
     '860b99ff62914dd3edd5ab4a23f210640bd3e6a8cf4981a785719b89e8af44d9',
     '87af87180686d1eed629ea09a748f5ceb3afc53d826aad58ece1a68be88511a6',
     '8851454e9fa1202feab93d80cf0d4c9b883c27bc20b71c5ab2c92777ae718e39',
     '8dbbafc6e9ee9e89e45bb7415196000b2aa0437ccb0004f28f75ba23035e6320',
+    '9096c277347e0f1969b30721215dfeea1467e017a105455eb7a4c6c968b44dc3',
     '922bb4f2d2f2eda72f125bf5a1ba8f159d323c801ecc4ed894bbeb75b41b1684',
     '9850d3bcbf81883d25cfc5739aa696cccab169e7e166bd043909667e7bf03e3c',
+    '9de0d8c638e2d8cd52c5571285a6ccd6276db82cdbfa582cf79469bc6a9c372d',
     '9e868058b2e23ff756119fc02269f8f873bfc4fd80fed0f6d24627c8bbcb5468',
     'a13b47c1c02ce1b4ae4257b00f2f5e80cd76a19a9b5235e0c863bd4674917acd',
+    'a3c27c985ae3c6c54aa39b4551d03a339247ab6bc37d24445a25e2da43d02ec6',
     'a4ea98163f5779310259834fd9d8a4bb27c3efaf397b2e52de1273530f668b52',
     'a9f73963e9b7b92ae5afe755b0d6503eb020e0ad432ec2dc4245161854ebcb00',
     'bac1bdeda2458f04ba925e5ce8a352145e6c7aaf0ad763a14986c6fc432bcd74',
+    'ca57d543e48f0f5ec460cb04f1fc89e3ddc4a86d6d1b50c65e8f50c5b51cc507',
     'cf3001eace14dfa5e5ce958a25b573c6e984b20397d411d68c1560fc07308c9f',
     'd68160c5bfef253fa4d097c18818d766ef490a571c2ff67154bf95074f526156',
     'd6df7c411462f8abc277d31bebbf28af4624350d8b419760db2c2739420bb0e1',
@@ -931,9 +962,12 @@ const Bench = (() => {
     'ea59cd11cf9dee56847a876788f5ee77954ba370c8b4d80f0755a247c0c29909',
     'f15e5cec46703a1cb0a923a7bfa0d196f29728686817c287856e6d1bde462b20',
     'f1945c7d1448bc267981d705fbf5c45e764c3d540738b147989a0497c3beecb4',
+    'f26fcd1c000edf42306d8bdb8c7f0d46816f2636553839d1ef50e5ab1295113f',
     'fb05e3286ee46a296fc29009b2725ec9f32cb2c65832f99489b4ab17c0c14ce0',
     'fc05d35f710c5c07c946459756f41fbe2f05e57c66afb1ab55dd44dcfea01147',
-    'fd331ed50f3c221573b1875cd5f69623d550897a215bac558044744d860f35c3'
+    'fc2696c6aa6983731d8275b7a329ff1fb1f6ea587198ddf775f37ba991552adc',
+    'fd331ed50f3c221573b1875cd5f69623d550897a215bac558044744d860f35c3',
+    'ff7c63a72588dc0d52541416da87a4e034905e3ac2ef27f5186c625898c3e826'
   ])
   async function sha(raw){
     if(!globalThis.crypto?.subtle) return null
@@ -1036,8 +1070,8 @@ const Bench = (() => {
     const facts=notes===null?{plane,kind:'file_check',support}:restore(notes,board,load,support)
     return fromFiles(board,load,facts,notes!==null)
   }
-  function example(){
-    const board=Sweep.inspect(Sweep.example(),'SMA',null,true)
+  function example(scenario='complete'){
+    const board=Sweep.inspect(Sweep.example(scenario),'SMA',null,true)
     const entries=[6,7].map(k=>{
       let text='! SYNTHETIC DEMO\n# MHz S RI R 50\n'
       for(let i=0;i<=200;i++){
@@ -1047,10 +1081,11 @@ const Bench = (() => {
       }
       return {name:'L'+(k-5)+'.s1p',text}
     })
-    const load=Sweep.inspect(entries,'SMA','independent',true)
+    const role=scenario==='calibration'?'calibration':'independent'
+    const load=Sweep.inspect(entries,'SMA',role,true)
     return fromFiles(board,load,{kind:'synthetic',board_id:'合成样板',instrument:'数学示例',
       calibration_id:'示例校准',plane:'SMA',fixture:'示例夹具',posture:'固定示例',ufl_mating_count:1,
-      manual_revb:true,setup_unchanged:true,load_role:'independent',load_plane:'SMA',load_id:'合成负载',
+      manual_revb:true,setup_unchanged:true,load_role:role,load_plane:'SMA',load_id:'合成负载',
       load_calibration_id:'示例校准',replacement:{site:'S1',value:'1.1 pF',part_number:'示例器件',lot:'合成记录',tolerance:'±0.1 pF'},support:{}})
   }
   function chart(raw,local){
@@ -1455,6 +1490,7 @@ function render(data) {
   active=result
   byId('results').hidden=false
   byId('demo-flag').hidden=!demo
+  byId('examples').hidden=!demo
   byId('download').hidden=demo
   byId('session').hidden=demo || load || s.next_step!=='ledger'
   const handoff=Sweep.handoff(s)
@@ -1555,12 +1591,15 @@ byId('choose').onclick=()=>{
 }
 byId('files').onchange=e=>readFiles([...e.target.files])
 byId('clear').onclick=()=>{byId('plane').value='';byId('mode').value='board';reset()}
-byId('example').onclick=()=>{
+function demoCase(scenario){
   byId('mode').value='board'
   byId('plane').value=''
   reset()
-  render(Bench.example())
+  byId('demo-case').value=scenario
+  render(Bench.example(scenario))
 }
+byId('example').onclick=()=>demoCase('complete')
+byId('demo-case').onchange=e=>demoCase(e.target.value)
 byId('drop').ondragover=e=>{e.preventDefault();byId('drop').classList.add('over')}
 byId('drop').ondragleave=()=>byId('drop').classList.remove('over')
 byId('drop').ondrop=e=>{e.preventDefault();byId('drop').classList.remove('over');readFiles([...e.dataTransfer.files])}

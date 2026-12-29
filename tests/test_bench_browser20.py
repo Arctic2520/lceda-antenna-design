@@ -30,7 +30,7 @@ const jobs=JSON.parse(fs.readFileSync(0,'utf8'))
       }
       let entries=job.files.map(unpack)
       if(job.archive) entries=await RawBundle.restore(entries[0])
-      let run=job.demo?Bench.example():await Bench.collect(entries,job.plane,job.mode)
+      let run=job.demo?Bench.example(job.scenario):await Bench.collect(entries,job.plane,job.mode)
       if(job.export){
         const file=await RawBundle.build(run,entries)
         out.push({zip:Buffer.from(await file.arrayBuffer()).toString("base64")})
@@ -180,6 +180,47 @@ class Viewer(unittest.TestCase):
             with self.subTest(case=i):
                 self.assertNotIn("error", result)
                 self.equal_values(decision, result["decision"])
+
+    def test_synthetic_scenarios_have_the_same_curves_and_no_assignment(self):
+        expected = {
+            "complete": "confirm_trial",
+            "keep": "keep_link",
+            "candidate": "try_series",
+            "calibration": "complete_record",
+            "motion": "retest",
+            "restore": "restore_link",
+            "partial": "review_match",
+            "small": "inconclusive",
+            "worse": "reject_trial",
+            "drift": "retest",
+        }
+        self.assertEqual(set(bench_session.SCENARIOS), expected.keys())
+        body = (
+            bench_report.VIEWER.read_text(encoding="utf8")
+            .split('id="demo-case">')[1]
+            .split("</select>")[0]
+        )
+        self.assertEqual(set(re.findall('value="([a-z]+)"', body)), expected.keys())
+        jobs = [
+            dict(files=[], demo=True, scenario=s, full=True, local=True)
+            for s in expected
+        ]
+        for case_id, record in zip(expected, web(self.home, jobs), strict=True):
+            with self.subTest(case=case_id):
+                raw = bench_input.example(case_id)
+                payload = record["payload"]
+                self.equal_values(bench_report.report(raw), payload)
+                d = payload["decision"]
+                self.assertEqual(d["source"], "synthetic")
+                self.assertEqual(d["action"], expected[case_id])
+                self.assertFalse(d["assignment"])
+                self.assertIsNone(d["candidate"])
+                self.assertTrue(payload["redacted"])
+                self.assertIsNone(record["sidecar"])
+        with self.assertRaises(ValueError):
+            bench_report.build(self.home / "bad", scenario="keep")
+        with self.assertRaises(ValueError):
+            bench_input.example("unknown")
 
     def test_local_export_roundtrip_redaction_and_demo(self):
         raw = self.home / "fixture"

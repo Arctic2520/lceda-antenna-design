@@ -8,7 +8,7 @@ from typing import NamedTuple
 
 from bench_check import LOAD_ROLES, SweepSet, assessment, read_group
 from bench_decision import COMPONENT, METADATA, SLOTS, SUPPORT, bound_digest
-from bench_session import demo_curve, digest
+from bench_session import SCENARIOS, demo_curve, digest
 
 EVIDENCE = "revb-evidence.json"
 FORMAT = "revb-evidence/1"
@@ -331,13 +331,17 @@ def capture(folder=None, *, plane=None, project=None, ledger=None):
     return result
 
 
-def example():
+def example(scenario="complete"):
     """Known analytical curves, marked synthetic in both the files and the report."""
+    if scenario not in SCENARIOS:
+        raise ValueError("Unknown synthetic scenario")
     with tempfile.TemporaryDirectory() as tmp:
         files = {}
         for k, key in enumerate((*SLOTS, *LOADS)):
+            if SCENARIOS[scenario] <= k < 6:
+                continue
             lines = ["! SYNTHETIC DEMO", "# MHz S RI R 50"]
-            for f, g in demo_curve(k):
+            for f, g in demo_curve(k, scenario):
                 lines.append(f"{f} {g.real} {g.imag}")
             files[key] = Path(tmp) / (key + ".s1p")
             files[key].write_text(
@@ -356,7 +360,7 @@ def example():
                 ufl_mating_count=1,
                 manual_revb=True,
                 setup_unchanged=True,
-                load_role="independent",
+                load_role="calibration" if scenario == "calibration" else "independent",
                 load_plane="SMA",
                 load_id="合成负载",
                 load_calibration_id="示例校准",
