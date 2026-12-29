@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import json
+import math
+from statistics import median
 from pathlib import Path
 from grade import aggregate, grade
 from runner import snapshot_id, read, run as run_case, save
@@ -141,6 +143,38 @@ def check(run, version, folder):
     return audit, result
 
 
+def usage_summary(audits):
+    """Count only reported usage. Missing billing data is not zero consumption."""
+    reported = []
+    elapsed = []
+    for audit in audits:
+        seconds = audit.get("total_seconds")
+        if type(seconds) in (float, int) and math.isfinite(seconds) and seconds >= 0:
+            elapsed.append(seconds)
+        usage = audit.get("usage")
+        if not isinstance(usage, list) or len(usage) != 2:
+            continue
+        for call in usage:
+            if not isinstance(call, dict):
+                continue
+            tokens = (
+                call.get("prompt_tokens", call.get("input_tokens")),
+                call.get("completion_tokens", call.get("output_tokens")),
+            )
+            if all(type(v) is int and v >= 0 for v in tokens):
+                reported.append(tokens)
+    complete = bool(audits) and len(reported) == 2 * len(audits)
+    return dict(
+        expected_responses=2 * len(audits),
+        reported_responses=len(reported),
+        input_tokens=sum(t[0] for t in reported) if complete else None,
+        output_tokens=sum(t[1] for t in reported) if complete else None,
+        median_run_seconds=median(elapsed)
+        if elapsed and len(elapsed) == len(audits)
+        else None,
+    )
+
+
 def summarize(root):
     version = snapshot_id()
     plan = read(root / "matrix.json")
@@ -154,6 +188,7 @@ def summarize(root):
     ]:
         raise ValueError("Unexpected matrix")
     groups = {p: [] for p in PROVIDERS}
+    audits = {p: [] for p in PROVIDERS}
     models = {}
     inputs = {}
     for run in plan["runs"]:
@@ -169,11 +204,13 @@ def summarize(root):
         if inputs.setdefault(key, signature) != signature:
             raise ValueError("Different input or prompt")
         groups[p].append(result)
+        audits[p].append(audit)
     return {
         p: dict(
             model=models.get(p),
             completed=len(g),
             missing=len(cases) - len(g),
+            usage=usage_summary(audits[p]),
             scores=aggregate(g) if len(g) == len(cases) else None,
         )
         for p, g in groups.items()

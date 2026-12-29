@@ -64,10 +64,14 @@ def as_floating(hz, s, z0):
 
 
 def component(path):
+    return series_load(path, PART, SHA256)
+
+
+def series_load(path, model, expected_sha256):
     if path.suffix.lower() != ".s2p" or path.stat().st_size > 1000000:
         raise ValueError("Expected a local series S2P file")
     raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != SHA256:
+    if hashlib.sha256(raw).hexdigest() != expected_sha256:
         raise ValueError(
             "Expected the reviewed Murata GRM archive member, see references/four-port.md"
         )
@@ -75,7 +79,7 @@ def component(path):
     import skrf as rf
 
     stream = StringIO(raw.decode("ascii"))
-    stream.name = PART + ".s2p"
+    stream.name = model + ".s2p"
     data = rf.Network()
     data.read_touchstone(stream)
     if data.nports != 2 or not np.array_equal(data.f, 100e6 + np.arange(401) * 21e6):

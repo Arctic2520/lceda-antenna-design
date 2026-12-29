@@ -82,3 +82,29 @@ python scripts/pi_bench.py runs/board01 runs/pi/project/Antenna.eprj3 runs/compa
 - `repeat.csv` 在台账的共同频点逐对比较复反射系数。分别列出 A、B、A2 各组内的最大 `|Γ₁ − Γ₂|`，以及 A 与 A2 所有组合中的最大值。页面标出差值最大的两次扫频、对应频率和模长差。两次扫频的 S11 幅度接近时，仍可发现相位变化。此项只用于排查复测差异，不改变原来的判定。
 - 对照报告同时列出带内原始点数、最大间距及插值前后最差值的变化。若换用 81 个频点后有扫频跨过 −10 dB，报告会单列文件编号。按原始扫频判断，在该频率附近加密复测。
 - 真实连接器、0 Ω 器件、板材、姿态与焊接均会影响差值。芯片侧安全边界和裸负载匹配另行核对。
+
+## 换件前检查原始文件
+
+在 23 × 45 mm 手焊板上，P1、P2 始终留空。先给 S1 焊 0603 的 0 Ω，固定板和转接线。用 50 Ω 单端口设置，先设 2300–2600 MHz、601 点，再在实际参考面做开路、短路、负载校准。这个设置每隔 0.5 MHz 采一点，包含 2402 和 2480 MHz。每次重新扫频后单独导出复数 S1P。
+
+```sh
+python scripts/bench_check.py runs/check-a A1.s1p A2.s1p --plane SMA
+python scripts/bench_check.py runs/check-b A1.s1p A2.s1p B1.s1p B2.s1p --plane SMA
+python scripts/bench_check.py runs/check-all A1.s1p A2.s1p B1.s1p B2.s1p R1.s1p R2.s1p --plane SMA
+```
+
+打开每个目录的 index.html。第一步检查两次直连的最差值和频点，第二步只更换 S1，第三步恢复 0 Ω。遇到重复曲线、频率表不同或 50 Ω 设置错误时先复测。同一装配两次达标判断不一致或采样过疏时，报告提示复核。文件检查不替代实际校准与工程台账。
+
+## 在端口局部加密的三档网格上核对料号
+
+```sh
+python scripts/pi_catalog.py runs/parts
+python scripts/pi_catalog.py runs/rebuilt --models path/to/1608_0603
+python scripts/pi_bench.py runs/ledger board/project/Antenna.eprj3 runs/terminal-bench --terminal
+```
+
+第一条命令用 NumPy 核对[归档预测](../examples/v2.0/parts/nominal.json)的来源和排名。第二条需要 scikit-rf 和[村田 GRM 系列](https://www.murata.com/en-global/tool/data/sparameterdata/sparameter-mlcc)的本地串联 S2P 文件。使用 v79 的 Temperature_compensating/1608_0603 目录，程序按[26 个型号和文件摘要](../examples/v2.0/parts/catalog.json)识别。完整器件文件由使用者从厂商取得。各个频点均按 50 Ω 端口处理，电路端接与矩阵消元相互核对。
+
+标称值范围为 0.5–3.0 pF，温度 25 °C，偏压 0 V。12 款通过三档网格的 −10 dB 门槛与 1 dB 极差检查。1.0 pF 型号 GRM1885C1H1R0BA01 的最差 S11 为 −18.392 dB，1.2 pF 为 −14.236 dB，1.5 pF 为 −11.526 dB。封装模型改变了排名。以上是标称模型的电路预测，与理想负载的独立全波验证分别报告。相邻容值来自不同料号，不能据此给出单颗器件容差结论。
+
+第三条使用已核对的台账。S1 的订货号需与模型名加 D 后缀一致，标称值匹配，绝对容差为 ±0.1 pF。若在 SMA 端校准，复测报告只比较带线的各组数据。只有具备 J1 校准依据时才按各档输出仿真差值。默认不加 --terminal 时保留早期 1.5 pF 对照。

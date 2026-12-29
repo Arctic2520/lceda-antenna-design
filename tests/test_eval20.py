@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "eval"), str(ROOT / "scripts")]
 
 from antenna import read, save  # noqa:E402
-from batch import freeze, schedule, summarize  # noqa:E402
+from batch import freeze, schedule, summarize, usage_summary  # noqa:E402
 from grade import grade  # noqa:E402
 from runner import run, snapshot_id  # noqa:E402
 from joint_record import EXAMPLE, fingerprint, replay  # noqa:E402
@@ -22,6 +22,23 @@ from review_examples import build  # noqa:E402
 
 
 class Reproduction(unittest.TestCase):
+    def test_usage_requires_both_model_responses_and_valid_counts(self):
+        first = {"prompt_tokens": 101, "completion_tokens": 7}
+        second = {"input_tokens": 113, "output_tokens": 17}
+        good = {"usage": [first, second], "total_seconds": 4.5}
+        result = usage_summary([good, good | {"total_seconds": 1.5}])
+        self.assertEqual((result["input_tokens"], result["output_tokens"]), (428, 48))
+        self.assertEqual(result["median_run_seconds"], 3)
+        for bad in (
+            [],
+            [first],
+            [first, {}],
+            [first, second | {"output_tokens": True}],
+            [first, second | {"input_tokens": -1}],
+        ):
+            self.assertIsNone(usage_summary([good, {"usage": bad}])["input_tokens"])
+        self.assertIsNone(usage_summary([])["input_tokens"])
+
     def test_offline_walkthrough_has_no_side_effects_on_input(self):
         out = self.tmp / "离线复算"
         with patch("subprocess.run", side_effect=AssertionError("External command")):

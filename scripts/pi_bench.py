@@ -108,12 +108,16 @@ def manual_project(project):
     return manual_geometry(boards[0])
 
 
-def reason(meta):
+def reason(meta, *, terminal=False):
     if meta["kind"] != "measurement":
         return "synthetic"
     if any(row["manifest"].get("plane") != "J1" for row in meta["evidence"]):
         return "adapter_included"
     c = meta["change"]
+    if terminal:
+        from pi_catalog import match
+
+        return None if match(c) else "other_component"
     if (
         c["site"] != "S1"
         or c["part_number"].strip().upper() != PART + "D"
@@ -164,10 +168,10 @@ def offsets(raw, simulated):
     }
 
 
-def evaluate(ledger, project):
+def evaluate(ledger, project, *, terminal=False):
     meta = verify_ledger(ledger, project)
     manifest = meta["evidence"][0]["manifest"]
-    status = reason(meta)
+    status = reason(meta, terminal=terminal)
     result = dict(
         kind=meta["kind"],
         source="verified_ledger",
@@ -194,6 +198,31 @@ def evaluate(ledger, project):
     if status:
         return result
     result["legend"] = manual_project(project)
+    if terminal:
+        from pi_catalog import NETWORK, REFERENCE as nominal, match, stored
+        from pi_convergence import GRIDS
+
+        model = match(meta["change"])
+        prediction = stored()
+        controls = read(NETWORK / "study.json")
+        if digest(NETWORK / "study.json") != prediction["study_sha256"]:
+            raise ValueError("Terminal study changed")
+        estimates = prediction["models"][model]
+        predicted = {
+            g: (
+                controls["runs"][g]["cases"]["direct"]["fullwave_db"],
+                estimates[g]["worst_db"],
+            )
+            for g in GRIDS
+        }
+        result.update(
+            component_model=model,
+            nominal_sha256=digest(nominal),
+            tolerance_verified=False,
+            study_sha256=prediction["study_sha256"],
+            source_model="terminal_nominal_prediction_and_direct_fullwave",
+        )
+        return compare_grid(ledger, project, meta, result, predicted)
     study = replay_study(REFERENCE)
     aggregate = read(REFERENCE / "study.json")
     part = predictions(
@@ -214,6 +243,14 @@ def evaluate(ledger, project):
         )
         for k in sheet_groups(study["runs"])
     }
+    result.update(
+        source_model="stored_component_prediction_and_direct_fullwave",
+        study_sha256=digest(REFERENCE / "study.json"),
+    )
+    return compare_grid(ledger, project, meta, result, predicted)
+
+
+def compare_grid(ledger, project, meta, result, predicted):
     measured, sampling = on_grid(ledger, meta)
     if sampling["maximum_source_gap_mhz"] > sampling["target_spacing_mhz"] + 1e-9:
         result["warnings"] = [*result["warnings"], "coarser_source_intervals"]
@@ -224,8 +261,6 @@ def evaluate(ledger, project):
     ] != digest(ledger / "checksums.json"):
         raise ValueError("Project or ledger changed during comparison")
     result.update(
-        source_model="stored_component_prediction_and_direct_fullwave",
-        study_sha256=digest(REFERENCE / "study.json"),
         grid_points=len(FREQ),
         common_grid_db=measured,
         sampling=sampling,
@@ -285,6 +320,9 @@ th{{background:#eef6f5}}code,p{{overflow-wrap:anywhere}}svg{{display:block;width
             "sheet-base": "常规网格",
             "sheet-fine": "加密网格",
             "sheet-confirm": "复核网格",
+            "thirds": "端口三等分",
+            "quarters": "端口四等分",
+            "fifths": "端口五等分",
         }
         for k in r["differences"]:
             label = names[k]
@@ -325,7 +363,7 @@ th{{background:#eef6f5}}code,p{{overflow-wrap:anywhere}}svg{{display:block;width
     )
 
 
-def run(ledger, project, out):
+def run(ledger, project, out, *, terminal=False):
     if (
         out.exists()
         or out.is_symlink()
@@ -335,7 +373,7 @@ def run(ledger, project, out):
     ):
         raise ValueError("Select a new output outside the session and project")
     with outcome(out):
-        result = evaluate(ledger, project)
+        result = evaluate(ledger, project, terminal=terminal)
         if result["status"] != "board_comparison":
             notice(MESSAGES[result["status"]])
         out.mkdir(parents=True)
@@ -350,5 +388,10 @@ if __name__ == "__main__":
     ap.add_argument("ledger", type=Path)
     ap.add_argument("project", type=Path)
     ap.add_argument("output", type=Path)
+    ap.add_argument(
+        "--terminal",
+        action="store_true",
+        help="Use the three refined grids and reviewed GRM catalog",
+    )
     args = ap.parse_args()
-    print(run(args.ledger, args.project, args.output)["status"])
+    print(run(args.ledger, args.project, args.output, terminal=args.terminal)["status"])

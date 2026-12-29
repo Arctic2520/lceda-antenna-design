@@ -2,6 +2,8 @@
 
 从仓库根目录运行。默认只执行本地工具，记录输入摘要、工具结果与耗时，不生成模型分数。每次使用新目录。
 
+批量审计按厂商汇总已核验任务的耗时中位数和输入、输出 token。每个任务需要两轮响应的用量记录。缺失或格式不符时保留响应计数，合计留空。费用另按对应模型的账单核对。
+
 ```powershell
 python eval/runner.py M01 runs/path --variant 2
 python eval/runner.py M04a runs/replay

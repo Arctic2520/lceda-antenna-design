@@ -1,0 +1,106 @@
+{
+  "GRM1885C1HR50BA01": {
+    "nominal_pf": 0.5,
+    "sha256": "f99b7f22e56e9285f331359a3fec4a8bef0dda6cab8d39b74b1a3bf8e4f99858"
+  },
+  "GRM1885C1HR60BA01": {
+    "nominal_pf": 0.6,
+    "sha256": "ba350c7044fe35f4ccc2efa1e31f2c2ac5bdbb45e4392d171d5672145678f66c"
+  },
+  "GRM1885C1HR70BA01": {
+    "nominal_pf": 0.7,
+    "sha256": "631c1480cc38a503c6c9710cc2555fd55740fc2f40e57b31a6f903c72c27815f"
+  },
+  "GRM1885C1HR80BA01": {
+    "nominal_pf": 0.8,
+    "sha256": "efe48963af98cfd01a4c3de862a82ff69ec683cb23032a249e11931fc10ff46d"
+  },
+  "GRM1885C1HR90BA01": {
+    "nominal_pf": 0.9,
+    "sha256": "0fc792c76c758340a66b59019659784b9dfbc0ae1e433b297c01633d3acfa41e"
+  },
+  "GRM1885C1H1R0BA01": {
+    "nominal_pf": 1.0,
+    "sha256": "8ecaec0bb8d4dd601ecabc6970730534799b83b9a2c508cf673ccd5aa936ab5f"
+  },
+  "GRM1885C1H1R1BA01": {
+    "nominal_pf": 1.1,
+    "sha256": "a099d5fb795ba1c882d32e3c089b9480a236e79e311be8851d8f54216027b8d0"
+  },
+  "GRM1885C1H1R2BA01": {
+    "nominal_pf": 1.2,
+    "sha256": "c06a850c0ff5b85359540f2e68696725f258c7a75ff0190182965a109d789e06"
+  },
+  "GRM1885C1H1R3BA01": {
+    "nominal_pf": 1.3,
+    "sha256": "519a307eb7aa71bd869ab2cf9d91991a3136efaf1df598d92126c73ee4922ea9"
+  },
+  "GRM1885C1H1R4BA01": {
+    "nominal_pf": 1.4,
+    "sha256": "ff0dc49b3eb93f61e740d6018adc68f1e682cf832eeb5ff34705dc95c43df024"
+  },
+  "GRM1885C1H1R5BA01": {
+    "nominal_pf": 1.5,
+    "sha256": "30187f79ee6ec37124e92d667f55161940d88ee7043ce9bf5c09583aa02b775e"
+  },
+  "GRM1885C1H1R6BA01": {
+    "nominal_pf": 1.6,
+    "sha256": "ac47813611ff8c9228e93884695675ba5e38eebf473563f3442468883bb032e3"
+  },
+  "GRM1885C1H1R7BA01": {
+    "nominal_pf": 1.7,
+    "sha256": "5091a4f003f74286db0c7b4bbcd0ec2167a38c9cb0435ce245e232551cae5c81"
+  },
+  "GRM1885C1H1R8BA01": {
+    "nominal_pf": 1.8,
+    "sha256": "29f8e7184e72eb4476b4b0110b1f902e2468757dbd2039689fcccc952ac34cd7"
+  },
+  "GRM1885C1H1R9BA01": {
+    "nominal_pf": 1.9,
+    "sha256": "c0b1dbd8d8b2e084133f6c6f4723a446cd23b11970166f61506c3ddcb3be0e85"
+  },
+  "GRM1885C1H2R0BA01": {
+    "nominal_pf": 2.0,
+    "sha256": "bb6d3782f11144a24549b0ed1947d82d7f43324e4781b4dcc2d139be65357477"
+  },
+  "GRM1885C1H2R1BA01": {
+    "nominal_pf": 2.1,
+    "sha256": "8203f4f2c174e171e0798c0840352ebef6bd60cf605129a0ed7d711b6629b819"
+  },
+  "GRM1885C1H2R2BA01": {
+    "nominal_pf": 2.2,
+    "sha256": "e834b756ad6210769808070cf471e7e6e6501dea86bb4197fa9c91bff2939869"
+  },
+  "GRM1885C1H2R3BA01": {
+    "nominal_pf": 2.3,
+    "sha256": "c15f0aca4e2ab83c447d9600f97b92de32ce8432cb54d184e5ea13f5c1f6e25e"
+  },
+  "GRM1885C1H2R4BA01": {
+    "nominal_pf": 2.4,
+    "sha256": "0096d24bfe452b3dab88688d1993fca2e94400d80bf82f2349d2cdbe1eda4c07"
+  },
+  "GRM1885C1H2R5BA01": {
+    "nominal_pf": 2.5,
+    "sha256": "2464405691ec7bb90b827d3f7c0d528b2f89468744b26cbe6125dbd4a1885826"
+  },
+  "GRM1885C1H2R6BA01": {
+    "nominal_pf": 2.6,
+    "sha256": "0297e1300fa92cb68d32e097d7d46dbd357d20e821e88bb13369c0a553299184"
+  },
+  "GRM1885C1H2R7BA01": {
+    "nominal_pf": 2.7,
+    "sha256": "c1f3a860918d3bb6d84c985b8b38dac6bb321f06eb8f9ea17c8d6ee5b7c1235c"
+  },
+  "GRM1885C1H2R8BA01": {
+    "nominal_pf": 2.8,
+    "sha256": "8c1cd6077d4902ec57ac2f448222e38e1f25e58097a90cc1a8d6b9fe3c2017b6"
+  },
+  "GRM1885C1H2R9BA01": {
+    "nominal_pf": 2.9,
+    "sha256": "6440553ca7869e2168c8e7a2f44403df793f73de1eb19818886ceb6fa98ddaca"
+  },
+  "GRM1885C1H3R0BA01": {
+    "nominal_pf": 3.0,
+    "sha256": "97bff4c36ba210940368ab4084eb83c87e46e16d52391dcda04b5d99bc4c0239"
+  }
+}

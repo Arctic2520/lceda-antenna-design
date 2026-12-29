@@ -1,0 +1,541 @@
+{
+  "kind": "nominal_component_simulation",
+  "measured": false,
+  "assignment": {},
+  "study_sha256": "a7362cd4838b2d09d93973c5570a9d1b31f821a9ec18fb77d5a7783e5d96da1b",
+  "catalog_sha256": "8ec270265610fd85c62bf159c66bf66b4ba5f7919f367d031b8793c7ae14b5d8",
+  "source": "https://www.murata.com/en-global/tool/data/sparameterdata/sparameter-mlcc",
+  "reference": "https://www.murata.com/en-global/tool/data/sparameterdata/sparameter-mlcc/condition",
+  "series": "S1",
+  "plane": "J1",
+  "assembly": {
+    "P1": "DNP",
+    "P2": "DNP"
+  },
+  "temperature_c": 25,
+  "bias_v": 0,
+  "tolerance_verified": false,
+  "independent_assembly_validation": false,
+  "models": {
+    "GRM1885C1HR50BA01": {
+      "thirds": {
+        "worst_db": -5.602371693668352,
+        "worst_mhz": 2402.0,
+        "ideal_db": -4.8951145283998665,
+        "delta_gamma": 6.955527313080394e-16
+      },
+      "quarters": {
+        "worst_db": -5.676107583643079,
+        "worst_mhz": 2402.0,
+        "ideal_db": -4.955430776527467,
+        "delta_gamma": 4.996003610813204e-16
+      },
+      "fifths": {
+        "worst_db": -5.724579087916084,
+        "worst_mhz": 2402.0,
+        "ideal_db": -4.9953942758232595,
+        "delta_gamma": 5.661048867003677e-16
+      }
+    },
+    "GRM1885C1HR60BA01": {
+      "thirds": {
+        "worst_db": -7.862736149294368,
+        "worst_mhz": 2402.0,
+        "ideal_db": -6.806368164226072,
+        "delta_gamma": 5.117875266520903e-16
+      },
+      "quarters": {
+        "worst_db": -7.9811358805934995,
+        "worst_mhz": 2402.0,
+        "ideal_db": -6.903078193741225,
+        "delta_gamma": 5.266250202865052e-16
+      },
+      "fifths": {
+        "worst_db": -8.0582345477542,
+        "worst_mhz": 2402.0,
+        "ideal_db": -6.966336752739947,
+        "delta_gamma": 5.578801654593729e-16
+      }
+    },
+    "GRM1885C1HR70BA01": {
+      "thirds": {
+        "worst_db": -10.604572041755077,
+        "worst_mhz": 2402.0,
+        "ideal_db": -8.8827088265485,
+        "delta_gamma": 4.718447854656915e-16
+      },
+      "quarters": {
+        "worst_db": -10.780354289202261,
+        "worst_mhz": 2402.0,
+        "ideal_db": -9.021071448848415,
+        "delta_gamma": 5.855045090355222e-16
+      },
+      "fifths": {
+        "worst_db": -10.894279156311043,
+        "worst_mhz": 2402.0,
+        "ideal_db": -9.111055865121305,
+        "delta_gamma": 5.959374814064025e-16
+      }
+    },
+    "GRM1885C1HR80BA01": {
+      "thirds": {
+        "worst_db": -13.449593317311507,
+        "worst_mhz": 2402.0,
+        "ideal_db": -11.08249465900969,
+        "delta_gamma": 4.718447854656915e-16
+      },
+      "quarters": {
+        "worst_db": -13.677495164183597,
+        "worst_mhz": 2402.0,
+        "ideal_db": -11.264013818533915,
+        "delta_gamma": 4.200180744990277e-16
+      },
+      "fifths": {
+        "worst_db": -13.824579362410496,
+        "worst_mhz": 2402.0,
+        "ideal_db": -11.381734617273157,
+        "delta_gamma": 3.650675994272796e-16
+      }
+    },
+    "GRM1885C1HR90BA01": {
+      "thirds": {
+        "worst_db": -16.46043710228105,
+        "worst_mhz": 2402.0,
+        "ideal_db": -13.364056589989325,
+        "delta_gamma": 3.9745993972772024e-16
+      },
+      "quarters": {
+        "worst_db": -16.691078549002974,
+        "worst_mhz": 2402.0,
+        "ideal_db": -13.580081520835376,
+        "delta_gamma": 3.6427540840452094e-16
+      },
+      "fifths": {
+        "worst_db": -16.836648211489173,
+        "worst_mhz": 2402.0,
+        "ideal_db": -13.719597088161146,
+        "delta_gamma": 3.554447978966673e-16
+      }
+    },
+    "GRM1885C1H1R0BA01": {
+      "thirds": {
+        "worst_db": -18.858742010473765,
+        "worst_mhz": 2402.0,
+        "ideal_db": -15.636859321380236,
+        "delta_gamma": 3.554447978966673e-16
+      },
+      "quarters": {
+        "worst_db": -18.76748440925921,
+        "worst_mhz": 2480.0,
+        "ideal_db": -15.85202566039346,
+        "delta_gamma": 3.927683650008203e-16
+      },
+      "fifths": {
+        "worst_db": -18.39216713652487,
+        "worst_mhz": 2480.0,
+        "ideal_db": -15.988933143740745,
+        "delta_gamma": 3.8484284159040614e-16
+      }
+    },
+    "GRM1885C1H1R1BA01": {
+      "thirds": {
+        "worst_db": -16.68388790682551,
+        "worst_mhz": 2480.0,
+        "ideal_db": -17.677155248420416,
+        "delta_gamma": 4.1748851477261605e-16
+      },
+      "quarters": {
+        "worst_db": -16.161443067569948,
+        "worst_mhz": 2480.0,
+        "ideal_db": -17.804711598563298,
+        "delta_gamma": 3.6427540840452094e-16
+      },
+      "fifths": {
+        "worst_db": -15.86422812454394,
+        "worst_mhz": 2480.0,
+        "ideal_db": -17.881123175867156,
+        "delta_gamma": 4.419699589445819e-16
+      }
+    },
+    "GRM1885C1H1R2BA01": {
+      "thirds": {
+        "worst_db": -14.909500413129058,
+        "worst_mhz": 2480.0,
+        "ideal_db": -18.068747501435997,
+        "delta_gamma": 3.554447978966673e-16
+      },
+      "quarters": {
+        "worst_db": -14.482055570918657,
+        "worst_mhz": 2480.0,
+        "ideal_db": -17.47543078709674,
+        "delta_gamma": 3.554447978966673e-16
+      },
+      "fifths": {
+        "worst_db": -14.235751980824624,
+        "worst_mhz": 2480.0,
+        "ideal_db": -17.141535367168885,
+        "delta_gamma": 3.775166431889533e-16
+      }
+    },
+    "GRM1885C1H1R3BA01": {
+      "thirds": {
+        "worst_db": -13.601988564030197,
+        "worst_mhz": 2480.0,
+        "ideal_db": -16.449934636469543,
+        "delta_gamma": 4.2367047432750185e-16
+      },
+      "quarters": {
+        "worst_db": -13.238657934895402,
+        "worst_mhz": 2480.0,
+        "ideal_db": -15.940524424944735,
+        "delta_gamma": 3.691498078389712e-16
+      },
+      "fifths": {
+        "worst_db": -13.027541332293701,
+        "worst_mhz": 2480.0,
+        "ideal_db": -15.65057371068608,
+        "delta_gamma": 3.6203807780080786e-16
+      }
+    },
+    "GRM1885C1H1R4BA01": {
+      "thirds": {
+        "worst_db": -12.782173779493597,
+        "worst_mhz": 2480.0,
+        "ideal_db": -15.173585284115187,
+        "delta_gamma": 3.855927796350635e-16
+      },
+      "quarters": {
+        "worst_db": -12.456983776603796,
+        "worst_mhz": 2480.0,
+        "ideal_db": -14.731568267142539,
+        "delta_gamma": 3.002224531865041e-16
+      },
+      "fifths": {
+        "worst_db": -12.26699344207799,
+        "worst_mhz": 2480.0,
+        "ideal_db": -14.477649194031532,
+        "delta_gamma": 3.3422138886441676e-16
+      }
+    },
+    "GRM1885C1H1R5BA01": {
+      "thirds": {
+        "worst_db": -11.989343958578555,
+        "worst_mhz": 2480.0,
+        "ideal_db": -14.168097052428493,
+        "delta_gamma": 3.554447978966673e-16
+      },
+      "quarters": {
+        "worst_db": -11.697587882943338,
+        "worst_mhz": 2480.0,
+        "ideal_db": -13.77646267898989,
+        "delta_gamma": 3.2368285245694683e-16
+      },
+      "fifths": {
+        "worst_db": -11.526458559419652,
+        "worst_mhz": 2480.0,
+        "ideal_db": -13.549963896832992,
+        "delta_gamma": 3.1646225226420963e-16
+      }
+    },
+    "GRM1885C1H1R6BA01": {
+      "thirds": {
+        "worst_db": -11.353892659784282,
+        "worst_mhz": 2480.0,
+        "ideal_db": -13.362730846512797,
+        "delta_gamma": 3.387999773988765e-16
+      },
+      "quarters": {
+        "worst_db": -11.087294206339081,
+        "worst_mhz": 2480.0,
+        "ideal_db": -13.009069382463029,
+        "delta_gamma": 4.0412728104402656e-16
+      },
+      "fifths": {
+        "worst_db": -10.93048018029613,
+        "worst_mhz": 2480.0,
+        "ideal_db": -12.80352055764489,
+        "delta_gamma": 3.554447978966673e-16
+      }
+    },
+    "GRM1885C1H1R7BA01": {
+      "thirds": {
+        "worst_db": -10.869956076921493,
+        "worst_mhz": 2480.0,
+        "ideal_db": -12.705535421974387,
+        "delta_gamma": 3.6188843062238402e-16
+      },
+      "quarters": {
+        "worst_db": -10.621471149724997,
+        "worst_mhz": 2480.0,
+        "ideal_db": -12.381163662191687,
+        "delta_gamma": 4.0029660424867215e-16
+      },
+      "fifths": {
+        "worst_db": -10.475038938960711,
+        "worst_mhz": 2480.0,
+        "ideal_db": -12.191942893412765,
+        "delta_gamma": 3.734130795427979e-16
+      }
+    },
+    "GRM1885C1H1R8BA01": {
+      "thirds": {
+        "worst_db": -10.434008035546993,
+        "worst_mhz": 2480.0,
+        "ideal_db": -12.159987852721164,
+        "delta_gamma": 3.925231146709438e-16
+      },
+      "quarters": {
+        "worst_db": -10.201284591360766,
+        "worst_mhz": 2480.0,
+        "ideal_db": -11.858758987271994,
+        "delta_gamma": 2.9504581591051765e-16
+      },
+      "fifths": {
+        "worst_db": -10.063919395463397,
+        "worst_mhz": 2480.0,
+        "ideal_db": -11.68254373675752,
+        "delta_gamma": 3.855927796350635e-16
+      }
+    },
+    "GRM1885C1H1R9BA01": {
+      "thirds": {
+        "worst_db": -10.065124300004186,
+        "worst_mhz": 2480.0,
+        "ideal_db": -11.700271741630498,
+        "delta_gamma": 4.335559509131368e-16
+      },
+      "quarters": {
+        "worst_db": -9.84526842127354,
+        "worst_mhz": 2480.0,
+        "ideal_db": -11.417730832665843,
+        "delta_gamma": 3.554447978966673e-16
+      },
+      "fifths": {
+        "worst_db": -9.715334642709642,
+        "worst_mhz": 2480.0,
+        "ideal_db": -11.252084362385775,
+        "delta_gamma": 3.554447978966673e-16
+      }
+    },
+    "GRM1885C1H2R0BA01": {
+      "thirds": {
+        "worst_db": -9.791302750405833,
+        "worst_mhz": 2480.0,
+        "ideal_db": -11.307810024633993,
+        "delta_gamma": 3.5327080320384943e-16
+      },
+      "quarters": {
+        "worst_db": -9.580514494370254,
+        "worst_mhz": 2480.0,
+        "ideal_db": -11.040647127001261,
+        "delta_gamma": 4.344434768182728e-16
+      },
+      "fifths": {
+        "worst_db": -9.455850792361232,
+        "worst_mhz": 2480.0,
+        "ideal_db": -10.883741929487824,
+        "delta_gamma": 3.925231146709438e-16
+      }
+    },
+    "GRM1885C1H2R1BA01": {
+      "thirds": {
+        "worst_db": -9.515671481226711,
+        "worst_mhz": 2480.0,
+        "ideal_db": -10.96896070680687,
+        "delta_gamma": 3.734130795427979e-16
+      },
+      "quarters": {
+        "worst_db": -9.314013137187747,
+        "worst_mhz": 2480.0,
+        "ideal_db": -10.714659019951402,
+        "delta_gamma": 3.1646225226420963e-16
+      },
+      "fifths": {
+        "worst_db": -9.194649246738061,
+        "worst_mhz": 2480.0,
+        "ideal_db": -10.565094941623286,
+        "delta_gamma": 3.7238012298709097e-16
+      }
+    },
+    "GRM1885C1H2R2BA01": {
+      "thirds": {
+        "worst_db": -9.274609503569337,
+        "worst_mhz": 2480.0,
+        "ideal_db": -10.67350670974631,
+        "delta_gamma": 3.1401849173675503e-16
+      },
+      "quarters": {
+        "worst_db": -9.080757969794014,
+        "worst_mhz": 2480.0,
+        "ideal_db": -10.430112465400061,
+        "delta_gamma": 4.388541835720876e-16
+      },
+      "fifths": {
+        "worst_db": -8.965935672106315,
+        "worst_mhz": 2480.0,
+        "ideal_db": -10.286795794569903,
+        "delta_gamma": 4.0029660424867215e-16
+      }
+    },
+    "GRM1885C1H2R3BA01": {
+      "thirds": {
+        "worst_db": -9.057647699857473,
+        "worst_mhz": 2480.0,
+        "ideal_db": -10.413656019195283,
+        "delta_gamma": 4.1261629522333654e-16
+      },
+      "quarters": {
+        "worst_db": -8.87066916660888,
+        "worst_mhz": 2480.0,
+        "ideal_db": -10.179624513089319,
+        "delta_gamma": 3.554447978966673e-16
+      },
+      "fifths": {
+        "worst_db": -8.759853722543099,
+        "worst_mhz": 2480.0,
+        "ideal_db": -10.041686029872958,
+        "delta_gamma": 4.1261629522333654e-16
+      }
+    },
+    "GRM1885C1H2R4BA01": {
+      "thirds": {
+        "worst_db": -8.86891269315656,
+        "worst_mhz": 2480.0,
+        "ideal_db": -10.18336784392832,
+        "delta_gamma": 2.9893669801409088e-16
+      },
+      "quarters": {
+        "worst_db": -8.68782285414044,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.957457939222818,
+        "delta_gamma": 2.9504581591051765e-16
+      },
+      "fifths": {
+        "worst_db": -8.580444708000547,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.824196174922342,
+        "delta_gamma": 3.2368285245694683e-16
+      }
+    },
+    "GRM1885C1H2R5BA01": {
+      "thirds": {
+        "worst_db": -8.70014355214811,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.977889487881061,
+        "delta_gamma": 2.618455766672135e-16
+      },
+      "quarters": {
+        "worst_db": -8.524239468385167,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.759089668363591,
+        "delta_gamma": 2.3714374201337736e-16
+      },
+      "fifths": {
+        "worst_db": -8.419892300617136,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.629930787089153,
+        "delta_gamma": 3.510833468576701e-16
+      }
+    },
+    "GRM1885C1H2R6BA01": {
+      "thirds": {
+        "worst_db": -8.541479543766478,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.793431821595249,
+        "delta_gamma": 4.0412728104402656e-16
+      },
+      "quarters": {
+        "worst_db": -8.370317218688037,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.580907256301824,
+        "delta_gamma": 3.387999773988765e-16
+      },
+      "fifths": {
+        "worst_db": -8.268749606442666,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.455376124663825,
+        "delta_gamma": 3.477763656540197e-16
+      }
+    },
+    "GRM1885C1H2R7BA01": {
+      "thirds": {
+        "worst_db": -8.40435897268655,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.626937675912904,
+        "delta_gamma": 3.2368285245694683e-16
+      },
+      "quarters": {
+        "worst_db": -8.237301434597642,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.41999158894899,
+        "delta_gamma": 3.6188843062238402e-16
+      },
+      "fifths": {
+        "worst_db": -8.138138025106766,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.29769053095426,
+        "delta_gamma": 3.554447978966673e-16
+      }
+    },
+    "GRM1885C1H2R8BA01": {
+      "thirds": {
+        "worst_db": -8.279778371380175,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.475913722914742,
+        "delta_gamma": 3.3306690738754696e-16
+      },
+      "quarters": {
+        "worst_db": -8.116409360379732,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.2739587056823,
+        "delta_gamma": 3.2368285245694683e-16
+      },
+      "fifths": {
+        "worst_db": -8.019408228180382,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.154551639643495,
+        "delta_gamma": 3.7238012298709097e-16
+      }
+    },
+    "GRM1885C1H2R9BA01": {
+      "thirds": {
+        "worst_db": -8.121009919309492,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.338306521099685,
+        "delta_gamma": 2.7755575615628914e-16
+      },
+      "quarters": {
+        "worst_db": -7.962384050776736,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.140842887555186,
+        "delta_gamma": 2.7755575615628914e-16
+      },
+      "fifths": {
+        "worst_db": -7.86815900887623,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.024043300564012,
+        "delta_gamma": 3.775166431889533e-16
+      }
+    },
+    "GRM1885C1H3R0BA01": {
+      "thirds": {
+        "worst_db": -8.017684269741546,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.2124098047458,
+        "delta_gamma": 2.482534153247273e-16
+      },
+      "quarters": {
+        "worst_db": -7.862046934830178,
+        "worst_mhz": 2480.0,
+        "ideal_db": -9.0190090237978,
+        "delta_gamma": 3.925231146709438e-16
+      },
+      "fifths": {
+        "worst_db": -7.769577065792945,
+        "worst_mhz": 2480.0,
+        "ideal_db": -8.904570728448592,
+        "delta_gamma": 2.9893669801409088e-16
+      }
+    }
+  }
+}
