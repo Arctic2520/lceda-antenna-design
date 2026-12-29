@@ -349,6 +349,16 @@ def summary(root):
 
     data = study(root)
     result, _ = screen(root, data, validate=False)
+    confirmation = None
+    if (
+        data["use"] == "circuit_screening"
+        and (root.parent / "confirmation").exists()
+        and root.resolve()
+        == (Path(__file__).resolve().parents[1] / "examples/v2.0/convergence")
+    ):
+        from pi_confirm import summary as confirm
+
+        confirmation = confirm(root, root.parent / "confirmation")
     return dict(
         kind="simulation",
         board=data["policy"]["board"],
@@ -372,6 +382,8 @@ def summary(root):
             for g, r in data["runs"].items()
         },
         screen_status=result["status"],
+        confirmation=confirmation,
+        ranking_sensitivity=result.get("ranking_sensitivity"),
         simulated_combinations=result["candidates"],
         eligible=result["eligible"],
     )

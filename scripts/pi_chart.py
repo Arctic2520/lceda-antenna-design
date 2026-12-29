@@ -26,7 +26,54 @@ def plot_data(folder):
     }
 
 
-def report(root, study, screen, rows):
+def sensitivity_note(ranking):
+    if not ranking:
+        return ""
+
+    def part(row):
+        return f"{row['site']} {row['nominal_pf']:.1f} pF"
+
+    by_grid = "，".join(
+        f"{NAMES[g]}为" + "、".join(map(part, ranking["by_grid"][g])) for g in GRIDS
+    )
+    warning = (
+        ""
+        if ranking["stable_first"]
+        else "各档首位不一致，不能凭排序认定唯一最佳容值。"
+    )
+    return (
+        f"<p>合格方案中，{part(ranking['first'])} 与 {part(ranking['second'])} "
+        f"的最差值相差 {ranking['gap_db']:.4f} dB。按单档网格分别排名，首位在{by_grid}。{warning}</p>"
+    )
+
+
+def loaded_table(check, traces, series, labels):
+    parts = []
+    for key, title in (("low", "下限"), ("nominal", "标称"), ("high", "上限")):
+        pf = check["assemblies"][key][check["site"]]
+        labels[key] = f"{title} · {check['site']} {pf:.1f} pF"
+        cells = []
+        for grid in GRIDS:
+            a, b = traces[grid][key]
+            series[grid][key] = [[round(float(y), 6) for y in db(t)] for t in (a, b)]
+            r = check["cases"][grid][key]
+            freq = FREQ[abs(a).argmax()] / 1e6
+            cells.append(
+                f"<td>{r['fullwave_db']:.3f}<small>{r['circuit_db']:.3f}</small>"
+                f"<small>{freq:g} MHz</small></td>"
+            )
+        parts.append(
+            f"<tr><th>{labels[key]}</th>{''.join(cells)}<td>{check['spread_db'][key]:.3f}</td></tr>"
+        )
+    failed = "".join(f"<li>{escape(s)}</li>" for s in check["failed_checks"])
+    return f"""<section><h2>独立带载验证 · 标称值与容差端点</h2>
+<p>每格依次为全波最差值、重建最差值（dB）与全波最差频点。末列为全波结果的跨网格极差。下方曲线可逐点对照。</p>
+<div class="scroll"><table><tr><th>容值</th><th>三等分</th><th>四等分</th><th>五等分</th><th>极差 dB</th></tr>{"".join(parts)}</table></div>
+<p>九组全波均需达到 −10 dB 且优于各自直连。最差值的重建误差和全波跨网格极差分别不得超过 1 dB。仅验证三个离散容值，未计入实际元件寄生。</p>
+{('<ul class="bad">' + failed + "</ul>") if failed else ""}</section>"""
+
+
+def report(root, study, screen, rows, *, traces=None):
     series = {}
     table = []
     grids = []
@@ -82,7 +129,32 @@ def report(root, study, screen, rows):
     else:
         decision = "没有唯一的稳健候选"
         message = "检查容差、达标余量和同分结果后，再安排逐装配全波。"
+    labels = LABELS.copy()
+    check = screen.get("confirmation")
+    loaded = ""
+    if check:
+        loaded = loaded_table(check, traces, series, labels)
+        decision = (
+            "理想负载通过九组全波复核"
+            if check["status"] == "ideal_load_confirmed"
+            else "独立带载复核未通过，保留逐装配结果"
+        )
+        message = (
+            f"{check['site']} · {check['nominal_pf']:.1f} ± {check['tolerance_pf']:.1f} pF。"
+            f"全波最差 S11 为 {check['worst_db']:.3f} dB，最差值的最大重建误差为 "
+            f"{check['max_error_db']:.3f} dB。结果仅适用于本仿真夹具，未指定实物料号。"
+        )
     shortlist = ""
+    sweep = screen.get("fine_sweep")
+    note = ""
+    if sweep:
+        note = (
+            f'<p><a href="tolerance.csv">容差区间细扫</a> · 仅用四端口电路计算 {sweep["samples"]} 个容值，'
+            f"步进 0.001 pF。带内最差值为 {sweep['worst_db']:.3f} dB（{sweep['worst_pf']:g} pF）。"
+            f"跨网格极差在 {sweep['max_spread_pf']:g} pF 达到最大值 {sweep['max_spread_db']:.3f} dB。</p>"
+        )
+        if not sweep["within_limits"]:
+            note += '<p class="bad">区间内另有采样点未通过检查。请单独复核，勿将三个容值的结论外推到整个区间。</p>'
     if rows:
         entries = "".join(
             f"<tr><th>{row['site']}</th><td>{row['nominal_pf']:.1f}</td><td>{row['worst_db']:.3f}</td><td>{row['max_grid_spread_db']:.3f}</td><td>{'通过' if row['eligible'] else '排除'}</td></tr>"
@@ -90,15 +162,17 @@ def report(root, study, screen, rows):
         )
         shortlist = f"""<section><h2>单只理想电容 · 按最差角点排序的前六项</h2>
 <p>每个位置从 0.3 至 3.0 pF，步进 0.1 pF。每个标称值在三个容值和三档网格上复核。并联候选保留 S1 铜桥。完整记录见 <a href="ideal.csv">ideal.csv</a>。</p>
+{sensitivity_note(screen.get("ranking_sensitivity"))}
+{note}
 <div class="scroll"><table><tr><th>位置</th><th>标称 pF</th><th>最差 dB</th><th>跨网格极差 dB</th><th>条件</th></tr>{entries}</table></div></section>"""
     data = json.dumps(
-        dict(mhz=(FREQ / 1e6).tolist(), series=series, names=NAMES, labels=LABELS),
+        dict(mhz=(FREQ / 1e6).tolist(), series=series, names=NAMES, labels=labels),
         ensure_ascii=False,
         allow_nan=False,
     )
     tabs = "".join(
         f'<button data-key="{key}" aria-pressed="false">{name}</button>'
-        for key, name in LABELS.items()
+        for key, name in labels.items()
     )
     return (
         f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -110,8 +184,9 @@ select{{font:inherit;border-radius:5px;padding:4px 9px;color:inherit;background:
 @media(max-width:700px){{main{{padding:9px}}header,section{{padding:14px}}h1{{font-size:1.36rem}}.stats strong{{font-size:1.21rem}}.stats{{gap:12px}}.stats div{{min-width:41%}}button{{padding:6px 9px}}}}
 </style><main>
 <header><b>23 × 45 mm · π 型手焊板 · 2402–2480 MHz</b><h1>{decision}</h1><p>{message}</p>
-<div class="stats"><div>同网格最大误差<strong>{study["max_reconstruction_error_db"]:.3f} dB</strong></div>
-<div>跨网格最大变化<strong>{study["max_cross_grid_change_db"]:.3f} dB</strong></div><div>独立求解<strong>3 × 9 组</strong></div></div></header>
+<div class="stats"><div>对照与留出组最大误差<strong>{study["max_reconstruction_error_db"]:.3f} dB</strong></div>
+<div>对照与留出组跨网格最大变化<strong>{study["max_cross_grid_change_db"]:.3f} dB</strong></div><div>独立求解<strong>{"27 + 9" if check else "27"} 组</strong></div></div></header>
+{loaded}
 <section><h2>比较同一装配的六条曲线</h2><p>实线为独立带载全波，虚线为四端口重建。横向虚线为 −10 dB。拖动下方滑块可逐点核对。</p>{tabs}
 <div><label>显示网格 <select id="grid"><option value="all">全部</option><option value="thirds">三等分</option><option value="quarters">四等分</option><option value="fifths">五等分</option></select></label></div>
 <div class="scroll"><svg id="plot" viewBox="0 0 896 308" role="img" aria-label="频率与反射系数"></svg></div>
@@ -131,7 +206,7 @@ select{{font:inherit;border-radius:5px;padding:4px 9px;color:inherit;background:
 
 JS = r"""<script>
 const $=s=>document.getElementById(s), colors=['#007668','#285bc3','#b34b15'];
-let active='input';
+let active=evidence.labels.nominal?'nominal':'input';
 function render(){
  const ix=Number($('freq').value), mhz=evidence.mhz, all=Object.keys(evidence.series);
  const grids=all.filter(k=>$('grid').value==='all'||k===$('grid').value);

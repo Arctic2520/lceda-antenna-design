@@ -1,0 +1,17 @@
+{
+  "mesh": 36,
+  "width_mm": 0.8,
+  "sampling": "face",
+  "local_refine": true,
+  "runs": {
+    "J1": "cfb9dfbf46b4aa9f62c86c682bc9c7b25e96c13584dd51199280ca50c71a30db",
+    "P1": "9caf594edcda9d7f4d1c3a331be7a63deb1a77aeeab08fcbcf8bcefd8d9459a2",
+    "S1": "26403c2285fe3345d0dd60a14fbfafd51d50261c0695e0b1ec927663dfb25d03",
+    "P2": "5b4a0f53e75d5e8e28348a9a9bfc452ccb6e87b68de13453c9271dba6039b746",
+    "direct": "9c2872bb1655b8be84961b928697a3e39267c2fdec3d090e8b49ddb9529b50f3",
+    "series": "a0251e413b9688668caff84cfa66cd359946def910a5419484b0aaaed57e34fa",
+    "input": "9fa6bde78bdd8c4f5efed2cbe48e95a103dd18df7209fda5b1a051a92160af0a",
+    "output": "0a12668ef969e34837d929a8316c23c17e4c212406dd9ad7189971c22cff8cfc"
+  },
+  "mesh_control": "quarters"
+}

@@ -1,0 +1,10 @@
+{
+  "mesh": 36,
+  "width_mm": 0.8,
+  "sampling": "face",
+  "local_refine": true,
+  "runs": {
+    "holdout": "e4bc74090ab7ada89a7018b532a08699a1a70c466e1364dbe39d1c9782222df3"
+  },
+  "mesh_control": "quarters"
+}

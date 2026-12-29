@@ -4,7 +4,7 @@ import csv
 from math import isclose
 from antenna import read, save
 from pi_convergence import GRIDS, FALLBACK, canonical_copy
-from pi_network import checked_load, db, ideal
+from pi_network import LIMIT_DB, MAX_ERROR_DB, checked_load, db, ideal, terminate
 from pi_replay import s4p
 from pi_screen import SITES, score, state
 
@@ -22,6 +22,38 @@ def rank(rows):
     ):
         return "tied_values", None
     return "screened", eligible[0]
+
+
+def ranking_sensitivity(rows):
+    """Compare robust scores with each grid in isolation, keeping the eligible set fixed."""
+    eligible = [r for r in rows if r["eligible"]]
+    if len(eligible) < 2:
+        return None
+    first, second = eligible[:2]
+
+    def describe(r):
+        return dict(site=r["site"], nominal_pf=r["nominal_pf"], worst_db=r["worst_db"])
+
+    local = {}
+    for i, grid in enumerate(GRIDS):
+        scores = [(max(case[i] for case in r["values_db"]), r) for r in eligible]
+        best = min(value for value, _ in scores)
+        local[grid] = [
+            dict(site=r["site"], nominal_pf=r["nominal_pf"], worst_db=value)
+            for value, r in scores
+            if isclose(best, value, rel_tol=0, abs_tol=1e-8)
+        ]
+    return dict(
+        first=describe(first),
+        second=describe(second),
+        gap_db=second["worst_db"] - first["worst_db"],
+        by_grid=local,
+        stable_first=all(
+            len(winners) == 1
+            and all(winners[0][k] == first[k] for k in ("site", "nominal_pf"))
+            for winners in local.values()
+        ),
+    )
 
 
 def screen(root, study, validate):
@@ -62,6 +94,7 @@ def screen(root, study, validate):
     summary.update(
         status=status, candidates=len(rows), eligible=sum(x["eligible"] for x in rows)
     )
+    summary["ranking_sensitivity"] = ranking_sensitivity(rows)
     if not best:
         return summary, rows
     if not validate:
@@ -97,10 +130,66 @@ def screen(root, study, validate):
     return summary, rows
 
 
-def write_results(root, out, data, validate):
+def fine_sweep(root, study, candidate):
+    """Interpolate the load, never the full-wave spectra or the frequency grid."""
+    center = round(candidate["nominal_pf"] * 1000)
+    site = candidate["site"]
+    loads = state(site, round(center / 100))
+    networks = [
+        (s4p(root / g / "fixture.s4p"), read(root / g / "review.json")["cell"])
+        for g in GRIDS
+    ]
+    direct = [study["runs"][g]["cases"]["direct"]["fullwave_db"] for g in GRIDS]
+    rows = []
+    for ff in range(center - 100, center + 101):
+        loads[site] = ff / 1000
+        scores = [
+            float(db(terminate(s, ideal(loads, cell))[0]).max()) for s, cell in networks
+        ]
+        rows.append(
+            dict(
+                pf=ff / 1000,
+                **dict(zip(GRIDS, scores, strict=True)),
+                worst_db=max(scores),
+                spread_db=max(scores) - min(scores),
+                gain_db=min(a - b for a, b in zip(direct, scores, strict=True)),
+            )
+        )
+    peak = max(rows, key=lambda r: r["spread_db"])
+    worst = max(rows, key=lambda r: r["worst_db"])
+    return dict(
+        kind="ideal_circuit",
+        samples=len(rows),
+        site=site,
+        step_pf=0.001,
+        worst_db=worst["worst_db"],
+        worst_pf=worst["pf"],
+        max_spread_db=peak["spread_db"],
+        max_spread_pf=peak["pf"],
+        within_limits=(
+            worst["worst_db"] <= LIMIT_DB
+            and peak["spread_db"] <= MAX_ERROR_DB
+            and min(r["gain_db"] for r in rows) > 0
+        ),
+    ), rows
+
+
+def write_results(root, out, data, validate, *, confirmation=None):
     from pi_chart import report
 
     summary, rows = screen(root, data, validate)
+    traces = {}
+    if confirmation is not None:
+        from pi_confirm import summary as confirm
+
+        summary["confirmation"] = confirm(root, confirmation, traces=traces)
+    candidate = summary["proposed_simulation"] or summary.get("confirmation")
+    if candidate:
+        summary["fine_sweep"], sweep = fine_sweep(root, data, candidate)
+        with (out / "tolerance.csv").open("x", encoding="ascii", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(sweep[0]), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(sweep)
     if out != root:
         save(out / "replay.json", data)
     save(out / "screen.json", summary)
@@ -118,6 +207,6 @@ def write_results(root, out, data, validate):
                     [row[k] for k in keys] + [v for q in row["values_db"] for v in q]
                 )
     (out / "index.html").write_text(
-        report(root, data, summary, rows), encoding="utf8", newline="\n"
+        report(root, data, summary, rows, traces=traces), encoding="utf8", newline="\n"
     )
     return summary

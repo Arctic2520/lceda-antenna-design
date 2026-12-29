@@ -1,0 +1,621 @@
+{
+  "policy": {
+    "board": "manual_v17",
+    "kind": "simulation",
+    "measured": false,
+    "mesh": 36,
+    "width_mm": 0.8,
+    "sampling": "face",
+    "local_refine": true,
+    "feed_model": "raised",
+    "er": 4.3,
+    "height_mm": 1,
+    "tan_delta": 0.018,
+    "boundary": "PML_8",
+    "reference_ohm": 50,
+    "band_mhz": [
+      2402,
+      2480
+    ],
+    "points": 81,
+    "end_db": -80,
+    "grids": [
+      "thirds",
+      "quarters",
+      "fifths"
+    ],
+    "drives": [
+      "J1",
+      "P1",
+      "S1",
+      "P2"
+    ],
+    "assemblies": {
+      "direct": {
+        "S1": "link"
+      },
+      "series": {
+        "S1": 1.5
+      },
+      "input": {
+        "P1": 0.8,
+        "S1": "link"
+      },
+      "output": {
+        "S1": "link",
+        "P2": 0.8
+      }
+    },
+    "holdout": {
+      "P1": 0.4,
+      "S1": 1.2,
+      "P2": 0.5
+    },
+    "jobs_per_grid": 9,
+    "cases": 27,
+    "limit_db": -10.0,
+    "max_change_db": 1.0,
+    "reciprocity_below": 0.001,
+    "singular_value_at_most": 1.005,
+    "ranking": "all four controls, both methods",
+    "comparisons": "every pair, controls and independent holdout",
+    "search": {
+      "sites": [
+        "P1",
+        "S1",
+        "P2"
+      ],
+      "min_pf": 0.3,
+      "max_pf": 3.0,
+      "step_pf": 0.1,
+      "offsets_pf": [
+        -0.1,
+        0,
+        0.1
+      ],
+      "score": "worst of all grids and tolerances"
+    }
+  },
+  "runs": {
+    "thirds": {
+      "cases": {
+        "direct": {
+          "circuit_db": -6.394534741622893,
+          "fullwave_db": -6.387909813418796,
+          "error_db": 0.0066249282040971025,
+          "circuit_worst_mhz": 2480.0,
+          "fullwave_worst_mhz": 2480.0,
+          "max_pointwise_db": 0.0066249282040971025,
+          "max_delta_gamma": 0.003438998942695206,
+          "circuit_pass": false,
+          "fullwave_pass": false,
+          "verdict_agrees": true
+        },
+        "series": {
+          "circuit_db": -14.16809705242849,
+          "fullwave_db": -14.055189739737736,
+          "error_db": 0.11290731269075316,
+          "circuit_worst_mhz": 2480.0,
+          "fullwave_worst_mhz": 2480.0,
+          "max_pointwise_db": 0.14220436622748878,
+          "max_delta_gamma": 0.002670029770853006,
+          "circuit_pass": true,
+          "fullwave_pass": true,
+          "verdict_agrees": true
+        },
+        "input": {
+          "circuit_db": -9.703856158737832,
+          "fullwave_db": -9.762292036855328,
+          "error_db": 0.05843587811749629,
+          "circuit_worst_mhz": 2480.0,
+          "fullwave_worst_mhz": 2480.0,
+          "max_pointwise_db": 0.08898091513017725,
+          "max_delta_gamma": 0.0022415261784906725,
+          "circuit_pass": false,
+          "fullwave_pass": false,
+          "verdict_agrees": true
+        },
+        "output": {
+          "circuit_db": -12.060654137877922,
+          "fullwave_db": -12.079787358184184,
+          "error_db": 0.01913322030626219,
+          "circuit_worst_mhz": 2402.0,
+          "fullwave_worst_mhz": 2402.0,
+          "max_pointwise_db": 0.035091411693143115,
+          "max_delta_gamma": 0.0025378800955847486,
+          "circuit_pass": true,
+          "fullwave_pass": true,
+          "verdict_agrees": true
+        }
+      },
+      "holdout": {
+        "circuit_db": -7.091765668068859,
+        "fullwave_db": -7.09360602366016,
+        "error_db": 0.0018403555913009129,
+        "max_pointwise_db": 0.004048443154530901,
+        "verdict_agrees": true,
+        "passed": true
+      },
+      "gates": {
+        "reciprocal": true,
+        "passive": true,
+        "order": true,
+        "verdicts": true,
+        "worst_error": true,
+        "sheet": true,
+        "holdout": true
+      },
+      "quality": {
+        "max_reciprocity_error": 9.944668158414525e-06,
+        "worst_pair": [
+          "P1",
+          "P2"
+        ],
+        "reciprocity_mhz": 2402.0,
+        "max_singular_value": 0.9995855007932791,
+        "passivity_mhz": 2402.0,
+        "reciprocity_ok": true,
+        "passivity_ok": true
+      },
+      "circuit_order": [
+        "series",
+        "output",
+        "input",
+        "direct"
+      ],
+      "fullwave_order": [
+        "series",
+        "output",
+        "input",
+        "direct"
+      ]
+    },
+    "quarters": {
+      "cases": {
+        "direct": {
+          "circuit_db": -6.281740182511154,
+          "fullwave_db": -6.268680195981876,
+          "error_db": 0.013059986529277978,
+          "circuit_worst_mhz": 2480.0,
+          "fullwave_worst_mhz": 2480.0,
+          "max_pointwise_db": 0.013059986529277978,
+          "max_delta_gamma": 0.0037060777463249856,
+          "circuit_pass": false,
+          "fullwave_pass": false,
+          "verdict_agrees": true
+        },
+        "series": {
+          "circuit_db": -13.776462678989901,
+          "fullwave_db": -13.654284942244976,
+          "error_db": 0.12217773674492527,
+          "circuit_worst_mhz": 2480.0,
+          "fullwave_worst_mhz": 2480.0,
+          "max_pointwise_db": 0.1522102588335592,
+          "max_delta_gamma": 0.0030193084250260413,
+          "circuit_pass": true,
+          "fullwave_pass": true,
+          "verdict_agrees": true
+        },
+        "input": {
+          "circuit_db": -9.688284588661778,
+          "fullwave_db": -9.743359047722416,
+          "error_db": 0.05507445906063779,
+          "circuit_worst_mhz": 2480.0,
+          "fullwave_worst_mhz": 2480.0,
+          "max_pointwise_db": 0.08519931849674478,
+          "max_delta_gamma": 0.002184108749272845,
+          "circuit_pass": false,
+          "fullwave_pass": false,
+          "verdict_agrees": true
+        },
+        "output": {
+          "circuit_db": -11.898765398232667,
+          "fullwave_db": -11.913337775990664,
+          "error_db": 0.01457237775799669,
+          "circuit_worst_mhz": 2402.0,
+          "fullwave_worst_mhz": 2402.0,
+          "max_pointwise_db": 0.028019290224889914,
+          "max_delta_gamma": 0.0022976057413650612,
+          "circuit_pass": true,
+          "fullwave_pass": true,
+          "verdict_agrees": true
+        }
+      },
+      "holdout": {
+        "circuit_db": -7.18891814839864,
+        "fullwave_db": -7.190917510752576,
+        "error_db": 0.0019993623539358296,
+        "max_pointwise_db": 0.004340361077368016,
+        "verdict_agrees": true,
+        "passed": true
+      },
+      "gates": {
+        "reciprocal": true,
+        "passive": true,
+        "order": true,
+        "verdicts": true,
+        "worst_error": true,
+        "sheet": true,
+        "holdout": true
+      },
+      "quality": {
+        "max_reciprocity_error": 1.0402442185755471e-05,
+        "worst_pair": [
+          "J1",
+          "P2"
+        ],
+        "reciprocity_mhz": 2402.0,
+        "max_singular_value": 0.9995812887556238,
+        "passivity_mhz": 2402.0,
+        "reciprocity_ok": true,
+        "passivity_ok": true
+      },
+      "circuit_order": [
+        "series",
+        "output",
+        "input",
+        "direct"
+      ],
+      "fullwave_order": [
+        "series",
+        "output",
+        "input",
+        "direct"
+      ]
+    },
+    "fifths": {
+      "cases": {
+        "direct": {
+          "circuit_db": -6.214600484214268,
+          "fullwave_db": -6.197530019966903,
+          "error_db": 0.01707046424736447,
+          "circuit_worst_mhz": 2480.0,
+          "fullwave_worst_mhz": 2480.0,
+          "max_pointwise_db": 0.017220135742566534,
+          "max_delta_gamma": 0.003892226285029401,
+          "circuit_pass": false,
+          "fullwave_pass": false,
+          "verdict_agrees": true
+        },
+        "series": {
+          "circuit_db": -13.54996389683299,
+          "fullwave_db": -13.422306227482423,
+          "error_db": 0.1276576693505671,
+          "circuit_worst_mhz": 2480.0,
+          "fullwave_worst_mhz": 2480.0,
+          "max_pointwise_db": 0.15821950241308258,
+          "max_delta_gamma": 0.0032373701821537307,
+          "circuit_pass": true,
+          "fullwave_pass": true,
+          "verdict_agrees": true
+        },
+        "input": {
+          "circuit_db": -9.663019261088701,
+          "fullwave_db": -9.715857463954977,
+          "error_db": 0.05283820286627616,
+          "circuit_worst_mhz": 2480.0,
+          "fullwave_worst_mhz": 2480.0,
+          "max_pointwise_db": 0.08238443557991815,
+          "max_delta_gamma": 0.002163722944251065,
+          "circuit_pass": false,
+          "fullwave_pass": false,
+          "verdict_agrees": true
+        },
+        "output": {
+          "circuit_db": -11.821404136218261,
+          "fullwave_db": -11.832820935018018,
+          "error_db": 0.011416798799757544,
+          "circuit_worst_mhz": 2402.0,
+          "fullwave_worst_mhz": 2402.0,
+          "max_pointwise_db": 0.02293086560669444,
+          "max_delta_gamma": 0.0021384427629517347,
+          "circuit_pass": true,
+          "fullwave_pass": true,
+          "verdict_agrees": true
+        }
+      },
+      "holdout": {
+        "circuit_db": -7.251173826880855,
+        "fullwave_db": -7.253006394941011,
+        "error_db": 0.0018325680601556371,
+        "max_pointwise_db": 0.004390039190942829,
+        "verdict_agrees": true,
+        "passed": true
+      },
+      "gates": {
+        "reciprocal": true,
+        "passive": true,
+        "order": true,
+        "verdicts": true,
+        "worst_error": true,
+        "sheet": true,
+        "holdout": true
+      },
+      "quality": {
+        "max_reciprocity_error": 1.0704420413407727e-05,
+        "worst_pair": [
+          "J1",
+          "P2"
+        ],
+        "reciprocity_mhz": 2402.0,
+        "max_singular_value": 0.9995803164186273,
+        "passivity_mhz": 2402.0,
+        "reciprocity_ok": true,
+        "passivity_ok": true
+      },
+      "circuit_order": [
+        "series",
+        "output",
+        "input",
+        "direct"
+      ],
+      "fullwave_order": [
+        "series",
+        "output",
+        "input",
+        "direct"
+      ]
+    }
+  },
+  "comparisons": {
+    "thirds_quarters": {
+      "fullwave": {
+        "cases": {
+          "direct": {
+            "delta_db": 0.11922961743692007,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 0.4009047974927604,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.01893298913291197,
+            "same_verdict": true
+          },
+          "output": {
+            "delta_db": 0.16644958219352013,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 0.4009047974927604,
+        "same_order": true,
+        "changed_verdicts": [],
+        "holdout": {
+          "delta_db": -0.09731148709241566,
+          "same_verdict": true
+        }
+      },
+      "circuit": {
+        "cases": {
+          "direct": {
+            "delta_db": 0.11279455911173919,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 0.3916343734385883,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.015571570076053476,
+            "same_verdict": true
+          },
+          "output": {
+            "delta_db": 0.16188873964525463,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 0.3916343734385883,
+        "same_order": true,
+        "changed_verdicts": [],
+        "holdout": {
+          "delta_db": -0.09715248032978074,
+          "same_verdict": true
+        }
+      }
+    },
+    "thirds_fifths": {
+      "fullwave": {
+        "cases": {
+          "direct": {
+            "delta_db": 0.1903797934518927,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 0.6328835122553134,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.0464345729003508,
+            "same_verdict": true
+          },
+          "output": {
+            "delta_db": 0.24696642316616568,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 0.6328835122553134,
+        "same_order": true,
+        "changed_verdicts": [],
+        "holdout": {
+          "delta_db": -0.15940037128085027,
+          "same_verdict": true
+        }
+      },
+      "circuit": {
+        "cases": {
+          "direct": {
+            "delta_db": 0.17993425740862534,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 0.6181331555954994,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.04083689764913068,
+            "same_verdict": true
+          },
+          "output": {
+            "delta_db": 0.23925000165966104,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 0.6181331555954994,
+        "same_order": true,
+        "changed_verdicts": [],
+        "holdout": {
+          "delta_db": -0.15940815881199555,
+          "same_verdict": true
+        }
+      }
+    },
+    "quarters_fifths": {
+      "fullwave": {
+        "cases": {
+          "direct": {
+            "delta_db": 0.07115017601497264,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 0.23197871476255294,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.02750158376743883,
+            "same_verdict": true
+          },
+          "output": {
+            "delta_db": 0.08051684097264555,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 0.23197871476255294,
+        "same_order": true,
+        "changed_verdicts": [],
+        "holdout": {
+          "delta_db": -0.06208888418843461,
+          "same_verdict": true
+        }
+      },
+      "circuit": {
+        "cases": {
+          "direct": {
+            "delta_db": 0.06713969829688615,
+            "same_verdict": true
+          },
+          "series": {
+            "delta_db": 0.2264987821569111,
+            "same_verdict": true
+          },
+          "input": {
+            "delta_db": 0.0252653275730772,
+            "same_verdict": true
+          },
+          "output": {
+            "delta_db": 0.0773612620144064,
+            "same_verdict": true
+          }
+        },
+        "max_abs_delta_db": 0.2264987821569111,
+        "same_order": true,
+        "changed_verdicts": [],
+        "holdout": {
+          "delta_db": -0.062255678482214805,
+          "same_verdict": true
+        }
+      }
+    }
+  },
+  "failed_checks": [],
+  "max_reconstruction_error_db": 0.1276576693505671,
+  "max_cross_grid_change_db": 0.6328835122553134,
+  "use": "circuit_screening",
+  "assignment": {},
+  "openems": "0.37.0",
+  "grids": {
+    "thirds": {
+      "mesh": 36,
+      "grid": [
+        125,
+        132,
+        84
+      ],
+      "s1_cells": 3,
+      "p1_cells": 6,
+      "p2_cells": 6,
+      "board_cells": 12,
+      "launch_cells": 3,
+      "mesh_sha256": "932e353c973d88766c98e5d52208db1bab66cb0d9bcbf0478513bf3a9364feb3",
+      "batch_sha256": "63f3555d73a262e0d7f9e6ec7e679608eb34dd8f1fe821926ad3d2be38765488",
+      "holdout_sha256": "9bc006f2e82142f0fe52bac088732bf5f95029f70d46ee1be0e66c134d70e4ed"
+    },
+    "quarters": {
+      "mesh": 36,
+      "grid": [
+        132,
+        141,
+        90
+      ],
+      "s1_cells": 4,
+      "p1_cells": 8,
+      "p2_cells": 8,
+      "board_cells": 16,
+      "launch_cells": 4,
+      "mesh_sha256": "f6d4059d89d534abde8d1411bd0e96eef8fd14cea32b48a311103475a3731c2e",
+      "batch_sha256": "a57175b66bd7bf852f8e2e7b3edcf70620b93d721e3e065ebad81db59ea106be",
+      "holdout_sha256": "606bab73364000541884e3e48839dd95878c53aac7e3c961fc59221403195aba"
+    },
+    "fifths": {
+      "mesh": 36,
+      "grid": [
+        139,
+        150,
+        97
+      ],
+      "s1_cells": 5,
+      "p1_cells": 10,
+      "p2_cells": 10,
+      "board_cells": 20,
+      "launch_cells": 5,
+      "mesh_sha256": "092c032761cde36c3d61d4b7eee0f03b3ca016b35a6acdda419b1b5c56dd008b",
+      "batch_sha256": "a5fbc835840d6c3d6a249496b65f095db9f777018c9e9b7318b0b61510698b6e",
+      "holdout_sha256": "bb5ab127150317ba5e8319e624176e4aeb29232ced4a4f09c6f335aa2e6b4852"
+    }
+  },
+  "sources": {
+    "thirds": {
+      "fixture.s4p": "73e286a6cfd5a22750dc55fe0c816296fcbdbe28de15cb1223441245b3286e74",
+      "comparison.csv": "de42a5a6b2ffeec2c02781f84b1bb46f043eaf06a56488792f491b71c98ccfb6",
+      "quality.csv": "26eef85ea6959ac2a9edfb260a6c669e71508abf366f7fdaae01d759bd53e910",
+      "review.json": "ae7f2cc6c20e0afde4b1aeb7e1a4681a52d2801050e9f758f73785cf0543f837",
+      "mesh.json": "aeeb4604193f19f9fc521344844c2a189b662702d0774cd9856a3879386e667a",
+      "ports.json": "317e3f340e1cf5edbef06ec4082f55d88fb84f3dcf46e81fd4db91a5d3454090",
+      "quadrature.json": "e2fdc7ced2e8cf0d7234fad0edda1ff3dbfd879469baf6ba88339905a26bd364",
+      "batch.json": "c601d6b252429a9f541bc65ef389fc14d68ce567e2d889200bca149750fa430e",
+      "holdout-batch.json": "5930b1101739f309766539059ad4dd06ed227aa3f0b14444f9c3497a29e9b1ea"
+    },
+    "quarters": {
+      "fixture.s4p": "eaab95b97f91e07c9a10ed72ab703f11fd37e1d22bfb9525f3c67c84a653b81b",
+      "comparison.csv": "e22d8ad8d2d8e1586e189f41faf5f364b6f10b591a64b029f6e05eb8b3f04df2",
+      "quality.csv": "a0d533a365ca163d954e05902cafc211995ea65ae8aacfe173b7977e50de2264",
+      "review.json": "6da6c925c9559b455cef509849ee2f8089cef0f2d9ce2caf5759ce303d1a01bd",
+      "mesh.json": "f4f9d241ad50d6543eea184e2839bc818160dba1caeb55c35cd920a22107091c",
+      "ports.json": "317e3f340e1cf5edbef06ec4082f55d88fb84f3dcf46e81fd4db91a5d3454090",
+      "quadrature.json": "95b8107fff2348cc388c0dd62b93892401bd00bce61bfc85945da23bdfd354f1",
+      "batch.json": "53153d7a23fde2eaf596e9fe2105dedbae0cb564634f60dd0f94fe1671fb6baf",
+      "holdout-batch.json": "fbed82fe5df944d31431f9d6c2addf02e19269e4624cc9710f41f61f913e3712"
+    },
+    "fifths": {
+      "fixture.s4p": "35aa950b092b38c27b296f170b313259f6192cf6396ee8cc0798089d091c512e",
+      "comparison.csv": "391f67e4c058f790d32e04f7632ab6d59acb9d9e2419494cd6ee1a3a6c7082ec",
+      "quality.csv": "673fa0e49b4643ae06d9762d0ad618aec4db69bac75489567a7ce889ef27f38f",
+      "review.json": "78aa14f22c61ee1ac244c822e09af8d9894c61b049ff8e023a21a4945d981f49",
+      "mesh.json": "968dd1196f1a3f1cf2b450262ee0ea1da6f893918019dbd5d3f1773357b1e6be",
+      "ports.json": "317e3f340e1cf5edbef06ec4082f55d88fb84f3dcf46e81fd4db91a5d3454090",
+      "quadrature.json": "225c405e6be532fbc47eaee835b86abbafbb441c0b4239700514f9508f39df92",
+      "batch.json": "87987b16d6a3224bb4c7cb17f375e5bdb55a9b6876d5d51974db4379b266288e",
+      "holdout-batch.json": "eaa0a6238ab2bd3f19fa65454372b9cb7d09bedc22675be54bc96f00776c5016"
+    }
+  }
+}

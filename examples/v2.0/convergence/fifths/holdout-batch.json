@@ -1,0 +1,10 @@
+{
+  "mesh": 36,
+  "width_mm": 0.8,
+  "sampling": "face",
+  "local_refine": true,
+  "runs": {
+    "holdout": "5d17e27220eeeb9b366ddd1607c381992d3ab930a3c8dce8ece3a8944db19e5c"
+  },
+  "mesh_control": "fifths"
+}

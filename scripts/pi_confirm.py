@@ -231,7 +231,7 @@ def assess(plan, cases):
     )
 
 
-def replay(source, folder, *, sealed=True):
+def replay(source, folder, *, sealed=True, traces=None):
     plan = check_plan(folder, protocol(source, independent=False))
     meta = read(folder / "probes.json")
     expected = {g + "/" + j for g in GRIDS for j in plan["jobs"].values()}
@@ -252,8 +252,10 @@ def replay(source, folder, *, sealed=True):
     ):
         raise ValueError("Missing loaded spectra")
     result = {}
+    curves = {}
     for grid in GRIDS:
         result[grid] = {}
+        curves[grid] = {}
         matrix = s4p(source / grid / "fixture.s4p")
         cell = read(source / grid / "review.json")["cell"]
         for key in CORNERS:
@@ -268,6 +270,7 @@ def replay(source, folder, *, sealed=True):
             if max(abs(fw)) > PASSIVITY_LIMIT:
                 raise ValueError("Nonpassive control")
             fast, _ = terminate(matrix, ideal(plan["assemblies"][key], cell))
+            curves[grid][key] = (fw, fast)
             result[grid][key] = dict(
                 fullwave_db=float(max(db(fw))),
                 circuit_db=float(max(db(fast))),
@@ -280,7 +283,21 @@ def replay(source, folder, *, sealed=True):
     }
     if sealed:
         check_numeric(read(folder / "confirmation.json"), decision)
+    if traces is not None:
+        traces.update(curves)
     return decision
+
+
+def summary(source, folder, *, traces=None):
+    """Replay the loaded archive separately from the screening decision."""
+    result = replay(source, folder, traces=traces)
+    plan = read(folder / "plan.json")
+    if digest(folder / "plan.json") != result["sources"]["plan.json"]:
+        raise ValueError("Confirmation plan changed during replay")
+    return result | {
+        key: plan[key]
+        for key in ("site", "nominal_pf", "tolerance_pf", "count", "assemblies")
+    }
 
 
 def main():

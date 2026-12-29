@@ -85,9 +85,15 @@ def check_reference(path, folder):
     )
 
 
-def build(out, *, check=False, archive=None, refined=None):
-    if out.resolve().is_relative_to(EXAMPLES.resolve()) or (
-        refined and out.resolve().is_relative_to(refined.resolve())
+def build(out, *, check=False, archive=None, refined=None, confirmation=None):
+    if refined is None:
+        refined = EXAMPLES / "v2.0/convergence"
+        if confirmation is None and (EXAMPLES / "v2.0/confirmation").exists():
+            confirmation = EXAMPLES / "v2.0/confirmation"
+    if any(
+        out.resolve().is_relative_to(p.resolve())
+        for p in (EXAMPLES, refined, confirmation)
+        if p
     ):
         raise ValueError("Choose a new output directory outside the input data")
     out.mkdir(parents=True)
@@ -119,7 +125,9 @@ def build(out, *, check=False, archive=None, refined=None):
 
         review = study(refined, circuit_check=check)
         (out / "terminal").mkdir()
-        data["refined"] = write_results(refined, out / "terminal", review, check)
+        data["refined"] = write_results(
+            refined, out / "terminal", review, check, confirmation=confirmation
+        )
     save(out / "review.json", data)
     payload = (
         json.dumps(
@@ -154,6 +162,9 @@ if __name__ == "__main__":
     parser.add_argument(
         "--refined", type=Path, help="Add a verified three-grid numerical study"
     )
+    parser.add_argument(
+        "--confirmation", type=Path, help="Replay nine loads bound to that study"
+    )
     args = parser.parse_args()
     with outcome(args.output):
         try:
@@ -162,6 +173,7 @@ if __name__ == "__main__":
                 check=args.circuit_check,
                 archive=args.ws63_archive,
                 refined=args.refined,
+                confirmation=args.confirmation,
             )
             print("Open", args.output / "index.html")
         except (

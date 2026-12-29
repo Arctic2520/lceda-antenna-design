@@ -62,6 +62,7 @@ def missing_resources(root):
         "scripts/ws63_layout.py",
         "scripts/kicad_flat.py",
         "scripts/pi_convergence.py",
+        "scripts/pi_confirm.py",
         "scripts/pi_resolve.py",
         "scripts/pi_chart.py",
         "mcp/server.py",
@@ -79,6 +80,22 @@ def missing_resources(root):
         "examples/v2.0/selection/record.json",
         "examples/v2.0/selection/ports.csv",
         "examples/v2.0/selection/overview.svg",
+        "examples/v2.0/convergence/study.json",
+        *(
+            f"examples/v2.0/convergence/{grid}/{item}"
+            for grid in ("thirds", "quarters", "fifths")
+            for item in (
+                "fixture.s4p",
+                "comparison.csv",
+                "quality.csv",
+                "review.json",
+                "mesh.json",
+                "ports.json",
+                "quadrature.json",
+                "batch.json",
+                "holdout-batch.json",
+            )
+        ),
         "REUSE.toml",
         "LICENSE",
         "LICENSES/MIT.txt",

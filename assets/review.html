@@ -124,9 +124,11 @@ if(data.refined){
  $("refined").hidden=false;
  $("terminal-link").href="terminal/index.html";
  const s=data.refined;
+ const c=s.confirmation;
  show("conclusion", s.status==="per_assembly_fullwave"?
     "有 "+s.failed_checks.length+" 项复核未通过，保留逐装配全波数据。未分配元件。":
     "检查 "+s.candidates+" 组理想电容，其中 "+s.eligible+" 组满足数值与容差条件。实物选件仍需同板验证。");
+ if(c) show("conclusion",s.eligible+" / "+s.candidates+" 组通过筛选。"+c.site+" "+c.nominal_pf+" ± "+c.tolerance_pf+" pF 的九组独立全波最差 S11 为 "+db(c.worst_db)+"。"+(c.status==="ideal_load_confirmed"?"理想负载通过复核，实物效果待测。":"复核未通过，保留逐装配结果。"));
 }else $("refined").remove();
 for(const r of rows){
  $("candidate").add(new Option(r.id+"  ·  "+r.type.toUpperCase()+"  /  "+r.feed_mm+" mm",r.id));
