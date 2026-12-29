@@ -112,11 +112,17 @@ Main workflows record status.json in a newly created output directory. Fields ar
 
 Status values are ok, missing_input, conflict and tool_error. An existing directory is never updated just to record a failure.
 
+## RevB 报告与本机记录
+
+浏览器直接打开当前源码中的 [assets/sweep.html](../assets/sweep.html)。普通同板报告只用 Python 标准库，可先运行 `python scripts/bench_report.py runs/demo --demo`。若需核对实际工程、原台账或 J1 模型，应一并配置数值复算环境。[文件命名与输出](decision.md)
+
 ## Local MCP service
 
 Install the optional Python package `mcp` in the server environment. Start `python mcp/server.py` using a stdio client with ANTENNA_WORKSPACE set to an existing dedicated directory containing only authorized inputs. Use relative paths inside that directory. Keep the source project in a subdirectory. Configure ANTENNA_PY if the solver uses a separate environment.
 
-- inspect, trace, screen, sweep, sweep_quality, pi_sites and rf_review only read inputs. pi_sites checks the published direct simulation. For rf_review, supply a reviewed profile in the same workspace. For a WS63E .kicad_pcb, supply the paired .kicad_sch as the profile. This check always returns an empty editable list. solve, place, joint, tune and stitch require a fresh results directory. Keep a separate workspace for each write.
+- Eight tools read inputs without changing them. They are `inspect`, `trace`, `screen`, `sweep`, `sweep_quality`, `pi_sites`, `rf_review` and `bench_decision`. `pi_sites` checks the published direct simulation. For `rf_review`, supply a reviewed profile in the same workspace. For a WS63E .kicad_pcb, supply the paired .kicad_sch as the profile. This check always returns an empty editable list.
+- Use `bench_decision(file="raw/revb-evidence.json")` with the original sweeps and any linked photos beside the record. The server rechecks the files and returns the decision, limits, issue codes and comparison metrics. It omits handwritten identifiers, file digests, raw samples and photo content.
+- `solve`, `place`, `joint`, `tune` and `stitch` require a fresh results directory. Keep a separate workspace for each write.
 - Review the operation, input hashes, destination and arguments in the trusted host. The service requests a decision through MCP elicitation. It rechecks the plan before execution. Declining the first request leaves the output directory untouched. For joint, decline the second request to retain the simulations without creating a PCB copy. Use `resume_plan="previous/plan.json"` in a fresh workspace to check previous records and solve missing cases. Tool annotations describe intent only.
 - If the host cannot ask, save only the returned request object as request.json outside the input project. Review it in a separate interactive terminal with `python scripts/authorize.py WORKSPACE request.json`. Type the displayed challenge once to execute that plan, or press Enter to cancel. Do not delegate the response to the model.
 - Use trusted local clients. The service cannot verify that the host actually displayed its approval form. Limit filesystem access separately and retain audit records. The offline evaluator uses fixed local fixtures. It cannot authorize MCP requests.

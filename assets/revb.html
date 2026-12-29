@@ -18,8 +18,8 @@ label:has(input:checked){color:#006456}aside{border-left:3px solid #b8602a;paddi
 @media(max-width:610px){main{padding:10px}header,section{padding:15px}td,th{font-size:14px;padding:6px}table{min-width:530px}nav a{font-size:14px}}@media print{body{background:white}header{background:white;color:#123}section{break-inside:avoid;padding:8px}nav{display:none}}
 </style></head>
 <body><main><header><small>REVB　/　23 × 45 mm　/　0603　/　单端口 S11</small>
-<h1>一块板，三种装配，六份扫频</h1>
-<p>先测直连，再试一颗串联电容，最后恢复直连。比较 2402–2480 MHz 整个频带内最差的 S11，目标为 ≤ −10 dB。</p>
+<h1>先测直连，稳定达标就保留 0 Ω</h1>
+<p>先测两次独立负载、两次直连。核对 2402–2480 MHz 内最差 S11 是否 ≤ −10 dB。需要试装时再测换件和恢复两组。</p>
 <nav><a href="assembly.html">看底面焊盘</a><a href="sweep.html">调谐与报告</a><a href="demo/index.html">看合成示例报告</a><a href="bench.html">填写台账</a><a href="sensitivity/index.html">选择试验电容</a></nav></header>
 <section><h2>01　只把 Gerber 交给板厂</h2>
 <a class="action" href="@BOARD@"><code>@BOARD@</code></a>
@@ -39,17 +39,18 @@ label:has(input:checked){color:#006456}aside{border-left:3px solid #b8602a;paddi
 <tr><td>301</td><td>2350–2500</td><td>0.50</td><td>观察低频侧变化</td></tr>
 <tr><td>401 / 601</td><td>2300–2600</td><td>0.75 / 0.50</td><td>查找带外谐振</td></tr></tbody></table></div>
 <ol><li>使用 Port 1（CH0），S11、50 Ω。保持测试线和所有固定转接头不动，在最终可接标准件的位置依次做 OPEN、SHORT、LOAD，应用并保存校准。</li>
-<li>接独立 50 Ω 负载测两次。保存 L1.s1p、L2.s1p，用<a href="sweep.html">扫频页</a>选择独立负载检查。带内高于 −20 dB 时先复核负载规格、接头和校准。回测原校准件不能证明仪器准确。</li>
+<li>接独立 50 Ω 负载测两次。保存 L1.s1p、L2.s1p，用<a href="sweep.html">扫频页</a>选择独立负载检查。最差值等于或高于 −20 dB，或重复性检查有异常时，先复核负载规格、接头和校准。回测原校准件不能证明仪器准确。</li>
 <li>在同一接口接上 U.FL 转接线和 J1。若校准止于 SMA，记录选择 SMA，转接线仍包含在结果内。只有留有校准到 J1 的依据时才选 J1。</li>
 <li>将板固定在干燥的非金属支架上，远离手、金属桌面和电池。只接无源板。拍照记录姿态。换件时从 SMA 端断开，尽量保持板端扣合，避免热传入接头。若移动线缆、改变插拔次数或重新校准，另开一组。</li></ol></section>
 <section><h2>04　P1、P2 全程不装，只换 S1</h2>
 <div class="wrap"><table><thead><tr><th>组别</th><th>装配</th><th>两次独立导出</th><th>目的</th></tr></thead><tbody>
 <tr><td>A</td><td>0 Ω</td><td>A1.s1p、A2.s1p</td><td>确认直连基线</td></tr>
-<tr><td>B</td><td>1.1 pF</td><td>B1.s1p、B2.s1p</td><td>观察换件效果</td></tr>
+<tr><td>B</td><td>试装电容</td><td>B1.s1p、B2.s1p</td><td>记录本次换件结果</td></tr>
 <tr><td>A2</td><td>恢复 0 Ω</td><td>R1.s1p、R2.s1p</td><td>检查恢复漂移</td></tr>
 </tbody></table></div>
 <p>每次等新一轮扫频结束再导出。在<a href="sweep.html">扫频页</a>选同板模式和实际校准面，同时导入 A1、A2、L1、L2。在“测量记录”补齐负载身份、校准编号与接法。只关心匹配目标时，直连稳定达标即可保留 0 Ω。若最差值恰在 −10 dB，先复测确认余量。</p>
-<p>需要试装时，再把 B1、B2 与原来的四份一起选入。恢复后加上 R1、R2。每种容量单独建组。可一并加入 calibration.png 和 assembly.jpg。核对文件列表后生成分享报告，保留标识的详版与 revb-evidence.json 请留在本机。</p>
+<p>需要试装时，按提示追加 B1、B2，恢复后追加 R1、R2。也可一次选齐同组文件。每种容量单独建组。可一并加入 calibration.png 和 assembly.jpg。确认实际装配和接法后生成分享报告，打开报告可保存摘要图和幅度 CSV。</p>
+<p>本机详版、revb-evidence.json 和私有原件包请留在本机。原件包未加密，含所选照片的原始信息。下次在扫频页选择同一参考面，单独导入原件 ZIP 即可复算。</p>
 <p>试验候选为 GRM1885C1H1R1BA01D。1.0 pF 的<a href="nominal/index.html">标称预测</a>最好，但容量改变后网格差异超过 1 dB。1.1 pF 在<a href="sensitivity/index.html">区间复算</a>的入围型号中余量最大。1.2 pF 可作备选。其他同值型号也能实测，请按实际料号记录。器件模型计算与实物测量分开保存。</p>
 <label><input type="checkbox"> 保留原件。RI 为实部和虚部，MA 为线性幅度和相位，DB 为 dB 和相位。仅凭驻波截图无法还原复反射系数。</label>
 <label><input type="checkbox"> 在扫频页检查改善量、恢复漂移和各组是否达到 −10 dB。改善与达标分开判断。S11 不能单独说明效率、增益或通信距离。</label>

@@ -1,5 +1,12 @@
 # 版本记录
 
+## V2.0 P2 · RevB 同板调谐与报告
+
+- [同板调谐](references/decision.md)从直连和独立负载的四份扫频开始，判断保留 0 Ω、复测或试装 S1。追加换件和恢复记录后，分别给出达标情况与改善是否可区分。
+- [离线扫频页](assets/sweep.html)按原始频点标出最差值和最大复反射差，可从十种合成情形查看判断过程。报告可另存摘要图、幅度 CSV 和私有原件包。
+- [命令行报告](scripts/bench_report.py)支持从原始文件夹、私有归档或同板台账重算。J1 对照保留 81 点重采样前后发生变化的曲线和峰值。
+- [离线回放](eval/README.md)按频点检查判据，逐项比较浏览器脚本与 Python 的解析结果。MCP 增加只读的 `bench_decision`，在本地复核原始文件后返回判断。
+
 ## [V2.0 P1](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p1)
 
 - [RevB 手焊与实测包](references/pi.md)将目录工程、Gerber、底面焊盘、扫频与采集记录放在同一目录。打包前检查铜形、板图和设计规则回读，导入台账时核对原始曲线、文件名与校准面。

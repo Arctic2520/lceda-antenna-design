@@ -2,6 +2,10 @@
 
 命令均在仓库或已安装的 Skill 根目录运行，每次请用新目录。只用 Python 标准库时，先看下方两次射频检查。
 
+## 复核同一块板的三种状态
+
+在 [RevB 离线页](../assets/sweep.html)点“看合成示例”，或运行 `python scripts/bench_report.py runs/bench --demo`。打开 `runs/bench/index.html`，切换曲线编号查看带内最差点。[导出的摘要图](v2.0/bench-demo.svg)来自同一份合成记录。换成自己的文件前先看[测量和归档步骤](../references/decision.md)。
+
 ## 在同一份报告中查看选型和回退
 
 安装 NumPy 后运行 `python scripts/review_examples.py runs/demo`，打开 `runs/demo/index.html`。查看 [23 mm 走线板](v2.0/README.md)的四边图元、6 个候选和 34 组工况。点开 c03，观察带内最差 S11 达标时，数值变化为什么仍能阻止绘制。两份合成故障分别显示多出的支路和落入净空的接地过孔。底层馈线的 [π 型手焊板](v1.9/README.md)另按 J1 参考面复算。

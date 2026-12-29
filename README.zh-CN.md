@@ -1,10 +1,25 @@
-# 嘉立创 PCB 天线设计与仿真 · V2.0 P1
+# 嘉立创 PCB 天线设计与仿真 · V2.0 P2
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 
 [首页](README.md) · [按任务找案例](examples/README.md) · [命令索引](scripts/README.md) · [安装与环境](references/runtime.md) · [验收记录](ACCEPTANCE.md) · [开发计划](ROADMAP.md)
 
-可直接下载[交互报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-review.zh-CN.zip)或 [RevB 手焊与实测包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-RevB.zip)。完整解压后，打开对应目录的 `index.html`。样板包内含嘉立创目录工程、Gerber、焊盘图、扫频页和采集表。向板厂提交时只选 `MIFA-PI-0603-1mm-RevB-Gerber.zip`。
+已发布的 P1 资料包括[交互报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-review.zh-CN.zip)和 [RevB 手焊与实测包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-RevB.zip)。完整解压后，打开对应目录的 `index.html`。样板包内含嘉立创目录工程、Gerber、焊盘图、扫频页和采集表。向板厂提交时只选 `MIFA-PI-0603-1mm-RevB-Gerber.zip`。
+
+## 从直连扫频到换件判断
+
+上方已发布的 P1 包可用于打样和核对焊盘。P2 沿用同一块 RevB。请解压当前源码，打开 [assets/sweep.html](assets/sweep.html)。点“看合成示例”可切换十种情形，先看直连已达标、幅度相近但相位突变、换件未恢复这三种。
+
+使用实板时，同时导入两次独立负载 L1、L2 和两次直连 A1、A2。核实仪器、校准面、接法与装配。直连两次均稳定达标时可以保留 0 Ω。需要试装时先保存本机记录，换件后追加 B1、B2，恢复直连后追加 R1、R2。
+
+报告分别列出整带最差频点、相邻两次扫频的最大复反射差、同组极差和恢复漂移。分享版可导出摘要图和幅度 CSV，本机详版保留标识与文件摘要。原始文件另存到私有 ZIP。[校准面、阈值与复算步骤](references/decision.md)
+
+```sh
+python scripts/bench_report.py runs/example --demo
+python scripts/bench_report.py runs/phase --demo --scenario motion
+```
+
+上面两组命令只用 Python 标准库。打开各自的 `index.html` 比较结果。第一组的改善量为 5.138 dB，超过本次 0.122 dB 的比较门槛。第二组虽然幅度接近，仍需检查相位差。两个结果均为合成示例。
 
 ## 离线复算和射频检查
 
@@ -22,7 +37,7 @@
 
 [射频保护指南](references/rf-protection.md)提供 WS63 和 ESP32-C3 两套原理图核对示例，涵盖双引脚天线、独立短接符、额外支路和净空冲突。只有审核结果允许调整的三个天线端位号会参与匹配。独立试验工程将底面 R1、C1、C2 分别对应到 S1、P1、P2。原理图同步和铺铜后，检查六个引脚、短路臂、BOM、坐标文件和 Gerber。
 
-RevB 的 S1 先焊 0 Ω，P1、P2 留空。使用 201 点的便携网分时，将频段设为 2390–2490 MHz，再做单端口校准。用[离线扫频页](assets/sweep.html)分开核对 50 Ω 负载和同板扫频。换件前先看[容量扰动结果](references/sensitivity.md)，1.1 pF 是本轮同板试验候选。
+RevB 的 S1 先焊 0 Ω，P1、P2 留空。使用 201 点的便携网分时，将频段设为 2390–2490 MHz，再做单端口校准。在[离线扫频页](assets/sweep.html)可以先单独检查独立 50 Ω 负载，也可以和样板一起复核。直连稳定未达标时，再看[容量扰动结果](references/sensitivity.md)，1.1 pF 是本轮同板试验候选。
 
 将[离线采集表](assets/bench.html)保存到本机，用浏览器打开后填写记录并导出 `session.json`。[复测台账](references/session.md)支持整组导入、摘要校验和原始数据复算。[对照记录](examples/v1.8/README.md)区分公开数据、合成测试与实机验证。
 
@@ -87,7 +102,7 @@ python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_auto_23mm
 | 公开参考设计 | [独立建模与曲线对照](examples/v1.6/golden/report.md)，谷点偏差目标 2% 以内 | AN043 约 −1.26%，DN007 约 +12.29%。后者需重建过渡和参考地 |
 | 射频接口 | 用 `product.py --profile` 对照[接口示例](assets/interface-example.json)，运行 test_v16.py | 合成单端路径通过，错误封装、引脚和保护区段阻止位号分配。真实产品板尚需原理图确认 |
 | 测试板 | 按[装配与测量说明](references/measurement.md)生成三种结构和一块负载板 | 四板均完成工程回读和 DRC，等待制板与测量 |
-| 工具集成 | [环境检查和 MCP](references/runtime.md)、[独立任务回放](eval/README.md) | 通过标准客户端列出 12 个工具，分别核对拒绝和批准调谐的结果。离线用例与模型调用分开记录 |
+| 工具集成 | [环境检查和 MCP](references/runtime.md)、[独立任务回放](eval/README.md) | 通过标准客户端列出 13 个工具，其中 8 个只读。用本机记录核对调谐判断，用模拟宿主回放拒绝、超时与恢复。在线模型调用独立记录 |
 
 ## 实测调谐与设计报告
 

@@ -7,6 +7,24 @@ Trace an RF path on a populated board, compare antenna designs with openEMS, dra
 
 Download the [V2.0 P1 source and Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1.zip), [interactive report](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-review.zh-CN.zip) or [RevB bench kit](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-RevB.zip). Extract the entire archive first. The two Chinese-language reports open locally in a browser. In the bench kit, open `RevB/index.html` for the assembly drawing, sweep viewer and session form.
 
+## Decide whether to replace the RevB link
+
+The P1 kit above still supplies the board and assembly drawings. For P2, extract the current source and open [assets/sweep.html](assets/sweep.html) in a browser. Select the built-in demonstration to try ten synthetic cases. A phase shift can call for a retest even when two magnitude traces overlap.
+
+1. Leave P1 and P2 open and fit a 0 Ω link at S1. For a 201-point VNA, set 2390–2490 MHz before calibrating. Choose the actual reference plane. An SMA calibration includes the adapter in the measurement.
+2. Import two fresh sweeps of a separate 50 Ω check load (`L1.s1p`, `L2.s1p`) and two sweeps of the board (`A1.s1p`, `A2.s1p`). Confirm the setup and hardware identity. If both direct runs meet the −10 dB target across 2402–2480 MHz and the checks pass, keep the link.
+3. When the baseline consistently misses the target, the tool ranks trial parts from the [archived RevB study](references/sensitivity.md). If you try one, add B1/B2 for the new part, then restore the link and add R1/R2. The report checks both the absolute target and the change relative to repeat scatter and recovery drift.
+
+The default report omits identifiers, lot numbers, raw phase and photos. It can export an SVG summary and magnitude tables. Keep the unencrypted archive of original files private. See the [bench guide](references/decision.md) for file naming, screening rules and optional J1 comparison.
+
+```sh
+python scripts/bench_report.py runs/demo --demo
+python scripts/bench_report.py runs/motion --demo --scenario motion
+python scripts/bench_report.py runs/review --folder raw --plane SMA
+```
+
+Each command writes a new directory. Open `index.html`. The first two commands use synthetic fixtures. The third checks files from your own `raw` directory. An operator record is required for a trial recommendation. No measurement or paid model service is needed to run the examples.
+
 ## Replay the 23 mm board
 
 Run `python scripts/review_examples.py runs/review` with Python 3.13 and NumPy. Open `runs/review/index.html` to inspect the routed demo and `runs/review/terminal/index.html` to compare the fixture traces.
@@ -78,7 +96,7 @@ The [native component project](examples/v1.9/native/verified.json) checks schema
 
 Use [the RF review guide](references/rf-protection.md) to check a board against a WS63 or ESP32-C3 schematic profile. Keep the chip-side filter separate from the three antenna matching sites. Open the [offline form](assets/bench.html) locally to record the actual fixture, calibration and file names. Run `python scripts/bench_ledger.py runs/bench --demo` to generate a synthetic six-sweep session with a Smith chart, component records and a comparison of the restored baseline.
 
-For a 201-point VNA, set 2390–2490 MHz before calibration. Use the [offline sweep viewer](assets/sweep.html) for a separate load check and for two, four or six board sweeps. With P1 and P2 open, fit a 0 Ω link at S1. The [series capacitor study](references/sensitivity.md) compares 26 nominal models and a ±0.1 pF perturbation with fixed residual impedance. The 1.1 pF part is a candidate for a same-board trial. Retain the raw complex data and the actual calibration plane.
+For a 201-point VNA, set 2390–2490 MHz before calibration. Use the [offline sweep viewer](assets/sweep.html) to check a load by itself or together with two, four or six board sweeps. With P1 and P2 open, fit a 0 Ω link at S1. The [series capacitor study](references/sensitivity.md) compares 26 nominal models and a ±0.1 pF perturbation with fixed residual impedance. The 1.1 pF part is a candidate for a same-board trial. Retain the raw complex data and the actual calibration plane.
 
 V1.8.1 corrects the bottom silkscreen on the [23 mm hand-soldering board](references/pi.md). Earlier boards use the same copper, mask and drills. Use the underside assembly drawing if the lettering reads backwards.
 

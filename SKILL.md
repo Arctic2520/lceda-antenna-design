@@ -1,6 +1,6 @@
 ---
 name: lceda-antenna-design
-description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。用于星闪、蓝牙、Wi-Fi 平面天线、贴片及 NFC 线圈计算，检查 .epro、.epro2 和 .eprj3 板框与净空，追踪射频馈点和匹配网络，调用 openEMS 或 FastHenry，复核 23 mm π 型板四端口与 0603 原生器件，自动选型并在工程副本绘制，用 VNA 的 S1P 数据调谐和复测。
+description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。用于星闪、蓝牙、Wi-Fi 平面天线、贴片及 NFC 线圈计算，检查 .epro、.epro2 和 .eprj3 板框与净空，追踪射频馈点和匹配网络，调用 openEMS 或 FastHenry，复核 23 mm π 型板四端口与 0603 原生器件，自动选型并在工程副本绘制。用网分 S1P 判断 RevB 是否需要换件，核对重复性和恢复漂移，生成同板测量报告。
 ---
 
 # 嘉立创天线设计与仿真
@@ -42,9 +42,17 @@ description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。
 
 用 `pi_confirm.py` 核对同一筛选记录下的三档网格和三个容值。分别报告筛选排名、区间电路细扫和九组独立全波。检查 `ranking_sensitivity` 里各档首位是否相同。排名反转时指出候选间的差距，保留备选。缺组或未收敛时不能推断通过。`ideal_load_confirmed` 仅表示理想负载仿真通过，不能作为实测结果或采购依据。
 
-RevB 打样资料齐全时可按[手焊指南](references/pi.md)用 `revb_kit.py` 整理工程、Gerber 和本机测试页。用[离线扫频页](assets/sweep.html)或 `bench_check.py` 分开检查 50 Ω 负载与样板。先保存两次直连，在[同板流程](references/session.md)中分组导入 A、B、A2。用 `pi_catalog.py` 看标称模型，`pi_sensitivity.py` 查[容量扰动](references/sensitivity.md)。只改变理想容量项的计算不能证明器件批次容差。仅在校准到 J1 且位号、料号、标称值、容差与手焊板均吻合时使用 `pi_bench.py --terminal` 对照模型。SMA 端校准保留转接线影响。相邻料号不代表同一器件的容差。
+RevB 打样资料齐全时可按[手焊指南](references/pi.md)用 `revb_kit.py` 整理工程、Gerber 和本机测试页。分组预检用 `bench_check.py`。需要串联判断和报告时，按下节同时核对 50 Ω 负载与样板。用 `pi_catalog.py` 看标称模型，`pi_sensitivity.py` 查[容量扰动](references/sensitivity.md)。只改变理想容量项的计算不能证明器件批次容差。仅在校准到 J1 且位号、料号、标称值、容差与手焊板均吻合时使用 `pi_bench.py --terminal` 对照模型。SMA 端校准保留转接线影响。相邻料号不代表同一器件的容差。
 
-## 实测调谐
+## RevB 换件决策与报告
+
+用户问“要不要换电容”、提供同板扫频或要求实测报告时，先读[同板调谐指南](references/decision.md)。检查文件和校准面，优先用 `bench_report.py 新目录 --folder 原件目录`。没有记录时按操作者给出的实际位置加 `--plane SMA` 或 `--plane J1`。来源未确认的文件只做预检。演示用 `--demo`，明确标明合成数据。
+
+核对独立负载 L1/L2、直连 A1/A2。建议先处理复测项与缺失记录。直连已稳定达标时可保留 0 Ω。只有 `try_series` 且 `candidate` 非空才给出 RevB 试装件。换件 B1/B2 后先恢复 0 Ω 并采集 R1/R2。分别说明达标情况和换件差异是否可区分。记录不一致时保留观测值，暂缓归因。
+
+交付 `index.html` 和带内幅度表，保留原始文件。分享时使用默认版本，包含标识和原件的本机归档须按用户需要单独生成。有同版工程并经操作者核实板端校准依据后，再用 `--compare-j1` 对照模型。如重采样改变判断，列出原始频点。MCP 的 `bench_decision` 只读核对本机记录与对应文件，不能据此写板或声称校准通过。
+
+## 其他实测调谐
 
 读[调谐说明](references/tuning.md)。确认校准面、负载、频段、装配和参考方向后使用 tune.py。按[同板复测](references/session.md)核验清单，J1 和 SMA 只评价整板。实际分配位号需要 bare_load 清单、去嵌记录和已确认的可调区段。理想并列或倒 F 网络疑似短接时停止自动分配。区分直连、标称、容差和复测结果。交付 report.html、curves.csv 和 tuning.json。仅在相同参考面比较仿真与复测，勿由 S11 推断辐射效率或通信距离。
 

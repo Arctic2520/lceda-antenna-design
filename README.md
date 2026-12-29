@@ -7,7 +7,9 @@
 
 ## 从哪里开始
 
-下载 [V2.0 P1](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p1) 的任一压缩包，先完整解压。前两项可直接用浏览器离线打开。
+**想判断 RevB 是否需要换电容？** 下载并解压当前源码，双击 [assets/sweep.html](assets/sweep.html)，点“看合成示例”。切换到“两次幅度相近，相位突变”，看看为什么两条曲线几乎重合，报告仍建议复测。[阅读同板调谐指南](references/decision.md)
+
+下表是 [V2.0 P1 的已发布资料](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p1)。已有 RevB 手焊板可直接复用。使用 P2 的调谐判断和报告导出时，打开当前源码中的扫频页。
 
 | 你要做的事 | 下载 | 解压后打开 |
 |---|---|---|
@@ -75,9 +77,13 @@ python scripts/pi_dashboard.py examples/v1.9 runs/compare
 
 ## RevB 要不要换电容？
 
-先让 P1、P2 留空，S1 焊 0 Ω。在同一校准面独立扫两次，将 `A1.s1p` 和 `A2.s1p` 放入[离线扫频页](assets/sweep.html)。如果两次都满足 2402–2480 MHz 全带 S11 ≤ −10 dB，且没有复测提示，只为达标时可以保留 0 Ω。
+先让 P1、P2 留空，S1 焊 0 Ω。用同一次校准，分别对独立 50 Ω 负载和样板各扫两次。把 `L1.s1p`、`L2.s1p`、`A1.s1p`、`A2.s1p` 一起放入[离线扫频页](assets/sweep.html)，确认校准面和装配记录。**直连两次都满足 2402–2480 MHz 带内 S11 ≤ −10 dB，且测量条件和重复性检查通过，就可以保留 0 Ω。**
 
-要比较换件效果，在同一块板上换入电容，扫两次，再恢复 0 Ω 重测两次。[同板台账](references/session.md)用六份原始文件核对组内差异与恢复漂移。校准停在 SMA 端时，结果包含转接线，只比较相同接法下的变化。
+如果直连稳定未达标，工具按三档网格和容值区间筛选试装件。换件后追加 B1、B2，恢复 0 Ω 后追加 R1、R2。报告分别回答“换件后是否达标”和“改善是否超过重复波动与恢复漂移”。校准停在 SMA 端时，结果包含转接线。
+
+![RevB 合成示例。换件组最差 S11 为 −11.105 dB，改善 5.138 dB，比较门槛 0.122 dB。](examples/v2.0/bench-demo.svg)
+
+在报告中点曲线编号可查看最差频点。分享版隐藏板号、批次和原始相位，支持另存摘要图和幅度表。[记录、归档与复算步骤](references/decision.md)
 
 ## 按任务查找
 
@@ -89,6 +95,7 @@ python scripts/pi_dashboard.py examples/v1.9 runs/compare
 | 比较 π 型板的四种装配 | [四端口复算](references/four-port.md) | [三档网格与独立全波](examples/v1.9/README.md) |
 | 用实测扫频调谐 | [校准面与匹配](references/tuning.md) | [两份公开样本](examples/v1.5/README.md) |
 | 在同一块板上换件复测 | [装配与复测](references/session.md) | [手焊板底面](examples/v1.7/pi/assembly.svg) |
+| 判断是否换件并生成报告 | [测量与调谐判断](references/decision.md) | [合成示例摘要图](examples/v2.0/bench-demo.svg) |
 | 估算 NFC 线圈的电感 | [FastHenry 与 Gerber](references/nfc.md) | [线圈计算记录](examples/v1.1/nfc.csv) |
 
 [命令索引](scripts/README.md) · [Skill 工作流程](SKILL.md) · [离线评测](eval/README.md) · [版本记录](CHANGELOG.md) · [开发计划](ROADMAP.md)
@@ -99,4 +106,4 @@ python scripts/pi_dashboard.py examples/v1.9 runs/compare
 
 按 [REUSE.toml](REUSE.toml) 查看各文件的授权范围。用户提供的工程仍归原权利人所有。复用包内设计时请保留对应的许可与署名。外部求解器、器件库和厂商参考资料沿用各自的许可。
 
-[Arctic2520](https://github.com/Arctic2520) · V2.0 P1 · #嘉立创EDA AI生态热身赛
+[Arctic2520](https://github.com/Arctic2520) · V2.0 P2 · #嘉立创EDA AI生态热身赛

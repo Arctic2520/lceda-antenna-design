@@ -36,5 +36,7 @@
 | 检查和合并扫频 | [sweep_check.py](sweep_check.py) · [stitch.py](stitch.py) | [分段测量](../references/measurement.md)应采用相同参考面和装配 |
 | 根据端口数据计算匹配 | [tune.py](tune.py) · [matching.py](matching.py) | [调谐说明](../references/tuning.md)区分公开实测、仿真和裸负载 |
 | 比较直连、换件和恢复直连 | [bench_ledger.py](bench_ledger.py) · [bench_session.py](bench_session.py) | [同板复测](../references/session.md)保留原始文件和校准记录 |
+| 检查直连是否值得换件 | [bench_check.py](bench_check.py) · [bench_decision.py](bench_decision.py) | 先检查频率表和独立负载，核对装配与复数重复差，见[判定方法](../references/decision.md) |
+| 生成同板报告 | [bench_report.py](bench_report.py) · [离线扫频页](../assets/sweep.html) | 从原件目录、本机 ZIP 或台账复算。默认导出分享版，`--local --archive-raw` 另存私有原件 |
 
 本地 MCP 服务读写权限和主机确认方式见[运行说明](../references/runtime.md)。开发时可从 [toolkit.py](toolkit.py) 查看工具如何调用脚本，从 [outcome.py](outcome.py) 查看任务如何记录状态。

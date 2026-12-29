@@ -4,6 +4,20 @@
 
 下表列出各版本的测试条件、预期结果和复现步骤。变更见[提交历史](https://github.com/Arctic2520/lceda-antenna-design/commits/main/)。
 
+## V2.0 P2 检查范围
+
+| 任务 | 如何复核 | 通过条件与证据 |
+|---|---|---|
+| 首测决策 | [两次直连和独立负载](tests/test_decision20.py) | 直连达标时保留 0 Ω。跨线、压线、相位突变或更换校准时先复测。缺少必要记录时不给试装料号 |
+| 试装选择 | [器件筛选](scripts/bench_parts.py)与[区间复算](scripts/pi_sensitivity.py)逐项比对 | 26 款中 9 款满足区间与网格条件。1.1 pF 仅作为 RevB 试装建议。核对文件改变时保留测量结果并暂缓选件 |
+| 换件判断 | [十种合成情形](tests/test_bench_browser20.py) | 区分达标、改善、恶化和无法区分。缺少恢复组时不作改善判断。生成示例报告时保留合成标记 |
+| 复测条件 | [三档网格的逐频回放](eval/bench_stress.py) | 默认检查 9 组基线和 108 个异常。完整模式覆盖 6 种频率表、3 种表示法，比较原件摘要、复数差、最差点和判断结果 |
+| 报告和归档 | [浏览器交互](tests/test_bench_ui20.py)、[原件互读](tests/test_bench_archive20.py)、[CLI 报告](tests/test_bench_report20.py) | 分享版隐藏标识、原始相位和照片。私有归档重新导入后判断一致。原件改变、重复或缺失时停止合并 |
+| 模型对照 | [J1 条件与窄峰测试](tests/test_bench_reference20.py) | 同板数据、工程、料号及 J1 依据吻合时才列出模型差异。合成测试在 2441.5 MHz 加入窄峰，保留共同频率表漏掉的原始判断 |
+| 工具调用 | [本机宿主回放](eval/host_replay.py) | 13 个工具中 8 个只读。拒绝、取消、超时、输入变化与重新授权分别验证。合并后的 79 点文件保留合成标识 |
+
+[同板报告示例](examples/v2.0/bench-demo.svg)展示软件输出。RevB 实物验收需要实板及原始扫频，模型自主操作成绩需要授权接口和独立运行记录。两者分别记录。
+
 ## V2.0 P1 检查范围
 
 先运行[器件筛选和同板记录示例](examples/README.md)。也可下载 [RevB 手焊与实测包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-RevB.zip)，完整解压后进入 `RevB/index.html`，选择“检查扫频”和“看合成示例”。图中应有六条曲线，示例不能直接生成实测台账。
