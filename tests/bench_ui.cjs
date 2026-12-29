@@ -76,6 +76,40 @@ async function exportReport(kind, action, count) {
   const data = JSON.parse(doc.getElementById('report-data').textContent)
   assert.equal(data.payload.decision.action, action)
   assert.equal(data.payload.redacted, !local)
+  doc.getElementById('snapshot').click()
+  assert.equal(filename, kind === 'synthetic' ? 'RevB-synthetic.svg' : 'RevB-summary.svg')
+  const drawing = await blob.text()
+  const vector = new app.DOMParser().parseFromString(drawing, 'image/svg+xml')
+  assert.equal(vector.documentElement.nodeName, 'svg')
+  assert.equal(vector.querySelectorAll('polyline').length, data.payload.board.series.length)
+  assert.equal(vector.querySelectorAll('script, image, foreignObject').length, 0)
+  assert.equal(drawing.includes('合成演示'), kind === 'synthetic')
+  assert.ok(!/DECK#01|本地仪器-7|lot-k|PRIVATE-BYTES|[a-f0-9]{64}|NaN|Infinity/.test(drawing))
+  if (action === 'retest') assert.ok(drawing.includes('暂缓定论'))
+  if (kind === 'synthetic') fs.writeFileSync(path.join(sample, filename), drawing)
+  const charts = doc.querySelectorAll('.csv')
+  assert.equal(charts.length, data.payload.load ? 2 : 1)
+  for (const [i, button] of charts.entries()) {
+    button.click()
+    const role = i ? 'load' : 'board'
+    const chart = data.payload[role]
+    const prefix = kind === 'synthetic' ? 'synthetic_' : ''
+    assert.equal(filename, 'RevB-' + prefix + role + '-db.csv')
+    const [header, ...rows] = (await blob.text()).trim().split('\n')
+    assert.equal(
+      header,
+      [prefix + 'frequency_MHz', ...chart.series.map((s) => s.slot + '_dB')].join(','),
+    )
+    assert.equal(rows.length, chart.axis.length)
+    for (const [j, line] of rows.entries()) {
+      const row = line.split(',').map(Number)
+      assert.equal(row[0], chart.axis[j])
+      assert.deepEqual(
+        row.slice(1),
+        chart.series.map((s) => s.db[j]),
+      )
+    }
+  }
   if (action === 'try_series') {
     assert.ok(doc.getElementById('part').textContent.includes('1.1 ± 0.1 pF'))
     assert.equal(data.payload.decision.candidate.eligible, 9)

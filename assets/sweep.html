@@ -300,6 +300,7 @@ header{border-radius:16px;background:#0f3441;padding:25px 28px;color:white}heade
 header small{font-weight:700;color:#a2ede3;letter-spacing:.09em}header strong{display:inline-block;background:#ddf7ed;color:#075548;border-radius:6px;font-size:14px;padding:4px 10px}
 header strong.review{background:#ffe6c3;color:#84340e}#origin{color:#ffe1a4;font-weight:bold;margin-top:10px}
 button{cursor:pointer;background:none;border:1px solid #75acb7;border-radius:7px;padding:5px 11px;color:inherit;font:inherit}
+.csv{font-size:14px;color:#16556a;border-color:#b7ccd1}
 :focus-visible{outline:3px solid #de8617;outline-offset:3px}.bar,.legend,.kpi{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .kpi{margin-top:14px;align-items:stretch}.kpi div{flex:1 1 140px;padding:10px 14px;border-radius:11px;background:white;border:1px solid var(--line)}
 .kpi small{color:var(--mute);font-size:14px}.kpi b{display:block;font-size:22px;line-height:1.45}
@@ -329,7 +330,8 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
 </style>
 <main>
 <header>
-<div class="bar"><small>RevB　/　S11 同板测试报告</small><button id="print">打印报告</button></div>
+<div class="bar"><small>RevB　/　S11 同板测试报告</small>
+<div class="bar"><button id="snapshot" title="仅保存幅度、组别和判断，不含本机标识">保存摘要图</button><button id="print">打印报告</button></div></div>
 <div id="origin"></div>
 <h1 id="result"></h1>
 <p id="advice"></p>
@@ -458,19 +460,131 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
     for (const [k,title] of Object.entries({value:'S1 实装值',part_number:'料号',tolerance:'容差',lot:'批次'})) detail(title,f.replacement?.[k])
     for (const [k,v] of Object.entries(f.support||{})) detail((k==='assembly'?'装配':'校准')+' SHA-256',v)
   }
+  const colors={A:'#115f9c',B:'#008069',A2:'#aa4d16',LOAD:'#6757a3'}
+  const node=(tag,attrs,parent,text)=>{
+    const child=document.createElementNS('http://www.w3.org/2000/svg',tag)
+    Object.entries(attrs).forEach(([k,v])=>child.setAttribute(k,v))
+    if(text!=null) child.textContent=text
+    if(parent) parent.append(child)
+    return child
+  }
+  // Export a fresh, identifier-free drawing. Never serialize the private report DOM.
+  function overview() {
+    const art=node('svg',{width:1200,height:708,viewBox:'0 0 1200 708',role:'img',
+      'aria-labelledby':'heading summary','font-family':'Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif'})
+    const ink='#113745',mute='#44636e',rule='#d5e5e7',paper='#fff',warm='#923914'
+    const draw=(tag,attrs)=>node(tag,attrs,art)
+    const box=(x,y,width,height,fill,rx=0)=>draw('rect',{x,y,width,height,fill,rx})
+    const text=(x,y,msg,size=18,fill=ink,weight=400,anchor='start')=>node('text',
+      {x,y,'font-size':size,fill,'font-weight':weight,'text-anchor':anchor},art,msg)
+    const line=(x1,y1,x2,y2,stroke=rule,width=1,dash='none')=>draw('line',
+      {x1,y1,x2,y2,stroke,'stroke-width':width,'stroke-dasharray':dash})
+    const source=w.source[d.source], action=w.action[d.action], board=p.board
+    node('title',{id:'heading'},art,source+' · RevB · '+action)
+    node('desc',{id:'summary'},art,w.finding[d.finding]+'。'+w.confidence[d.confidence]+'。'+w.hint[d.action])
+    box(0,0,1200,708,paper)
+    box(0,0,1200,137,'#103747')
+    text(40,45,'RevB   /   S11 同板测试      ·      '+p.plane+'    50 Ω      ·      2402–2480 MHz',20,'#bce7e6',600)
+    text(40,105,action,38,paper,700)
+    text(1160,45,source,21,'#ffd793',700,'end')
+    text(1160,103,w.confidence[d.confidence]+'   /   带内目标 ≤ −10 dB',20,paper,500,'end')
+    for(const [k,key] of ['A','B','A2','LOAD'].entries()){
+      const g=[...d.groups,...d.load_groups].find(x=>x.state===key)
+      const x=40+284*k
+      box(x,158,268,106,'#eff6f7',9)
+      box(x,158,6,106,colors[key],3)
+      text(x+21,193,w.group[key]+'   ·   最差 S11',18,colors[key],700)
+      text(x+21,239,g?db(g.worst_db):key==='LOAD'&&p.load?'仅一次':'未采集',g?29:22,g?ink:mute,700)
+    }
+    text(40,308,'整板反射    /    dB',20,ink,700)
+    let low=-15
+    for(const s of board.series) for(const v of s.db) low=Math.min(low,v-1)
+    const step=low<-100?50:low<-50?20:low<-30?10:5
+    const bottom=step*Math.floor(low/step)
+    const x=f=>83+740*(f-2402)/78, y=v=>339+245*v/bottom
+    for(let a=0;a>=bottom;a-=step) {
+      line(x(2402),y(a),x(2480),y(a))
+      text(72,y(a)+6,num(a,0),16,mute,400,'end')
+    }
+    for(const f of [2402,2415,2428,2441,2454,2467,2480]){
+      line(x(f),y(0),x(f),y(bottom))
+      text(x(f),613,f,16,mute,400,'middle')
+    }
+    line(x(2402),y(-10),x(2480),y(-10),warm,2,'7 5')
+    for(const [k,g] of d.groups.entries()){
+      line(310+151*k,301,350+151*k,301,colors[g.state],4)
+      text(361+151*k,308,w.group[g.state],17,colors[g.state],600)
+    }
+    for(const [k,s] of board.series.entries()){
+      const points=s.db.map((v,j)=>x(board.axis[j]).toFixed(2)+','+y(v).toFixed(2)).join(' ')
+      draw('polyline',{points,stroke:colors[s.state],'stroke-width':2.7,fill:'none',
+        'stroke-linejoin':'round','stroke-dasharray':k%2?'7 5':'none'})
+    }
+    line(859,292,859,617)
+    text(895,308,'换件效果',20,ink,700)
+    const status=d.confidence!=='consistent'?'暂缓定论':obs?w.verdict[d.comparison]:d.stage==='A'?'尚未换件':'待恢复复测'
+    text(895,358,status,28,d.confidence==='consistent'?ink:warm,700)
+    const results=obs?[
+      ['直连减换件',mark(obs.improvement_db)+' dB'],
+      ['比较门槛',db(obs.threshold_db)],
+      ['恢复漂移',db(obs.recovery_drift_db)],
+      ['最大极差',db(obs.repeat_range_db)]
+    ]:[
+      ['带内实采',board.in_band+' 点'],
+      ['最大间距',num(board.max_gap_mhz)+' MHz'],
+      ['需补记录',d.issues.filter(i=>i.level==='missing').length+' 项'],
+      ['需要复测',d.issues.filter(i=>i.level==='retest').length+' 项']
+    ]
+    results.forEach(([name,val],i)=>{
+      const t=400+52*i
+      line(895,t+16,1158,t+16)
+      text(895,t,name,17,mute)
+      text(1158,t,val,17,ink,600,'end')
+    })
+    text(895,611,d.comparison==='withheld'?'仅列观测值，需核对条件。':'按各组两次扫频计算。',16,mute)
+    line(40,642,1160,642)
+    text(40,682,'横轴为频率（MHz）。同组两次扫频用实线和虚线表示，棕色虚线为目标。',17,mute)
+    text(1160,682,demo?'合成数据，供流程演示':'校准与接法需人工核对',17,demo?warm:mute,600,'end')
+    return new XMLSerializer().serializeToString(art)
+  }
+  function save(name,mime,content){
+    const url=URL.createObjectURL(new Blob([content],{type:mime+';charset=utf-8'}))
+    const link=document.createElement('a')
+    link.href=url
+    link.download=name
+    try{link.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),30000)}
+  }
+  find('snapshot').addEventListener('click',()=>
+    save(demo?'RevB-synthetic.svg':'RevB-summary.svg','image/svg+xml',overview()))
+  function saveCsv(data,load){
+    const prefix=demo?'synthetic_':d.source==='file_check'?'unchecked_':''
+    const labels=[prefix+'frequency_MHz',...data.series.map(s=>s.slot+'_dB')]
+    const marks=data.interpolated_edges_mhz
+    if(marks.length) labels.push('interpolated_edge')
+    const rows=[labels.join(',')]
+    data.axis.forEach((f,i)=>{
+      const row=[f,...data.series.map(s=>s.db[i])]
+      if(marks.length) row.push(marks.includes(f)?1:0)
+      rows.push(row.join(','))
+    })
+    save('RevB-'+prefix+(load?'load':'board')+'-db.csv','text/csv','\uFEFF'+rows.join('\n')+'\n')
+  }
   function plot(data,load) {
     const {axis,series,limit_db:limit}=data
     const section=el(find('plots'),'section')
     const role={independent:'独立负载',calibration:'原校准件',unknown:'来源待确认'}
     const title=load?'50 Ω 负载　·　'+role[data.load_role]:'样板 S11　·　'+(demo?'合成曲线':'带内曲线')
-    el(section,'h2',title)
+    const heading=el(section,'div',null,'bar')
+    el(heading,'h2',title)
+    const csv=el(heading,'button','保存幅度 CSV','csv')
+    csv.setAttribute('aria-label',title+' 保存本组全部幅度 CSV')
+    csv.addEventListener('click',()=>saveCsv(data,load))
     el(section,'p','点编号只看该条曲线，并定位其最差频点。点“全部”返回对照。','plot-help')
     const legend=el(section,'div',null,'legend')
     const all=el(legend,'button','全部','all')
     const labels=[]
     let selected=-1
     all.addEventListener('click',()=>choose(-1))
-    const colors={A:'#115f9c',B:'#008069',A2:'#aa4d16',LOAD:'#6757a3'}
     series.forEach((s,i)=>{
       const tr=el(find('raw'),'tr')
       for(const v of [s.slot,w.group[s.state],num(s.worst_db),num(s.worst_mhz)]) el(tr,'td',v)
@@ -486,13 +600,6 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
       if(i%2) line.style.borderTopStyle='dashed'
       label.append(s.slot)
     })
-    const node=(tag,attrs,parent,text)=>{
-      const child=document.createElementNS('http://www.w3.org/2000/svg',tag)
-      Object.entries(attrs).forEach(([k,v])=>child.setAttribute(k,v))
-      if(text!=null) child.textContent=text
-      parent.append(child)
-      return child
-    }
     const svg=node('svg',{role:'img','aria-label':title},section)
     const output=el(section,'output')
     const range=el(section,'input')

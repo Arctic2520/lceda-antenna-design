@@ -120,15 +120,25 @@ def write_json(path, value):
     )
 
 
-def write_csv(path, source):
+def write_csv(path, source, origin):
     with path.open("x", newline="", encoding="utf-8-sig") as stream:
         table = csv.writer(stream, lineterminator="\n")
-        table.writerow(
-            ["frequency_MHz", *[r["slot"] + "_dB" for r in source["series"]]]
-        )
-        table.writerows(
-            zip(source["axis"], *[r["db"] for r in source["series"]], strict=True)
-        )
+        prefix = {
+            "synthetic": "synthetic_",
+            "file_check": "unchecked_",
+            "declared_measurement": "",
+        }[origin]
+        labels = [
+            prefix + "frequency_MHz",
+            *[r["slot"] + "_dB" for r in source["series"]],
+        ]
+        columns = [source["axis"], *[r["db"] for r in source["series"]]]
+        edges = source["interpolated_edges_mhz"]
+        if edges:
+            labels.append("interpolated_edge")
+            columns.append([int(f in edges) for f in source["axis"]])
+        table.writerow(labels)
+        table.writerows(zip(*columns, strict=True))
 
 
 def separate(output, *sources):
@@ -217,9 +227,10 @@ def _build(
             write_json(stage / EVIDENCE, record(data))
         if archive_raw:
             archive(stage / BUNDLE, data, folder, ledger)
-        write_csv(stage / "board-db.csv", payload["board"])
+        origin = payload["decision"]["source"]
+        write_csv(stage / "board-db.csv", payload["board"], origin)
         if payload["load"]:
-            write_csv(stage / "load-db.csv", payload["load"])
+            write_csv(stage / "load-db.csv", payload["load"], origin)
         if output.exists() or output.is_symlink():
             raise FileExistsError(output)
         stage.rename(output)

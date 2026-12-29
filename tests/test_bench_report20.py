@@ -64,6 +64,24 @@ class Reports(unittest.TestCase):
         self.out = self.home / "复核 01"
         self.sidecar = self.raw / source.EVIDENCE
 
+    def test_export_marks_demo_and_interpolated_edges(self):
+        report.build(self.out, demo=True)
+        for name in ("board-db.csv", "load-db.csv"):
+            header = (self.out / name).read_text("utf-8-sig").splitlines()[0]
+            self.assertTrue(header.startswith("synthetic_frequency_MHz,"))
+        prepare(self.raw, ABR[:2], bounds=(2390.1, 2490.1))
+        self.sidecar.unlink()
+        dest = self.home / "check"
+        report.build(dest, folder=self.raw, plane="SMA")
+        with (dest / "board-db.csv").open(encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+        marked = [
+            float(row["unchecked_frequency_MHz"])
+            for row in rows
+            if row["interpolated_edge"] == "1"
+        ]
+        self.assertEqual(marked, [2402, 2480])
+
     def test_default_public_projection_contains_no_identifiers_or_raw_phase(self):
         personal = context() | {
             "board_id": "</script><script>throw 93</script>条码-私有"

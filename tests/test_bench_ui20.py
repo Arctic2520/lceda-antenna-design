@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from xml.etree import ElementTree
 
 from test_bench_report20 import ABR, context, prepare, snapshot
 import bench_archive
@@ -50,6 +51,17 @@ class OfflineWorkspace(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(snapshot(base / "full"), before)
+            # The README preview must follow the actual synthetic report export.
+            expected_svg = DRIVER.parents[1] / "examples/v2.0/bench-demo.svg"
+
+            def plot(path):
+                root = ElementTree.parse(path).getroot()
+                return (
+                    [el.text for el in root.findall("{*}text")],
+                    [el.attrib["points"] for el in root.findall("{*}polyline")],
+                )
+
+            self.assertEqual(plot(expected_svg), plot(base / "RevB-synthetic.svg"))
             with bench_archive.unpack(base / "from-js.zip") as folder:
                 actual = bench_report.capture(folder)
                 self.assertEqual(actual.decision, expected["decision"])
