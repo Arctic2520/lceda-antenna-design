@@ -20,6 +20,32 @@ def inspect_data(path, profile=None, *, depth=8):
 
 def execute(root, op, file, *, profile=None, depth=8):
     root = Path(root).resolve(strict=True)
+    if op == "bench_decision":
+        from bench_input import EVIDENCE, capture
+
+        try:
+            record = checked(root, file)
+            if record.name.lower() != EVIDENCE or (root / file).is_symlink():
+                raise ValueError("Expected a local acquisition record")
+            run = capture(record.parent)
+        except (
+            KeyError,
+            TypeError,
+            ValueError,
+            OSError,
+            ArithmeticError,
+            RecursionError,
+        ):
+            # Keep workstation paths, identifiers and untrusted text out of model context.
+            raise ValueError(
+                "Check revb-evidence.json against the original sweeps and photo hashes locally"
+            ) from None
+        return dict(
+            plane=run.board.summary["plane"],
+            band_mhz=[2402, 2480],
+            project_verified=False,
+            **run.decision,
+        )
     p = checked(root, file)
     if op == "rf_review" and p.suffix.lower() == ".kicad_pcb":
         from ws63_board import review

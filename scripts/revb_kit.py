@@ -7,6 +7,7 @@ import tempfile
 
 from antenna import save
 from bench_ledger import snapshot
+from bench_report import build as build_report
 from bench_session import digest
 from fixture_view import generate
 from pi_bench import manual_project
@@ -63,6 +64,7 @@ def build(archive, project, output):
         pi_sensitivity.run(stage / "sensitivity")
         for name in ("bench.html", "sweep.html"):
             shutil.copyfile(ROOT / "assets" / name, stage / name)
+        build_report(stage / "demo", demo=True)
         index = (ROOT / "assets/revb.html").read_text(encoding="utf8")
         (stage / "index.html").write_text(
             index.replace("@CHECKSUM@", signature[ZIP]).replace("@BOARD@", ZIP),

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>RevB · 网分扫频检查</title>
+<title>RevB · 网分扫频检查与调谐报告</title>
 <style>
 :root{--ink:#113745;--mute:#476578;--line:#d6e3e8;--teal:#086f60;--bg:#f1f5f7;--alert:#a13d1c}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
@@ -33,12 +33,25 @@ summary{cursor:pointer;font-weight:700}details p{margin:7px 0}small{font-size:13
 [hidden]{display:none!important}
 @media(max-width:690px){main{padding:12px 10px}header,section{padding:16px}header svg{display:none}.steps,.controls,.metrics{gap:8px}.steps>div{flex:1 1 100%;display:flex;justify-content:space-between;align-items:center;gap:6px}.steps b{font-size:15px}.metrics>div{flex-basis:40%;padding:9px}.metrics b{font-size:17px}#drop{padding:14px}#drop button{width:100%}#readout{font-size:14px}.labels{gap:5px 14px}#grid{padding:6px}th,td{padding:8px}}
 @media print{body,main{background:white;padding:0}header{background:white;color:#133744;padding:0}header div p,header small{color:#265366}#drop,.controls,.buttons,#setup-box,header svg,footer,#slider,#readout{display:none}section{break-inside:avoid;border:0;padding:6px;margin-top:8px}table{font-size:12px}.metrics b{font-size:16px}#chart{max-height:280px}#results{break-inside:auto}}
+#decision{margin:8px 0}#gaps{list-style:none;padding:0;margin:8px 0;font-size:14px}#gaps li{margin:5px 0;display:flex;gap:12px}#gaps b{flex:0 0 7em}
+#load-summary{font-size:14px;margin-top:6px;color:var(--mute)}
+#metadata,#exports{border:1px solid var(--line);border-radius:11px;padding:12px 15px;margin:12px 0}
+#metadata summary{color:var(--teal);font-size:16px}#exports{background:#f1f8f6}
+#exports p{margin:5px 0}#exports .buttons{margin:10px 0}
+.field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(193px,100%),1fr));gap:10px 12px;margin:6px 0 12px}
+fieldset{border:0;padding:0;min-inline-size:0}legend{font-size:15px;font-weight:bold;color:var(--ink)}
+.field-grid label,.checkline{font-size:14px}.field-grid select,.field-grid input{width:100%;display:block;margin-top:3px}
+.field-grid input,.field-grid select,.checkline select{border:1px solid #adc1ca;border-radius:7px;font-weight:400;padding:8px;background:white;min-height:42px}
+.checkline{display:block;margin:10px 0}.checkline select{display:block;margin-top:4px}input[type=checkbox]{margin-right:7px;accent-color:var(--teal);width:17px;height:17px;vertical-align:text-bottom}
+button:disabled{opacity:.55;cursor:default}
+@media(max-width:600px){#gaps li{display:block}#gaps li b{margin-right:.7em}#metadata,#exports{padding:10px}.field-grid{grid-template-columns:1fr}}
+@media print{#metadata,#exports,#session,#import{display:none}}
 </style>
 </head>
 <body><main>
 <header>
 <div><small>REVB　/　S11　/　50 Ω</small><h1>换件前，先检查扫频</h1>
-<p>把带内最差值、重复性和恢复漂移放在一起看。文件只在本机读取。</p></div>
+<p>导入扫频，判断是否需要换件。复测后可生成同板报告。文件只在本机读取。</p></div>
 <svg viewBox="0 0 210 90" aria-hidden="true"><g stroke="#36606e"><path d="M1 10H209M1 45H209M1 80H209M20 0V90M105 0V90M190 0V90"/></g>
 <path d="M2 16C62 18 68 22 91 47S125 76 142 50S173 24 208 20" stroke="#76dfbd" stroke-width="3.5" fill="none"/><path d="M2 36H208" stroke="#f8c189" stroke-dasharray="5 6"/><circle cx="118" cy="66" r="4" fill="white"/></svg>
 </header>
@@ -58,10 +71,13 @@ summary{cursor:pointer;font-weight:700}details p{margin:7px 0}small{font-size:13
 <label>02　检查对象<select id="mode"><option value="board">RevB 同板扫频</option><option value="independent">独立的 50 Ω 负载</option><option value="calibration">原校准件回测</option><option value="unknown">卖家文件 · 负载未确认</option></select></label>
 <label>实际校准面<select id="plane"><option value="">请先确认校准位置</option><option value="SMA">SMA 端口或测试线末端</option><option value="J1">已校准至板端 J1</option></select></label>
 </div>
-<div id="drop"><button id="choose">选择 S1P 文件</button><input type="file" id="files" hidden multiple accept=".s1p,.S1P">
+<div id="drop"><button id="choose">选择本机文件</button><input type="file" id="files" hidden multiple accept=".s1p,.S1P,.json,.png,.jpg,.jpeg">
 <div><b id="pick"></b><p id="how"></p></div>
 <div class="buttons"><button class="alt" id="example">看合成示例</button><button class="alt" id="clear">清空</button></div></div>
 <div id="status" role="status" aria-live="polite"></div>
+<details id="evidence-help"><summary>怎样一起核对负载、扫频和照片？</summary>
+<p>请选择同一阶段的全部样板文件与两次独立负载扫频 L1.s1p、L2.s1p。无需换件时可只选 A1、A2 和负载。样板与负载需用同次校准和同一频率表。</p>
+<p>可一并加入 calibration.png 和 assembly.jpg，支持 PNG、JPEG。若已有 revb-evidence.json，请选齐与其对应的原文件。每份扫频最大 4 MiB，每张照片最大 16 MiB。</p></details>
 <details><summary>购买前如何检查卖家发来的文件？</summary>
 <p>请卖家用端口 1 在 2390–2490 MHz 做 201 点校准，另接一只在该频段有指标的 50 Ω 负载，独立测两次。请对方提供 USB 导出的原始复数 S1P、硬件版本和附件照片。仅有驻波比截图看不到相位。</p>
 <p>−20 dB 是本页用于排查明显异常的经验筛查线。负载规格、线缆和接头都会影响结果。原校准件回测受自身校准影响，回测值很低也无法证明仪器精度。</p></details>
@@ -69,6 +85,55 @@ summary{cursor:pointer;font-weight:700}details p{margin:7px 0}small{font-size:13
 <section id="results" hidden>
 <div class="bar"><h2 id="title">03　带内结果</h2><span id="demo-flag" hidden>合成示例 · 非实板测量</span></div>
 <div id="summary" class="callout" role="status"><b id="next"></b><div id="warnings"></div></div>
+<div id="decision" aria-live="polite">
+<div class="bar"><b id="finding"></b><b id="trust"></b></div>
+<div id="load-summary"></div><ul id="gaps"></ul>
+</div>
+<details id="metadata">
+<summary>测量记录　·　补齐条件后自动重算</summary>
+<p id="saved-status"></p>
+<form id="record" autocomplete="off">
+<fieldset id="metadata-fields">
+<legend>样板与装配</legend>
+<div class="field-grid">
+<label>板号<input name="board_id" maxlength="120"></label>
+<label>仪器及版本<input name="instrument" maxlength="120"></label>
+<label>校准编号<input name="calibration_id" maxlength="120"></label>
+<label>夹具及转接线<input name="fixture" maxlength="120"></label>
+<label>摆放及线缆姿态<input name="posture" maxlength="120"></label>
+<label>U.FL 累计插拔次数<input name="ufl_mating_count" type="number" min="0" max="99999" step="1"></label>
+</div>
+<div id="load-fields">
+<h3>负载记录</h3>
+<div class="field-grid">
+<label>负载身份<select name="load_role"><option value="unknown">尚未确认</option><option value="independent">独立的 50 Ω 负载</option><option value="calibration">原校准件回测</option></select></label>
+<label>负载编号<input name="load_id" maxlength="120"></label>
+<label>负载实际校准面<select name="load_plane"><option value="">请选择</option><option value="SMA">SMA</option><option value="J1">J1</option></select></label>
+<label>负载校准编号<input name="load_calibration_id" maxlength="120"></label>
+</div></div>
+<div id="part-fields">
+<h3>换件 B 组　·　S1 实际装配</h3>
+<div class="field-grid">
+<label>容值（含单位）<input name="value" maxlength="120" placeholder="按实装值填写"></label>
+<label>完整料号<input name="part_number" maxlength="120"></label>
+<label>容差（含单位）<input name="tolerance" maxlength="120"></label>
+<label>批次<input name="lot" maxlength="120"></label>
+</div></div>
+<label class="checkline">测量条件<select name="setup_unchanged"><option value="">尚未确认</option><option value="yes">全程为同一板、同次校准，夹具及姿态未变</option><option value="no">校准、夹具、样板或姿态有变化</option></select></label>
+<label class="checkline"><input type="checkbox" name="manual_revb">确认是 23 × 45 mm 手焊 RevB，P1、P2 留空，直连与恢复均为 S1 装 0 Ω。</label>
+<label class="checkline"><input type="checkbox" name="measurement">我已核实来源，本组是实板及相应负载的原始采集。</label>
+</fieldset>
+</form>
+<button class="alt" id="edit" hidden>在副本中补记或更正</button>
+<p>如需关联照片，导入时一并选中 calibration.png 和 assembly.jpg，支持 PNG、JPEG。仅核对文件摘要，照片内容需自行确认。</p>
+</details>
+<div id="exports">
+<div class="bar"><h3>生成同板报告</h3><label id="local-wrap"><input type="checkbox" id="private">保留本机标识</label></div>
+<p id="preview"></p>
+<div class="buttons"><button id="export">一键生成报告</button><button id="save-record" class="alt">保存本机记录</button></div>
+<p id="local-note">本机记录含标识、批次和文件摘要。保留原始文件，再次导入时一并选中 revb-evidence.json 可复算。请勿公开本机记录。</p>
+<p id="export-status" role="status"></p>
+</div>
 <div class="metrics" id="stats"></div>
 <div id="labels" class="labels"></div>
 <svg id="chart" role="img" aria-label="2402 至 2480 MHz 各次扫频的 S11 曲线"></svg>
@@ -80,6 +145,348 @@ summary{cursor:pointer;font-weight:700}details p{margin:7px 0}small{font-size:13
 <p>这里只核对文件和重复性。摘要不能替代原始扫频、校准依据与工程核验。正式导入会另查工程和样例曲线。S11 描述匹配，不能单独证明增益、辐射效率或通信距离。</p>
 </section><footer>23 × 45 mm 手焊板　·　仅本机处理　·　无网络依赖</footer>
 </main>
+<script id="bench-labels" type="application/json">
+{
+  "action": {
+    "retest": "先复测，暂缓换件",
+    "hold_link": "暂留 0 Ω，补齐复核记录",
+    "complete_record": "先核对测量条件",
+    "measure_direct": "采集两次直连",
+    "keep_link": "保留 0 Ω 直连",
+    "try_series": "可试换 S1 串联电容",
+    "restore_link": "恢复 0 Ω 并复测",
+    "confirm_trial": "复核 B 组装配",
+    "review_match": "有改善，仍未达标",
+    "reject_trial": "本次换件使反射增大",
+    "inconclusive": "暂时无法区分换件收益"
+  },
+  "hint": {
+    "retest": "先处理标为“复测”的项目。保持板和转接线固定，重新独立扫两次。变更校准面或接法后另开一组。",
+    "hold_link": "直连两次均满足目标。确认独立负载和接法之前，保留现状，不据此宣布验收通过。",
+    "complete_record": "按下方清单补齐证据。缺少同次校准下的独立负载或已改变接法时，重新建立可比较的测量组。",
+    "measure_direct": "负载文件达到本次筛查条件。固定接法后，让 P1、P2 留空，S1 装 0 Ω，采集 A1、A2。",
+    "keep_link": "直连已经覆盖目标频段。只为满足反射目标，可省去换件。",
+    "try_series": "仅适用于 23 × 45 mm RevB 手焊板。P1、P2 保持空置，先断开网分，再把 S1 的 0 Ω 换成候选电容，独立采集 B1、B2。",
+    "restore_link": "先保存换件记录。断开网分，将 S1 恢复为 0 Ω，保持原接法，独立采集 R1、R2。此时尚不能计算恢复漂移。",
+    "confirm_trial": "B 组两次均达标，改善超过本次比较门槛。建议按实际料号和批次再装 B 复核，另存新一组记录。",
+    "review_match": "B 组最差值有改善，但未全部达到目标。核查装配和参考面，再决定是否另开一轮试验。",
+    "reject_trial": "B 组带内最差反射变大且变化超过门槛，保留恢复后的直连。核对实际器件与焊接，不沿用这次换件。",
+    "inconclusive": "变化没有超出组内波动与恢复漂移形成的门槛。建议维持直连，排除夹具移动，再独立复测。"
+  },
+  "issue": {
+    "coarse": "带内最大间距超过 0.975 MHz。建议改用 2390–2490 MHz、201 点并重新校准。",
+    "edge": "带边经过复数插值。请在 2402 和 2480 MHz 直接采样，确认边缘最差值。",
+    "boundary": "最差值恰在门槛上，先复测确认余量。",
+    "phase_repeat": "同组最大复反射系数差超过 0.10。检查转接线姿态、相位和接触，即使两次幅度很接近也需复测。",
+    "split": "同一装配的两次记录分处 −10 dB 两侧，固定接法后独立重测。",
+    "margin": "最接近 −10 dB 的余量小于组内最差值极差的两倍。先排查波动，再判断是否达标。",
+    "load_identity": "请改用另一只在 2.4 GHz 有规格的独立 50 Ω 负载。原校准件回测只用于排查接触。",
+    "load_count": "补充同一只独立负载的两次原始扫频 L1.s1p、L2.s1p。",
+    "load_mismatch": "负载最差 S11 高于 −20 dB。复核负载指标、转接头和开短负载校准。",
+    "load_margin": "负载两次虽均低于 −20 dB，但最差 |Γ| 的余量小于两次差值的两倍。检查接头和负载后复测。",
+    "plane": "校准面不一致，不能直接比较。请确认同一测量参考面。",
+    "grid": "负载与样板的频率表不同。应在同一校准和同一频率表下采集。",
+    "load_setup": "补充独立负载编号、实际参考面和校准编号，确认负载与样板使用同一次校准。",
+    "calibration_changed": "负载与样板的校准编号不一致。按同一次校准重新采集，不要改名拼接。",
+    "load_changed": "负载来源与记录不一致，请核对负载身份后重新采集。",
+    "metadata": "补齐板号、仪器、校准编号、夹具和线缆姿态。",
+    "assembly": "确认是 RevB 手焊板，P1、P2 空置，直连与恢复均为 S1 装 0 Ω。",
+    "changed": "测量过程中更换了接法、校准或线缆姿态。请另建独立测量组。",
+    "unconfirmed": "请确认所有扫频使用同一校准、同一块板和固定的接法与姿态。",
+    "count": "记录 U.FL 插拔次数。",
+    "wear": "已记录超过 20 次插拔，建议复核接触重复性。",
+    "part": "补齐 B 组 S1 的实际容值、料号、容差和批次。",
+    "part_value": "请按料袋核对 S1 的电容量和绝对容差，两项都用 pF 记录。容差应大于零且小于标称容量。",
+    "part_mismatch": "GRM1885C1H1R1BA01D 对应 1.1 ± 0.1 pF，与记录不符。核对料袋、实装件和批次后再比较。",
+    "unchanged_part": "B 组没有记录有效的替换件，请核对实际装配。",
+    "provenance": "原始文件只作预检。请先核实来源，再声明为实板测量。",
+    "hash": "未取得文件摘要。请在支持 Web Crypto 的本机环境重开，或使用命令行复核文件。",
+    "sma": "校准停在 SMA 端，包含转接线。只比较相同接法下的整板变化。",
+    "j1": "J1 参考面由操作者声明，需另留校准依据。此报告不将连接器端阻抗当作焊盘裸负载。",
+    "attachments": "可附校准和装配照片作为追溯依据。仅在本机记录摘要，不嵌入照片。",
+    "recovery_flip": "恢复 0 Ω 后的达标结论已改变。检查焊点、线缆和板姿，复测原始基线。",
+    "recovery_phase": "恢复后两组平均复反射系数的最大差超过 0.10。先排查接触和姿态变化。",
+    "drift": "改善量未超过恢复漂移的两倍。请先核查恢复后的接法和焊接状态。"
+  },
+  "source": {
+    "synthetic": "合成演示 · 仅验证流程",
+    "declared_measurement": "实板导入 · 操作者声明",
+    "file_check": "文件预检 · 来源待确认"
+  },
+  "confidence": {
+    "consistent": "记录一致",
+    "incomplete": "证据待补",
+    "retest": "需要复测"
+  },
+  "verdict": {
+    "pending": "待恢复复测",
+    "improved": "可区分的改善",
+    "worse": "可区分的恶化",
+    "indistinguishable": "无法区分",
+    "withheld": "暂缓定论"
+  },
+  "group": {
+    "A": "直连 A",
+    "B": "换件 B",
+    "A2": "恢复 R",
+    "LOAD": "负载 L",
+    "board": "样板",
+    "setup": "记录"
+  },
+  "level": {
+    "retest": "复测",
+    "missing": "待补",
+    "note": "提示"
+  },
+  "finding": {
+    "load": "独立负载与校准件的核对结果",
+    "direct_pass": "直连两次均达到频带目标",
+    "direct_fail": "直连未能两次都达标",
+    "trial_pass": "换件两次均达标，待恢复对照",
+    "trial_fail": "换件未能两次都达标，待恢复对照",
+    "complete_pass": "换件两次均达到频带目标",
+    "complete_fail": "换件未能两次都达标"
+  }
+}
+</script>
+<template id="report-page">
+<style>
+:root{--ink:#113745;--mute:#4e6871;--line:#d4e3e7;--ok:#006c5b;--warm:#9e4116}
+*{box-sizing:border-box}body{background:#eff5f6;color:var(--ink);margin:0;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1050px;margin:auto;padding:26px 20px 50px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3vw,34px);line-height:1.35;letter-spacing:.015em;margin:10px 0 6px}
+h2{font-size:19px;margin-bottom:8px}p,li,footer{color:var(--mute);font-size:14px}p+p{margin-top:5px}
+header{border-radius:16px;background:#0f3441;padding:25px 28px;color:white}header p{color:#dceef1;max-width:57em}
+header small{font-weight:700;color:#a2ede3;letter-spacing:.09em}header strong{display:inline-block;background:#ddf7ed;color:#075548;border-radius:6px;font-size:14px;padding:4px 10px}
+header strong.review{background:#ffe6c3;color:#84340e}#origin{color:#ffe1a4;font-weight:bold;margin-top:10px}
+button{cursor:pointer;background:none;border:1px solid #75acb7;border-radius:7px;padding:5px 11px;color:inherit;font:inherit}
+:focus-visible{outline:3px solid #de8617;outline-offset:3px}.bar,.legend,.kpi{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.kpi{margin-top:14px;align-items:stretch}.kpi div{flex:1 1 140px;padding:10px 14px;border-radius:11px;background:white;border:1px solid var(--line)}
+.kpi small{color:var(--mute);font-size:14px}.kpi b{display:block;font-size:22px;line-height:1.45}
+section{padding:18px 23px;background:white;border:1px solid var(--line);border-radius:14px;margin-top:14px}
+section p,footer,.wrap{overflow-wrap:anywhere}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:#f1f7f8}th:first-child,td:first-child{text-align:left}
+.ok{color:var(--ok)}.flag{color:var(--warm)}#checks{list-style:none;margin:0;padding:0}#checks li{display:flex;gap:12px;margin:6px 0}li b{flex:0 0 6.8em}
+.legend{gap:5px 16px;justify-content:flex-start;font-weight:600;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:23px;height:0;border-top:3px solid}
+svg{width:100%;display:block;user-select:none;touch-action:pan-y;cursor:crosshair;overflow:visible}
+input[type=range]{width:100%;accent-color:var(--ok)}output{display:block;font-size:14px}footer{margin:14px 4px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px}dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:640px){main{padding:10px}header,section{padding:14px}th,td{font-size:13px;padding:6px 8px}.kpi{gap:6px}.kpi div{flex-basis:42%;padding:8px 11px}.kpi b{font-size:20px}#checks li{display:block}li b{margin-right:.7em}}
+@page{size:A4;margin:11mm}
+@media print{
+ body{background:white;font-size:10pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ main{padding:0;max-width:none}header,section,.kpi div{padding:8px 11px;border-radius:5px;break-inside:avoid}section,.kpi{margin-top:8px}
+ header{background:white;border:1px solid #7a949c}header,header p,header small,#origin{color:#113745}
+ h1{font-size:18pt;margin:3px 0}h2{font-size:12pt;margin-bottom:4px}.kpi div{flex-basis:20%}.kpi b{font-size:13pt}
+ th,td{padding:3px 5px}.scroll{overflow:visible}p,th,td,footer,li,dl,.legend,.kpi small{font-size:9pt}
+ .kpi,#checks li{break-inside:avoid}button,output,input,.cursor{display:none!important}svg{max-height:54mm}#local{break-inside:auto}
+}
+</style>
+<main>
+<header>
+<div class="bar"><small>RevB　/　S11 同板测试报告</small><button id="print">打印报告</button></div>
+<div id="origin"></div>
+<h1 id="result"></h1>
+<p id="advice"></p>
+<p id="part"></p>
+<div class="bar" style="margin-top:12px"><strong id="quality"></strong><p id="setup"></p></div>
+<noscript>__SUMMARY__　启用本机 JavaScript 查看图表和明细。</noscript>
+</header>
+<div class="kpi" id="numbers"></div>
+<section><h2 id="finding"></h2><p id="effect"></p><p id="delta"></p><p id="explain"></p></section>
+<div id="plots"></div>
+<section><h2>重复测量与带内余量</h2>
+<div class="scroll"><table><thead><tr><th>装配</th><th>中位 dB</th><th>最差 dB</th><th>余量 dB</th><th>极差 dB</th><th>最大 |ΔΓ|</th><th>位置 MHz</th></tr></thead><tbody id="repeats"></tbody></table></div>
+<p style="margin-top:8px">每次取带内最大的 S11，再计算两次的中位值与极差。余量为目标减去两次中较差的 S11，正值表示有余量。|ΔΓ| 同时反映幅度与相位变化。</p>
+<p id="recovery"></p></section>
+<section><h2>测量条件与复核建议</h2><ul id="checks"></ul><p id="verify"></p></section>
+<section><h2>逐次扫频记录</h2>
+<div class="scroll"><table><thead><tr><th>编号</th><th>装配</th><th>最差 dB</th><th>位置 MHz</th><th>幅度筛查</th></tr></thead><tbody id="raw"></tbody></table></div>
+<p style="margin-top:8px">A1、A2 为直连。B1、B2 为更换 S1 后的记录。R1、R2 为恢复 0 Ω 后的记录。L1、L2 用于核对负载。判定使用未舍入值。</p></section>
+<section id="local" hidden><h2>本机记录 · 含标识信息</h2><dl id="details"></dl></section>
+<footer><b id="foot"></b><p>组内 |ΔΓ|、带边、极差、负载和恢复漂移用作工程筛查。两次重复不能估计仪器的完整测量不确定度。报告不验证校准准确度，也不把连接器端数据当成裸天线负载。S11 无法单独证明辐射效率、增益或通信距离。</p></footer>
+</main>
+<script id="report-data" type="application/json">__PAYLOAD__</script>
+<script id="report-render">
+'use strict'
+;(() => {
+  const {payload:p,words:w} = JSON.parse(document.getElementById('report-data').textContent)
+  const d = p.decision, obs = d.observed_change, demo = d.source === 'synthetic'
+  const find = id => document.getElementById(id)
+  const put = (id,text) => { find(id).textContent = text }
+  const el = (parent,tag,text,style) => {
+    const item = document.createElement(tag)
+    if (text != null) item.textContent = text
+    if (style) item.className = style
+    parent.append(item)
+    return item
+  }
+  const num = (n,places=3) => n == null ? '—' : n.toFixed(places).replace(/^-/,'−')
+  const mark = (n,places=3) => (n>0?'+':'') + num(n,places)
+  const db = n => num(n) + ' dB'
+  const readout = (name,text,style='') => {
+    const box = el(find('numbers'),'div')
+    el(box,'small',name)
+    el(box,'b',text,style)
+  }
+  find('print').addEventListener('click',() => window.print())
+  const origin = w.source[d.source] + '　·　' + (p.redacted?'已隐藏标识信息':'本机详版 · 含标识信息')
+  put('origin',origin)
+  put('foot',origin+'　·　'+d.schema)
+  put('result',(demo?'演示判断　':'') + w.action[d.action])
+  put('advice',(demo?'以下仅展示流程。':'') + w.hint[d.action])
+  if (d.candidate) put('part','限本版样板试装　' + d.candidate.part + '　1.1 ± 0.1 pF。此候选来自既有验证方案，未根据本组 S11 反演器件。')
+  put('quality',w.confidence[d.confidence])
+  if (d.confidence !== 'consistent') find('quality').className = 'review'
+  put('setup',p.plane + ' 参考面　·　50 Ω　·　2402–2480 MHz　·　目标 ≤ −10 dB')
+  for (const g of d.groups) readout(w.group[g.state] + ' 最差',db(g.worst_db),g.passes_all?'ok':'flag')
+  if (d.load_groups.length) readout('负载最差',db(d.load_groups[0].worst_db))
+  else readout('负载复核',p.load?'仅一次':'未导入','flag')
+  put('finding',w.finding[d.finding])
+  if (obs) {
+    put('effect',w.verdict[d.comparison] + '　·　直连减换件 ' + mark(obs.improvement_db) +
+      ' dB　·　比较门槛 ' + db(obs.threshold_db) + '　·　恢复漂移 ' + db(obs.recovery_drift_db))
+    put('delta','将直连和换件的中位值相减，正值代表反射减小。取三组最大极差 ' +
+      db(obs.repeat_range_db) + ' 与恢复漂移中较大者的两倍作为门槛。变化量的绝对值须严格超过门槛。')
+    if (d.comparison === 'withheld') put('explain','数字仅描述本组文件。处理下方复核项后，再判断变化能否归因于换件。')
+  } else {
+    put('effect',d.groups.length === 2 ? '恢复测量完成前，暂不判断换件收益。':'若只判断直连是否满足频带目标，可先核对直连组和独立负载。')
+  }
+  for (const g of [...d.groups,...d.load_groups]) {
+    const tr = el(find('repeats'),'tr')
+    for (const v of [w.group[g.state],num(g.median_db),num(g.worst_db),mark(g.margin_db),num(g.spread_db),
+        num(g.max_delta_gamma,4),num(g.peak_mhz)]) el(tr,'td',v)
+  }
+  const rec=p.board.recovery_gamma
+  if(rec) put('recovery','直连与恢复组的平均复反射系数最大相差 ' + num(rec.max_delta_gamma,4) + '，出现在 ' + num(rec.peak_mhz) + ' MHz。')
+  for (const i of d.issues) {
+    const li = el(find('checks'),'li')
+    el(li,'b',w.level[i.level]+' · '+w.group[i.where],i.level==='note'?'ok':'flag')
+    el(li,'span',w.issue[i.code])
+  }
+  put('verify', (p.project_verified?'已核对 RevB 工程':'未附工程核验') + '　·　' +
+    (p.ledger_verified?'已复算原台账':'未附台账核验') + '　·　已核对附件摘要 ' + Object.keys(p.support).length + ' 份　·　未作模型对比')
+  const detail=(key,val) => {
+    if (val == null || val === '') return
+    el(find('details'),'dt',key)
+    el(find('details'),'dd',typeof val==='boolean'?(val?'是':'否'):String(val))
+  }
+  if (!p.redacted) {
+    find('local').hidden = false
+    const f = p.facts
+    for (const [k,title] of Object.entries({board_id:'板号', instrument:'仪器', calibration_id:'校准编号',
+      fixture:'夹具', posture:'姿态', ufl_mating_count:'插拔次数', manual_revb:'手焊 RevB',
+      setup_unchanged:'接法未变', load_plane:'负载参考面', load_id:'负载编号', load_calibration_id:'负载校准编号'})) detail(title,f[k])
+    for (const [k,title] of Object.entries({value:'S1 实装值',part_number:'料号',tolerance:'容差',lot:'批次'})) detail(title,f.replacement?.[k])
+    for (const [k,v] of Object.entries(f.support||{})) detail((k==='assembly'?'装配':'校准')+' SHA-256',v)
+  }
+  function plot(data,load) {
+    const {axis,series,limit_db:limit}=data
+    const section=el(find('plots'),'section')
+    const role={independent:'独立负载',calibration:'原校准件',unknown:'来源待确认'}
+    const title=load?'50 Ω 负载　·　'+role[data.load_role]:'样板 S11　·　'+(demo?'合成曲线':'带内曲线')
+    el(section,'h2',title)
+    const legend=el(section,'div',null,'legend')
+    const colors={A:'#115f9c',B:'#008069',A2:'#aa4d16',LOAD:'#6757a3'}
+    series.forEach((s,i)=>{
+      const tr=el(find('raw'),'tr')
+      for(const v of [s.slot,w.group[s.state],num(s.worst_db),num(s.worst_mhz)]) el(tr,'td',v)
+      const boundary = Math.abs(s.worst_db-limit)<=1e-10
+      el(tr,'td',boundary?'临界':s.passes?'满足':'未满足',s.passes&&!boundary?'ok':'flag')
+      if (!p.redacted) detail(s.slot+' SHA-256',s.sha256)
+      const label=el(legend,'span')
+      const line=el(label,'i')
+      line.style.borderColor=colors[s.state]
+      if(i%2) line.style.borderTopStyle='dashed'
+      label.append(s.slot)
+    })
+    const node=(tag,attrs,parent,text)=>{
+      const child=document.createElementNS('http://www.w3.org/2000/svg',tag)
+      Object.entries(attrs).forEach(([k,v])=>child.setAttribute(k,v))
+      if(text!=null) child.textContent=text
+      parent.append(child)
+      return child
+    }
+    const svg=node('svg',{role:'img','aria-label':title},section)
+    const output=el(section,'output')
+    const range=el(section,'input')
+    range.type='range'
+    range.setAttribute('aria-label',title+' 频率游标')
+    range.min='0'
+    range.max=String(axis.length-1)
+    range.value=String(Math.floor(axis.length/2))
+    el(section,'p',data.plane + '　·　' + data.range_mhz.join('–') + ' MHz　·　'+data.points+
+      ' 点，带内实采 '+data.in_band+' 点　·　最大间距 '+num(data.max_gap_mhz)+' MHz　·　'+
+      (data.interpolated_edges_mhz.length ? '插值带边 '+data.interpolated_edges_mhz.join('、')+' MHz':'两端实采'))
+    let minimum=limit-4
+    for(const s of series) for(const value of s.db) minimum=Math.min(minimum,value)
+    const bottom=Math.floor((minimum-1)/5)*5
+    const step=bottom<-100?40:bottom<-50?20:bottom<-30?10:5
+    const left=45,top=20,h=200
+    let plotWidth,marker
+    const x=f=>left+plotWidth*(f-2402)/78
+    const y=v=>top+h*v/bottom
+    function position() {
+      const i=Number(range.value)
+      const label=num(axis[i])+' MHz　'+series.map(s=>s.slot+' '+num(s.db[i],2)).join('　')+' dB'
+      output.textContent=label
+      range.setAttribute('aria-valuetext',label)
+      marker.setAttribute('transform','translate('+x(axis[i])+' 0)')
+    }
+    function draw(){
+      const width=Math.max(316,Math.min(Math.floor(svg.getBoundingClientRect().width)||895,1000))
+      plotWidth=width-left-24
+      svg.setAttribute('viewBox','0 0 '+width+' 250')
+      svg.replaceChildren()
+      const text=(x,y,label,anchor='middle',color='#4e6871')=>node('text',{x,y,'text-anchor':anchor,fill:color,'font-size':12},svg,label)
+      const line=(x1,y1,x2,y2,stroke,dash='')=>node('line',{x1,y1,x2,y2,stroke,'stroke-dasharray':dash},svg)
+      for(let v=0;v>=bottom;v-=step){
+        line(left,y(v),left+plotWidth,y(v),'#d9e3e7')
+        text(left-7,y(v)+4,num(v,0),'end')
+      }
+      text(left-7,12,'dB','end')
+      for(const f of width>550?[2402,2415,2428,2441,2454,2467,2480]:[2402,2441,2480]) {
+        line(x(f),top,x(f),top+h,'#dde8eb')
+        text(x(f),top+h+17,f)
+      }
+      line(left,y(limit),left+plotWidth,y(limit),'#9e4116','4 4')
+      text(left+plotWidth-4,y(limit)-6,num(limit,0)+' dB','end','#913e19')
+      series.forEach((s,i)=>{
+        const points=s.db.map((v,j)=>x(axis[j]).toFixed(2)+','+y(v).toFixed(2)).join(' ')
+        node('polyline',{points,fill:'none',stroke:colors[s.state],'stroke-width':2,
+          'stroke-linejoin':'round','stroke-dasharray':i%2?'7 4':'none'},svg)
+      })
+      marker=node('g',{class:'cursor'},svg)
+      node('line',{x1:0,y1:top,x2:0,y2:top+h,stroke:'#0f3441','stroke-dasharray':'3 3'},marker)
+      position()
+    }
+    function seek(e){
+      const rect=svg.getBoundingClientRect()
+      if(!rect.width) return
+      const f=2402+78*((e.clientX-rect.left)*(plotWidth+left+24)/rect.width-left)/plotWidth
+      let lo=0,hi=axis.length-1
+      while(lo<hi) {
+        const m=(lo+hi)>>1
+        if(f>(axis[m]+axis[m+1])/2) lo=m+1
+        else hi=m
+      }
+      range.value=String(lo)
+      position()
+    }
+    range.addEventListener('input',position)
+    svg.addEventListener('pointerdown',seek)
+    svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons) seek(e)})
+    draw()
+    window.addEventListener('resize',draw)
+    window.addEventListener('beforeprint',draw)
+  }
+  plot(p.board,false)
+  if(p.load) plot(p.load,true)
+})()
+</script>
+</template>
 <script id="sweep-core">
 'use strict'
 const Sweep = (() => {
@@ -179,6 +586,11 @@ const Sweep = (() => {
       improvement_db < -threshold_db-numericEpsilonDb ? 'worse' : 'indistinguishable'
     return {state, improvement_db, recovery_drift_db, repeat_range_db, threshold_db}
   }
+  function complexPeak(a,b) {
+    const d=a.map((p,i)=>Math.hypot(p.x-b[i].x,p.y-b[i].y))
+    const max_delta_gamma=d.reduce((m,x)=>Math.max(m,x),0)
+    return {max_delta_gamma,peak_mhz:a[d.findIndex(v=>max_delta_gamma-v<1e-12)].f}
+  }
   function inspect(entries,plane,load=null,demo=false) {
     if (!['SMA','J1'].includes(plane)) reject('先选实际校准面。')
     if (load!==null && !['independent','calibration','unknown'].includes(load)) reject('请确认负载来源。')
@@ -202,10 +614,8 @@ const Sweep = (() => {
       traces.push(band)
       if (i%2) {
         const a=sweeps[i-1], b=sweeps[i]
-        const max_delta_gamma = band.reduce((m,p,j)=>Math.max(m,
-          Math.hypot(p.x-traces[i-1][j].x,p.y-traces[i-1][j].y)),0)
         repeat.push({state:a.state,spread_db:Math.abs(a.worst_db-b.worst_db),
-          max_delta_gamma,split_verdict:a.passes!==b.passes})
+          ...complexPeak(traces[i-1],band),split_verdict:a.passes!==b.passes})
       }
     })
     if (sweeps.some(s=>s.worst_db===limit_db)) warnings.push('最差值恰在 '+limit_db+' dB 门槛上，请复测确认余量。')
@@ -218,13 +628,15 @@ const Sweep = (() => {
       warnings.push('同一装配的两次结果跨过 −10 dB。先固定线缆、复核校准并重测。')
     }
     const comparison=sweeps.length===6?distinguish(sweeps):null
+    const center=i=>traces[i].map((p,k)=>({f:p.f,x:(p.x+traces[i+1][k].x)/2,y:(p.y+traces[i+1][k].y)/2}))
+    const recovery_gamma=comparison?complexPeak(center(0),center(4)):null
     const next_step=warnings.length?'review':load?'A':({2:'B',4:'A2',6:'ledger'})[sweeps.length]
     const summary={kind:demo?'synthetic':load?'load_screen':'file_preflight',plane,load_role:load,limit_db,
       project_verified:false,model_compared:false,calibration_verified:false,reference_ohm:50,assignment:{},
       points:first.grid.length,in_band:first.native,max_gap_mhz:first.gap,band_mhz:[2402,2480],
       range_mhz:[first.grid[0],first.grid.at(-1)],interpolated_edges_mhz:first.edges,
-      sweeps,repeat,warnings,comparison,next_step}
-    return {summary,traces}
+      sweeps,repeat,recovery_gamma,warnings,comparison,next_step}
+    return {summary,traces,grid:first.grid}
   }
   function example() {
     return stems.map((id,k)=>{
@@ -252,6 +664,299 @@ const Sweep = (() => {
     return {name:f.name,text,sha256}
   }
   return {inspect, parse, example, db, settings, stems, readFile, handoff}
+})()
+</script>
+<script id="decision-core">
+'use strict'
+const Bench = (() => {
+  const eps=1e-10, threshold=.10, gap=.975
+  const sourceFields=['board_id','instrument','calibration_id','fixture','posture']
+  const loadFields=['load_id','load_calibration_id']
+  const partFields=['value','part_number','tolerance','lot']
+  const imageRoles=['calibration','assembly']
+  const factsFields=[...sourceFields,...loadFields,'plane','kind','ufl_mating_count','manual_revb','setup_unchanged','load_role','load_plane','replacement','support']
+  const partId='GRM1885C1H1R1BA01D'
+  const fail=reason=>{throw Error(reason)}
+  const object=v=>v!=null&&typeof v==='object'&&!Array.isArray(v)
+  const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)
+  const validText=v=>typeof v==='string'&&Array.from(v).length<=120&&!/[\x00-\x1f\x7f]/.test(v)
+  const filled=v=>validText(v)&&Boolean(v.trim())&&!/^(RECORD_|REPLACE_|DEMO-)/i.test(v.trim())&&
+    !/^(n\/a|unknown|synthetic|不详|未知|待填|-)$/i.test(v.trim())
+  const sameKeys=(a,b)=>object(a)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(b).every(k=>a[k]===b[k])
+  function fields(f){
+    if(!object(f)||Object.keys(f).some(k=>!factsFields.includes(k))||
+       !['measurement','file_check'].includes(f.kind)||!['SMA','J1'].includes(f.plane)) fail('请核对记录版本、数据来源与校准面。')
+    if(('load_role' in f && !['independent','calibration','unknown'].includes(f.load_role))||
+       f.load_plane!=null&&!['J1','SMA',''].includes(f.load_plane)) fail('请核对负载类型与校准面。')
+    if([f.manual_revb,f.setup_unchanged].some(k=>k!=null&&typeof k!=='boolean')) fail('请核对接法声明。')
+    const n=f.ufl_mating_count
+    if(n!=null&&(!Number.isInteger(n)||n<0||n>99999)) fail('插拔次数需填 0 至 99999 的整数。')
+    const part='replacement' in f?f.replacement:{}, photos='support' in f?f.support:{}
+    if(!object(part)||Object.keys(part).some(k=>![...partFields,'site'].includes(k))||
+       [...sourceFields,...loadFields].some(k=>k in f&&!validText(f[k]))||
+       Object.values(part).some(v=>!validText(v))) fail('记录字段不完整或过长。每项最多 120 字。')
+    if(!object(photos)||Object.entries(photos).some(([k,v])=>!imageRoles.includes(k)||!digest(v))) fail('请核对照片摘要。')
+    return f
+  }
+  function pairs(s,isLoad,issue){
+    if(!s) return []
+    const label=isLoad?'LOAD':'board'
+    if(s.max_gap_mhz>gap+1e-9) issue('coarse',label)
+    if(s.interpolated_edges_mhz.length) issue('edge',label)
+    const limit=s.limit_db
+    for(const r of s.sweeps) if(Math.abs(r.worst_db-limit)<=eps) issue('boundary',r.state)
+    return s.repeat.map((v,i)=>{
+      const a=s.sweeps[i*2],b=s.sweeps[i*2+1],state=a.state
+      const near=Math.min(Math.abs(a.worst_db-limit),Math.abs(b.worst_db-limit))
+      if(v.max_delta_gamma>threshold+eps) issue('phase_repeat',state)
+      if(isLoad&&Math.max(a.worst_db,b.worst_db)<limit){
+        const x=10**(a.worst_db/20),y=10**(b.worst_db/20)
+        if(10**(limit/20)-Math.max(x,y)<2*Math.abs(x-y)-eps) issue('load_margin',state)
+      }
+      if(!isLoad){
+        if(a.passes!==b.passes) issue('split',state)
+        else if(near>eps && near<2*v.spread_db-eps) issue('margin',state)
+      }
+      const worst_db=Math.max(a.worst_db,b.worst_db)
+      return {state,passes_all:worst_db<=limit,median_db:(a.worst_db+b.worst_db)/2,
+        worst_db,margin_db:limit-worst_db,spread_db:v.spread_db,max_delta_gamma:v.max_delta_gamma,peak_mhz:v.peak_mhz}
+    })
+  }
+  function evaluate(board,load,f={},demo=false) {
+    const s=board?.summary,l=load?.summary,issues=[]
+    function issue(code,where='setup',level='retest'){
+      if(!issues.some(i=>i.code===code&&i.where===where&&i.level===level)) issues.push({code,where,level})
+    }
+    const groups=pairs(s,false,issue),load_groups=pairs(l,true,issue)
+    const stage=s?groups.at(-1).state:'LOAD'
+    if(l){
+      if(l.load_role!=='independent') issue('load_identity','LOAD','missing')
+      if(l.sweeps.length!==2) issue('load_count','LOAD','missing')
+      if(l.sweeps.some(v=>!v.passes)) issue('load_mismatch','LOAD')
+      if(s){
+        if(s.plane!==l.plane) issue('plane','LOAD')
+        if(board.grid.length!==load.grid.length||board.grid.some((v,j)=>v!==load.grid[j])) issue('grid','LOAD')
+        if(board.traces.some(t=>load.traces.some(u=>t.length===u.length&&t.every((p,j)=>
+          p.f===u[j].f&&Math.hypot(p.x-u[j].x,p.y-u[j].y)<1e-11)))) fail('样板和负载复用了同一条曲线。请独立采集。')
+      }
+    } else issue('load_count','LOAD','missing')
+    if(s&&f.plane!=null&&f.plane!==s.plane) issue('plane')
+    if(s&&l&&f.load_plane!==s.plane){
+      if(f.load_plane) issue('plane','LOAD')
+      else issue('load_setup','LOAD','missing')
+    }
+    if(l&&'load_role' in f&&f.load_role!==l.load_role) issue('load_changed','LOAD')
+    if(s&&l&&f.load_calibration_id!==f.calibration_id){
+      if(filled(f.load_calibration_id)&&filled(f.calibration_id)) issue('calibration_changed','LOAD')
+      else issue('load_setup','LOAD','missing')
+    }
+    if(s&&l&&!loadFields.every(k=>filled(f[k]))) issue('load_setup','LOAD','missing')
+    if(s){
+      if(!sourceFields.every(k=>filled(f[k]))) issue('metadata','setup','missing')
+      if(f.manual_revb!==true) issue('assembly','setup','missing')
+      if(f.setup_unchanged===false) issue('changed')
+      else if(f.setup_unchanged!==true) issue('unconfirmed','setup','missing')
+      if(!Number.isInteger(f.ufl_mating_count)||f.ufl_mating_count<0) issue('count','setup','missing')
+      else if(f.ufl_mating_count>20) issue('wear','setup','note')
+      if(groups.length>=2){
+        const part=f.replacement
+        if(!part||part.site!=='S1'||!partFields.every(k=>filled(part[k]))) issue('part','B','missing')
+        else if(/^(?:0+(?:\.0+)?(?:ohms?|ω|r0*)?|link|dnp|dni|open|nc|未装|不贴)$/i.test(part.value.replace(/\s+/g,''))) issue('unchanged_part','B')
+        else {
+          const pf=txt=>Number(/^([0-9]*\.?[0-9]+)pf$/i.exec(txt)?.[1]||0)
+          const c=pf(part.value.replace(/\s+/g,''))
+          const pm=pf(part.tolerance.replace(/\s+/g,'').replace(/^(?:±|\+\/-|\+-)/,''))
+          if(!(pm>0&&pm<c)) issue('part_value','B','missing')
+          else if(part.part_number.trim().toUpperCase()===partId&&(c!==1.1||pm!==.1)) issue('part_mismatch','B')
+        }
+      }
+    }
+    demo=demo||f.kind==='synthetic'||s?.kind==='synthetic'||l?.kind==='synthetic'
+    if(s&&!demo){
+      if(f.kind!=='measurement') issue('provenance','setup','missing')
+      if([s,l].some(set=>set&&set.sweeps.some(row=>!digest(row.sha256)))) issue('hash','setup','missing')
+    }
+    issue((s||l).plane==='SMA'?'sma':'j1','setup','note')
+    if(s&&!imageRoles.every(k=>digest(f.support?.[k]))) issue('attachments','setup','note')
+    const observed_change=s?.comparison||null
+    if(observed_change){
+      if(groups[0].passes_all!==groups[2].passes_all) issue('recovery_flip','A2')
+      if(s.recovery_gamma.max_delta_gamma>threshold+eps) issue('recovery_phase','A2')
+      const drift=observed_change.recovery_drift_db
+      if(drift>eps&&2*drift+eps>=Math.abs(observed_change.improvement_db)) issue('drift','A2','note')
+    }
+    const block=issues.some(i=>i.level==='retest'), missing=issues.some(i=>i.level==='missing')
+    const confidence=block?'retest':missing?'incomplete':'consistent'
+    const a=groups[0]?.passes_all??null,b=groups[1]?.passes_all??null
+    const comparison=!observed_change?'pending':confidence==='consistent'?observed_change.state:'withheld'
+    const finding=!s?'load':groups.length===1?(a?'direct_pass':'direct_fail'):
+      groups.length===2?(b?'trial_pass':'trial_fail'):(b?'complete_pass':'complete_fail')
+    let action
+    if(block) action='retest'
+    else if(missing) action=groups.length===1&&a?'hold_link':'complete_record'
+    else if(!s) action='measure_direct'
+    else if(groups.length===1) action=a?'keep_link':'try_series'
+    else if(groups.length===2) action='restore_link'
+    else if(a) action='keep_link'
+    else if(comparison==='improved') action=b?'confirm_trial':'review_match'
+    else if(comparison==='worse') action='reject_trial'
+    else action='inconclusive'
+    const candidate=action==='try_series'&&!demo?{source:'revb_fixed_series_residual',trial_only:true,
+      site:'S1',nominal_pf:1.1,absolute_pf:.1,part:partId}:null
+    return {schema:'revb.2',source:demo?'synthetic':f.kind==='measurement'?'declared_measurement':'file_check',
+      stage,action,confidence,finding,groups,load_groups,issues,baseline_pass:a,trial_pass:b,
+      comparison,observed_change,candidate,assignment:{},calibration_verified:false,model_compared:false,
+      policy:{target_db:-10,load_limit_db:-20,max_gap_mhz:gap,max_delta_gamma:threshold,repeat_factor:2}}
+  }
+  const knownExamples=new Set([
+    '0fc3c8f5f84ffa2ad6e25d242542f3a7632ca16d68d1d0cf307a8c7544237b32',
+    '276950484370f390ce1d344ab4ccd6410f61736520f04e4e8c6526c7ae2ab0bc',
+    '5b1a57b8bb7eb03139db04e622a45cf6b18313bdc3574892cc52b9289af0c581',
+    '5f70fdb52cc7ab49741f1a72e6eee7601cc43c9ba7dfa3ffdcb1a3e8cd44cba5',
+    '6aa13249fb15406fece8bf5b7d151e791c834c6be3bb28fdb55e25fa5aeaad0a',
+    '70af0690558c816d9672b5e02ca2c4241cc6ac71f9ab098c3daa285faa5849ff',
+    '71987969276ffbe131157645ea775e8051591d185a5ca4f71c005409b285aa6e',
+    '73b3c0094fc516accdb898b2da9d8a08c58d273dfa0d840531f6ff04b63c71e1',
+    '749f9fe969ff69c439b20865e7ba16043b347ac342c768d0bfce806020679962',
+    '87af87180686d1eed629ea09a748f5ceb3afc53d826aad58ece1a68be88511a6',
+    '922bb4f2d2f2eda72f125bf5a1ba8f159d323c801ecc4ed894bbeb75b41b1684',
+    'a13b47c1c02ce1b4ae4257b00f2f5e80cd76a19a9b5235e0c863bd4674917acd',
+    'd6df7c411462f8abc277d31bebbf28af4624350d8b419760db2c2739420bb0e1',
+    'df173faaea99385c0fd5a90f64dd7a77620b9b3716b8a8e6f6c755b982daac29'
+  ])
+  async function sha(raw){
+    if(!globalThis.crypto?.subtle) return null
+    const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',raw))
+    return Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('')
+  }
+  async function checkExamples(groups) {
+    for(const set of groups.filter(Boolean)){
+      for (const t of set.traces){
+        const key=t.map(p=>[p.f,p.x,p.y].map(x=>Math.round(x*1e6)).join(',')).join(';')
+        if(knownExamples.has(await sha(new TextEncoder().encode(key)))) fail('检测到内置演示或公开样本曲线。请使用本次采集的原始扫频。')
+      }
+    }
+  }
+  function hashes(board,load){
+    const entries={}
+    for(const set of [board,load]) if(set) for(const r of set.summary.sweeps)
+      entries[r.file.slice(0,-4).toUpperCase()]=r.sha256
+    return entries
+  }
+  function record(run){
+    const digests=hashes(run.board,run.load)
+    if(run.decision.source==='synthetic'||!Object.values(digests).every(digest)) fail('演示或缺少摘要时不能生成本机记录。')
+    return {schema:'revb-evidence/1',facts:fields(run.facts),digests}
+  }
+  function restore(text,board,load,support){
+    let item
+    try {item=JSON.parse(text)} catch {fail('请核对 revb-evidence.json 文件。')}
+    // Keys in this particular schema are unique even across the nested objects.
+    const names=[...text.matchAll(/"(?:\\.|[^"\\])*"\s*:/g)].map(m=>JSON.parse(m[0].slice(0,-1)))
+    if(new Set(names).size!==names.length) fail('记录中存在重复字段。')
+    if(!object(item)||item.schema!=='revb-evidence/1'||Object.keys(item).length!==3||
+       !object(item.digests)||!Object.values(item.digests).every(digest)||
+       !sameKeys(item.digests,hashes(board,load))) fail('记录与原始文件不符，请核对扫频数量、顺序和文件摘要。')
+    const f=fields(item.facts)
+    if(f.plane!==board.summary.plane) fail('选择的样板校准面与本机记录不符。')
+    if(!sameKeys(f.support||{},support)) fail('记录中的装配或校准照片已改变或缺失。')
+    return f
+  }
+  function fromFiles(board,load,facts,saved=false){
+    if(board&&board.summary.kind!=='synthetic') fields(facts)
+    const checked=load&&board?{...load,summary:{...load.summary,plane:facts.load_plane||board.summary.plane,
+      load_role:facts.load_role||'unknown'}}:load
+    return {board,load:checked,facts,saved,decision:evaluate(board,checked,facts)}
+  }
+  async function collect(files,plane,mode='board') {
+    if(!files.length||files.length>11) fail('请选择最多 8 份扫频、两张照片和一份本机记录。')
+    const scans=[],loads=[],support={}
+    let notes=null
+    for(const f of files){
+      const name=f.name.toLowerCase()
+      if(!f.size) fail('存在空文件，请检查后再导入。')
+      if(name.endsWith('.s1p')){
+        if(f.size>4*1024*1024) fail('每份 S1P 最大 4 MiB。')
+        const target=mode==='board'&&/^l[12]\.s1p$/.test(name)?loads:scans
+        if(target.length>=(target===loads||mode!=='board'?2:6)) fail('扫频数量超出范围。请分别核对各组文件。')
+        target.push(await Sweep.readFile(f))
+      } else if(mode==='board'&&name==='revb-evidence.json'&&notes===null){
+        if(f.size>128*1024) fail('本机记录最大 128 KiB。')
+        notes=(await Sweep.readFile(f)).text
+      } else if(mode==='board'&&/^(calibration|assembly)\.(png|jpe?g)$/.test(name)){
+        const key=name.split('.')[0]
+        if(key in support||f.size>16*1024*1024) fail('每个位置只能有一张照片，最大 16 MiB。')
+        const data=await f.arrayBuffer(),bytes=new Uint8Array(data)
+        if(![[137,80,78,71,13,10,26,10],[255,216,255]].some(start=>start.every((val,i)=>bytes[i]===val)))
+          fail('请提供 PNG 或 JPEG 照片。')
+        support[key]=await sha(data)
+        if(!support[key]) fail('无法核对照片摘要，请用本机命令行复核。')
+      } else fail('仅接收原始扫频、revb-evidence.json、calibration 或 assembly 照片。')
+    }
+    if(mode!=='board'){
+      const load=Sweep.inspect(scans,plane,mode)
+      await checkExamples([load])
+      return fromFiles(null,load,{})
+    }
+    loads.sort((a,b)=>a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
+    if(loads.length&&loads[0].name.toLowerCase()!=='l1.s1p') fail('请先加入 L1.s1p。')
+    const board=Sweep.inspect(scans,plane)
+    const load=loads.length?Sweep.inspect(loads,plane,'unknown'):null
+    await checkExamples([board,load])
+    const facts=notes===null?{plane,kind:'file_check',support}:restore(notes,board,load,support)
+    return fromFiles(board,load,facts,notes!==null)
+  }
+  function example(){
+    const board=Sweep.inspect(Sweep.example(),'SMA',null,true)
+    const entries=[6,7].map(k=>{
+      let text='! SYNTHETIC DEMO\n# MHz S RI R 50\n'
+      for(let i=0;i<=200;i++){
+        const f=2390+i*.5,x=(f-2478-k*.19)/136
+        const g=.027+.001*(k-6)+i*.00001,p=Math.atan2(x,.105)+k*.013
+        text+=f+' '+g*Math.cos(p)+' '+g*Math.sin(p)+'\n'
+      }
+      return {name:'L'+(k-5)+'.s1p',text}
+    })
+    const load=Sweep.inspect(entries,'SMA','independent',true)
+    return fromFiles(board,load,{kind:'synthetic',board_id:'合成样板',instrument:'数学示例',
+      calibration_id:'示例校准',plane:'SMA',fixture:'示例夹具',posture:'固定示例',ufl_mating_count:1,
+      manual_revb:true,setup_unchanged:true,load_role:'independent',load_plane:'SMA',load_id:'合成负载',
+      load_calibration_id:'示例校准',replacement:{site:'S1',value:'1.1 pF',part_number:'示例器件',lot:'合成记录',tolerance:'±0.1 pF'},support:{}})
+  }
+  function chart(raw,local){
+    const s=raw.summary,out={axis:raw.traces[0].map(p=>p.f)}
+    for(const k of ['points','range_mhz','in_band','max_gap_mhz','interpolated_edges_mhz','recovery_gamma',
+      'limit_db','plane','load_role']) out[k]=s[k]
+    out.series=s.sweeps.map((row,i)=>{
+      const {state,worst_db,worst_mhz,passes}=row
+      const line={slot:row.file.slice(0,-4).toUpperCase(),state,worst_db,worst_mhz,passes,
+        db:raw.traces[i].map(p=>Number(Sweep.db(p).toFixed(7)))}
+      if(local) line.sha256=row.sha256
+      return line
+    })
+    return out
+  }
+  function report(run,local=false){
+    const {board,load,facts,decision}=run
+    if(!board) fail('请切换至同板扫频并加入直连组。')
+    local=Boolean(local&&decision.source!=='synthetic')
+    const data={schema:'revb-report/1',redacted:!local,plane:board.summary.plane,reference_ohm:50,band_mhz:[2402,2480],
+      project_verified:false,ledger_verified:false,decision,board:chart(board,local),load:load?chart(load,local):null,
+      support:Object.fromEntries(Object.keys(facts.support||{}).map(k=>[k,true]))}
+    if(local) data.facts=facts
+    return data
+  }
+  function page(payload,words,template){
+    const d=payload.decision
+    const title=words.source[d.source]+' · '+words.action[d.action]
+    const safe=JSON.stringify({payload,words}).replace(/[<>&\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))
+    return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'+
+      '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">'+
+      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'+
+      '<title>RevB · '+title+'</title></head><body>'+
+      template.replace('__SUMMARY__',()=>title).replace('__PAYLOAD__',()=>safe)+'</body></html>'
+  }
+  return {evaluate,collect,record,restore,fromFiles,report,page,example,checkExamples,sourceFields,loadFields,partFields}
 })()
 </script>
 <script>
@@ -283,16 +988,157 @@ function guide() {
   const [a,b]=Sweep.settings[n]
   byId('setup').textContent=a+'–'+b+' MHz　·　'+n+' 点　·　步进 '+((b-a)/(n-1))+' MHz　·　50 Ω'
 }
+const terms=JSON.parse(byId('bench-labels').textContent)
+const field=name=>byId('record').elements.namedItem(name)
+let run=null
+function initRecord(data) {
+  run=data
+  const demo=run.decision.source==='synthetic',board=Boolean(run.board)
+  const f=run.facts
+  byId('metadata').hidden=demo||!board
+  byId('exports').hidden=!board
+  byId('part-fields').hidden=!board||run.decision.groups.length<2
+  byId('load-fields').hidden=!run.load
+  byId('local-wrap').hidden=byId('local-note').hidden=byId('save-record').hidden=demo
+  byId('metadata-fields').disabled=run.saved
+  byId('edit').hidden=!run.saved
+  byId('saved-status').textContent=run.saved?'已核对本机记录与全部原始文件的摘要。':
+    '校准和接法请按实填写。未确认的项目可以留空。'
+  if(!board||demo) return
+  for(const name of [...Bench.sourceFields,...Bench.loadFields,'load_plane','ufl_mating_count']) field(name).value=f[name]??''
+  for(const name of Bench.partFields) field(name).value=f.replacement?.[name]??''
+  field('load_role').value=f.load_role||'unknown'
+  field('manual_revb').checked=f.manual_revb===true
+  field('measurement').checked=f.kind==='measurement'
+  field('setup_unchanged').value=f.setup_unchanged==null?'':f.setup_unchanged?'yes':'no'
+}
+function editFacts(){
+  const f={plane:run.board.summary.plane,kind:field('measurement').checked?'measurement':'file_check',
+    manual_revb:field('manual_revb').checked,support:run.facts.support||{}}
+  for(const k of Bench.sourceFields) f[k]=field(k).value.trim()
+  if(run.load) for(const k of [...Bench.loadFields,'load_plane','load_role']) f[k]=field(k).value.trim()
+  const count=field('ufl_mating_count')
+  if(!count.validity.valid) throw Error('请核对 U.FL 插拔次数。')
+  if(count.value!=='') f.ufl_mating_count=Number(count.value)
+  const changed=field('setup_unchanged').value
+  if(changed) f.setup_unchanged=changed==='yes'
+  if(run.decision.groups.length>=2){
+    f.replacement={site:'S1'}
+    for(const k of Bench.partFields) f.replacement[k]=field(k).value.trim()
+  }
+  return f
+}
+function showPreview(){
+  if(!run?.board) return
+  const demo=run.decision.source==='synthetic'
+  const local=byId('private').checked&&!demo
+  const rows=[run.board,run.load].filter(Boolean).flatMap(g=>g.summary.sweeps.map(r=>r.file))
+  const photos=Object.keys(run.facts.support||{}).map(k=>k==='assembly'?'装配':'校准')
+  byId('preview').textContent='报告来源　'+ rows.join('、')+'。'+
+    (photos.length?'已关联'+photos.join('、')+'照片。':'')+
+    (local?'本机详版含样板、仪器、校准、器件记录和文件摘要。':'分享版含带内幅度曲线和分析结果，隐藏编号、批次、文件摘要与原始相位。')+
+    '导出单份离线 HTML，不附原始扫频和照片。'
+  byId('export').textContent=demo?'生成合成示例报告':local?'生成本机详版':'一键生成分享报告'
+}
+function refreshDecision(){
+  const d=run.decision,board=Boolean(run.board),demo=d.source==='synthetic'
+  const s=active.summary
+  const explain=byId('warnings')
+  explain.replaceChildren()
+  byId('summary').className='callout'+(d.confidence==='consistent'?'':' warn')
+  byId('next').textContent=(demo?'演示判断　':'')+terms.action[d.action]
+  element('p',terms.hint[d.action],explain)
+  if(d.candidate) element('p','仅限本版样板试装　'+d.candidate.part+'，1.1 ± 0.1 pF。候选来自既有方案，未用本次 S11 反演器件。',explain)
+  byId('finding').textContent=terms.finding[d.finding]+(d.observed_change?'　·　'+terms.verdict[d.comparison]:'')
+  byId('trust').textContent=terms.source[d.source]+'　·　'+terms.confidence[d.confidence]
+  byId('trust').className=d.confidence==='consistent'?'ok':'fail'
+  byId('load-summary').textContent=board&&run.load?'负载　'+run.load.summary.sweeps.map(v=>v.file+'  '+fmt(v.worst_db)+' dB').join('　')+
+    '　·　−20 dB 筛查线':''
+  const gaps=byId('gaps')
+  gaps.replaceChildren()
+  for(const item of d.issues){
+    const li=element('li','',gaps)
+    element('b',terms.level[item.level]+' · '+terms.group[item.where],li,item.level==='note'?'ok':'fail')
+    element('span',terms.issue[item.code],li)
+  }
+  byId('session').hidden=demo||!board||s.next_step!=='ledger'||d.confidence==='retest'
+  byId('save-record').disabled=d.issues.some(i=>i.code==='hash')
+  byId('private').disabled=byId('save-record').disabled
+  byId('export').disabled=byId('download').disabled=false
+  showPreview()
+}
+function recompute(){
+  if(!run?.board||run.saved||run.decision.source==='synthetic') return true
+  byId('export-status').textContent=''
+  try{
+    run=Bench.fromFiles(run.board,run.load,editFacts())
+    refreshDecision()
+    return true
+  } catch(e){
+    byId('save-record').disabled=byId('export').disabled=byId('download').disabled=byId('private').disabled=true
+    byId('session').hidden=true
+    byId('summary').className='callout warn'
+    byId('next').textContent='记录待修正'
+    byId('warnings').textContent=e.message
+    for(const id of ['finding','trust','gaps','preview','load-summary']) byId(id).replaceChildren()
+    return false
+  }
+}
+function downloadFile(name,data,mime) {
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([data],{type:mime}))
+  a.download=name
+  try{a.click()}finally{setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+}
+byId('record').onsubmit=e=>e.preventDefault()
+byId('record').oninput=byId('record').onchange=recompute
+byId('edit').onclick=()=>{
+  if(!run?.saved) return
+  run.saved=false
+  byId('metadata-fields').disabled=false
+  byId('edit').hidden=true
+  byId('saved-status').textContent='原记录保持不变。请重新确认来源和接法，另存修改后的记录。'
+  field('measurement').checked=false
+  field('setup_unchanged').value=''
+  recompute()
+}
+byId('private').onchange=()=>{byId('export-status').textContent='';showPreview()}
+byId('export').onclick=()=>{
+  if(!run?.board||!recompute()) return
+  const msg=byId('export-status')
+  try{
+    const payload=Bench.report(run,byId('private').checked)
+    const kind=payload.decision.source==='synthetic'?'synthetic':payload.redacted?'share':'local'
+    const body=Bench.page(payload,terms,byId('report-page').innerHTML)
+    downloadFile('RevB-'+kind+'-report.html',body,'text/html;charset=utf-8')
+    msg.textContent='报告已生成，请在浏览器下载列表中打开。'
+  }catch(e){msg.textContent=e.message}
+}
+byId('save-record').onclick=()=>{
+  if(!run?.board||!recompute()) return
+  try{
+    downloadFile('revb-evidence.json',JSON.stringify(Bench.record(run),null,2)+'\n','application/json')
+    byId('export-status').textContent='请将记录与全部原文件保存在同一目录。留意浏览器自动添加的文件名后缀。'
+  }catch(e){byId('export-status').textContent=e.message}
+}
 function reset() {
   version++
-  active=plot=null
+  active=plot=run=null
+  byId('record').reset()
+  byId('metadata').open=false
+  byId('metadata-fields').disabled=false
+  byId('private').checked=false
+  byId('export-status').textContent=''
+  byId('decision').hidden=false
+  for(const id of ['gaps','preview','finding','trust','load-summary','saved-status']) byId(id).replaceChildren()
   byId('files').value=''
   byId('results').hidden=true
   byId('session').href='bench.html'
   for(const id of ['chart','labels','sweeps','stats','spreads','warnings','next','reply','quality','readout']) byId(id).replaceChildren()
   const board=byId('mode').value==='board'
-  byId('pick').textContent=board?'可拖入 2、4 或 6 份原始扫频':'可拖入 1 或 2 份负载文件'
-  byId('how').textContent=board?'每次包含前几组，按上方文件名自动排序。':'只选择同一负载的记录，文件名请避开样板的 A、B、R 编号。'
+  byId('evidence-help').hidden=!board
+  byId('pick').textContent=board?'可拖入 2、4 或 6 份样板扫频和负载记录':'可拖入 1 或 2 份负载文件'
+  byId('how').textContent=board?'选齐已完成的各组。可同时加入 L1、L2、照片和本机记录。':'只选择同一负载的记录，文件名请避开样板的 A、B、R 编号。'
   message('')
 }
 function cursor() {
@@ -339,7 +1185,9 @@ function chart() {
   plot={x,y,left,right,top,bottom,group:svg('g',{})}
   cursor()
 }
-function render(result) {
+function render(data) {
+  initRecord(data)
+  const result=data.board||data.load
   const s=result.summary, demo=s.kind==='synthetic', load=Boolean(s.load_role)
   active=result
   byId('results').hidden=false
@@ -350,16 +1198,8 @@ function render(result) {
   byId('session').href='bench.html'+handoff
   byId('session').textContent=handoff?'带入六份文件和校准面 →':'手填同板记录 →'
   byId('title').textContent='03　'+(load?'负载检查':'同板扫频')+' · '+s.plane
-  byId('summary').className='callout'+(s.warnings.length?' warn':'')
   const c=s.comparison
-  const dec={improved:'改善',worse:'恶化',indistinguishable:'无法区分'}
-  const next={A:'两次负载扫频均在筛查线内。可以开始测直连组。',B:'两次直连的门限判断一致。若继续换件，采集 B1 和 B2。',A2:'下一步恢复 0 Ω，采集 R1 和 R2。',
-    ledger:'六份已齐。请核对工程和采集记录。',review:'先复查本组数据，暂缓下一步。'}
-  let verdict=next[s.next_step]
-  if (c && !s.warnings.length) verdict='相对直连'+dec[c.state]+'。B 组'+
-    (s.sweeps.slice(2,4).every(r=>r.passes)?'两次都达到 −10 dB。':'未能两次都达到 −10 dB。')+verdict
-  byId('next').textContent=(demo?'合成示例　':'')+verdict
-  for(const w of s.warnings) element('p',w,byId('warnings'))
+  refreshDecision()
   const stat=(name,value)=>{const block=element('div','',byId('stats'));element('small',name,block);element('b',value,block)}
   if(c){
     stat('改善量',fmt(c.improvement_db)+' dB')
@@ -395,7 +1235,8 @@ function render(result) {
   byId('slider').max=points.length-1
   byId('slider').value=points.reduce((a,p,i)=>Math.abs(p.f-2441)<Math.abs(points[a].f-2441)?i:a,0)
   chart()
-  message(demo?'下方为合成示例，未读取样板数据。':'已在本机检查 '+s.sweeps.length+' 份文件。')
+  const count=s.sweeps.length+(run.board&&run.load?run.load.summary.sweeps.length:0)
+  message(demo?'下方为合成示例，未读取样板数据。':'已在本机检查 '+count+' 份扫频。'+(run.saved?'原文件摘要与本机记录一致。':''))
 }
 async function readFiles(files) {
   reset()
@@ -403,10 +1244,9 @@ async function readFiles(files) {
   try{
     const mode=byId('mode').value
     if(!byId('plane').value) throw Error('先选择实际校准面。若不确定，请向测量者核实。')
-    if(!files.length || files.length>6 || files.some(f=>f.size>4*1024*1024)) throw Error('一次最多 6 份，每份不超过 4 MiB。')
     message('正在读取本机文件…')
-    const entries=await Promise.all(files.map(Sweep.readFile))
-    if(token===version) render(Sweep.inspect(entries,byId('plane').value,mode==='board'?null:mode))
+    const data=await Bench.collect(files,byId('plane').value,mode)
+    if(token===version) render(data)
   }catch(e){
     if(token===version){reset();message(e.message,true)}
   }
@@ -423,7 +1263,7 @@ byId('example').onclick=()=>{
   byId('mode').value='board'
   byId('plane').value=''
   reset()
-  render(Sweep.inspect(Sweep.example(),'SMA',null,true))
+  render(Bench.example())
 }
 byId('drop').ondragover=e=>{e.preventDefault();byId('drop').classList.add('over')}
 byId('drop').ondragleave=()=>byId('drop').classList.remove('over')
@@ -441,12 +1281,9 @@ byId('chart').onpointermove=byId('chart').onpointerdown=e=>{
 }
 byId('print').onclick=()=>window.print()
 byId('download').onclick=()=>{
-  if(!active || active.summary.kind==='synthetic')return
-  const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(active.summary,null,2)+'\n'],{type:'application/json'}))
-  a.download=active.summary.kind==='load_screen'?'load-check.json':'sweep-check.json'
-  a.click()
-  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  if(!active||active.summary.kind==='synthetic'||!recompute()) return
+  const data={...active.summary,decision:run.decision}
+  downloadFile(active.summary.kind==='load_screen'?'load-check.json':'sweep-check.json',JSON.stringify(data,null,2)+'\n','application/json')
 }
 window.addEventListener('resize',chart)
 guide()

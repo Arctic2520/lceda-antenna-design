@@ -1,0 +1,240 @@
+"""Run the actual standalone HTML code in Node, with byte-for-byte file entries."""
+
+import base64
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from test_bench_report20 import ABR, ROOT, context, prepare, write
+import bench_input
+import bench_report
+import bench_session
+
+
+# Compile from the current viewer. Do not ship another copy of its policy in the tests.
+NODE = r"""
+const fs=require('node:fs')
+if (!globalThis.crypto) globalThis.crypto=require('node:crypto').webcrypto
+const jobs=JSON.parse(fs.readFileSync(0,'utf8'))
+;(async()=>{
+  const out=[]
+  for(const job of jobs){
+    try {
+      const entries=job.files.map(([name,b64])=>{
+        const b=Buffer.from(b64,'base64')
+        return {name,size:b.length,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}
+      })
+      const run=job.demo?Bench.example():await Bench.collect(entries,job.plane,job.mode)
+      if(job.checkDemo) await Bench.checkExamples([run.load,run.board])
+      const sidecar=run.board&&!job.demo?Bench.record(run):null
+      if(job.full){
+        const payload=Bench.report(run,job.local)
+        const input=fs.readFileSync(process.argv[2],'utf8')
+        const words=JSON.parse(input.match(/<script id="bench-labels"[^>]*>([\s\S]+?)<\/script>/)[1])
+        const layout=input.match(/<template id="report-page">([\s\S]+?)<\/template>/)[1]
+        const html=Bench.page(payload,words,layout)
+        const copy=JSON.parse(html.match(/<script id="report-data"[^>]*>([\s\S]+?)<\/script>/)[1])
+        if(JSON.stringify(payload)!==JSON.stringify(copy.payload)) throw Error("embedding")
+        out.push({sidecar,payload,scripts:(html.match(/<script/g)||[]).length})
+      }else out.push({sidecar,decision:run.decision})
+    }catch(e){out.push({error:String(e.message)})}
+  }
+  process.stdout.write(JSON.stringify(out))
+})().catch(e=>{console.error(e);process.exitCode=1})
+"""
+
+
+def web(home, jobs):
+    file = home / "test-viewer.cjs"
+    source = "\n".join(
+        bench_report.section("script", k) for k in ("sweep-core", "decision-core")
+    )
+    file.write_text(source + NODE, encoding="utf8")
+    proc = subprocess.run(
+        ["node", str(file), str(bench_report.VIEWER)],
+        input=json.dumps(jobs),
+        text=True,
+        encoding="utf8",
+        timeout=60,
+        capture_output=True,
+        check=True,
+    )
+    return json.loads(proc.stdout)
+
+
+def case(folder, **options):
+    files = [
+        [f.name, base64.b64encode(f.read_bytes()).decode("ascii")]
+        for f in sorted(folder.iterdir(), reverse=True)
+    ]
+    return {"plane": "SMA", "files": files, **options}
+
+
+class RuleParity(unittest.TestCase):
+    def test_browser_identifies_every_bundled_curve_and_demo_trace(self):
+        source = bench_report.section("script", "decision-core")
+        self.assertEqual(
+            set(re.findall(r"'([a-f0-9]{64})'", source)),
+            bench_session._example_traces(2402, 2480),
+        )
+        lang = bench_report.language()
+        self.assertEqual(set(lang["action"]), set(lang["hint"]))
+        self.assertEqual(
+            set(lang["issue"]),
+            set(
+                re.findall(
+                    r'issue\(\s*"([a-z_0-9]+)"',
+                    (ROOT / "scripts/bench_decision.py").read_text("utf8"),
+                )
+            )
+            | {"changed", "unconfirmed"},
+        )
+
+
+@unittest.skipUnless(shutil.which("node"), "Node.js for browser policy replay")
+class Viewer(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.home = Path(self.tmp.name)
+
+    def equal_values(self, a, b, path="root"):
+        if isinstance(a, dict):
+            self.assertEqual(a.keys(), b.keys(), path)
+            for k, v in a.items():
+                self.equal_values(v, b[k], path + "." + k)
+        elif isinstance(a, (tuple, list)):
+            self.assertEqual(len(a), len(b), path)
+            for i, (v, w) in enumerate(zip(a, b)):
+                self.equal_values(v, w, path + f"[{i}]")
+        elif isinstance(a, float):
+            self.assertAlmostEqual(a, b, delta=1.01e-7, msg=path)
+        else:
+            self.assertEqual(a, b, path)
+
+    def test_python_and_browser_agree_on_measurement_actions(self):
+        cases = [
+            (ABR, {}),
+            (ABR[:4], {}),
+            (ABR[:2], {}),
+            ((-12.5, -12.4), {}),
+            ((-10, -10.1), {}),
+            ((-10.1, -9.9), {}),
+            ((-10.1, -10.3, -10.3, -10.5, -10.3, -10.5), {}),
+            ((-12.1, -12.3, -12.3, -12.5, -12.3, -12.5), {}),
+            ((-8, -8.2, -9.4, -9.6, -8.1, -8.3), {}),
+            ((-8, -8.1, -6, -6.1, -8.1, -8.2), {}),
+            ((-8, -8.1, -8.1, -8.2, -8.2, -8.3), {}),
+            ((-8, -8.1, -12, -12.1, -12.2, -12.1), {}),
+            (ABR, dict(phase=[0, 1, 4, 5, 91, 92, 0, 1])),
+            (ABR[:2], dict(phase=[0, 75, 1, 2])),
+            (ABR, dict(load=(-25,))),
+            (ABR, dict(load=())),
+            (ABR[:2], dict(load=(-20.2, -30))),
+            (ABR, dict(load=(-20, -25))),
+            (ABR, dict(load=(-19, -18))),
+            (ABR, dict(n=101, bounds=(2300, 2600))),
+            (ABR, dict(n=201, bounds=(2390.1, 2490.1))),
+        ]
+        for change in [
+            dict(kind="file_check"),
+            dict(manual_revb=False),
+            dict(ufl_mating_count=23),
+            dict(load_calibration_id="OTHER"),
+            dict(load_role="calibration"),
+            dict(load_plane="J1"),
+            dict(load_plane=""),
+            dict(load_role="unknown"),
+            dict(setup_unchanged=False),
+            dict(replacement={}),
+            dict(replacement=context()["replacement"] | dict(value="0R")),
+            dict(replacement=context()["replacement"] | dict(value="1.2 pF")),
+            dict(replacement=context()["replacement"] | dict(tolerance="2%")),
+        ]:
+            cases.append((ABR, dict(meta=context() | change)))
+        jobs, expected = [], []
+        for idx, (values, kw) in enumerate(cases):
+            raw = self.home / str(idx)
+            prepare(raw, values, **kw)
+            jobs.append(case(raw))
+            expected.append(bench_input.capture(raw).decision)
+        results = web(self.home, jobs)
+        self.assertEqual(len(results), len(jobs))
+        for i, (result, decision) in enumerate(zip(results, expected, strict=True)):
+            with self.subTest(case=i):
+                self.assertNotIn("error", result)
+                self.equal_values(decision, result["decision"])
+
+    def test_local_export_roundtrip_redaction_and_demo(self):
+        raw = self.home / "fixture"
+        info = prepare(
+            raw,
+            meta=context() | dict(board_id='x</script><script>alert(7)</script> "$&"'),
+            photos=True,
+        )
+        data = bench_input.capture(raw)
+        share = case(raw, full=True)
+        private = case(raw, full=True, local=True)
+        demo = dict(files=[], demo=True, full=True, local=True)
+        (raw / bench_input.EVIDENCE).unlink()
+        preflight = case(raw)
+        results = web(self.home, [share, private, demo, preflight])
+        for i, expected in enumerate(
+            [
+                bench_report.report(data),
+                bench_report.report(data, local=True),
+                bench_report.report(bench_input.example()),
+            ]
+        ):
+            self.assertNotIn("error", results[i])
+            self.equal_values(expected, results[i]["payload"])
+            self.assertEqual(results[i]["scripts"], 2)
+        self.assertEqual(info, results[1]["sidecar"])
+        self.assertIsNone(results[2]["sidecar"])
+        self.assertEqual(results[3]["decision"]["source"], "file_check")
+        for result in [results[1], results[3]]:
+            write(raw / bench_input.EVIDENCE, result["sidecar"])
+            self.equal_values(
+                bench_input.capture(raw).decision, result.get("decision", data.decision)
+            )
+
+    def test_mismatch_duplicate_or_repurposed_files(self):
+        raw = self.home / "fixture"
+        record = prepare(raw, ABR[:2], photos=True)
+        jobs = [case(raw, plane="J1")]
+        side = raw / bench_input.EVIDENCE
+        side.write_text('{"schema":0,' + json.dumps(record)[1:], encoding="utf8")
+        jobs.append(case(raw))
+        write(side, record)
+        image = raw / "assembly.jpg"
+        image.write_bytes(image.read_bytes() + b"x")
+        jobs.append(case(raw))
+        image.unlink()
+        jobs.append(case(raw))
+        side.unlink()
+        board = raw / "A2.s1p"
+        load = raw / "L1.s1p"
+        other = load.read_bytes()
+        load.write_bytes(board.read_bytes() + b"! copied\n")
+        jobs.append(case(raw))
+        load.write_bytes(other)
+        for f in (ROOT / "examples/v1.5").glob("*.s1p"):
+            board.write_bytes(f.read_bytes())
+            jobs.append(case(raw))
+        jobs.append(dict(demo=True, checkDemo=True, files=[]))
+        results = web(self.home, jobs)
+        for i, r in enumerate(results):
+            with self.subTest(i=i):
+                self.assertIn("error", r)
+        self.assertIn("重复字段", results[1]["error"])
+        self.assertIn("照片", results[2]["error"])
+        self.assertIn("复用", results[4]["error"])
+        self.assertIn("内置", results[-1]["error"])
+
+
+if __name__ == "__main__":
+    unittest.main()

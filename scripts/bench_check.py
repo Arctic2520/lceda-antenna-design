@@ -3,11 +3,14 @@
 import argparse
 from html import escape
 from pathlib import Path
+from typing import NamedTuple
 
 from antenna import save
+from bench_decision import MAX_GAP, LOAD_LIMIT, SLOTS, decide
 from bench_session import (
     _example_traces,
     _signature,
+    sample_id,
     at_limit,
     digest,
     distinguish,
@@ -18,13 +21,46 @@ from outcome import outcome, notice
 from tune import window, touchstone
 
 LABELS = ("A", "A", "B", "B", "A2", "A2")
-STEMS = ("a1", "a2", "b1", "b2", "r1", "r2")
+STEMS = tuple(slot.lower() for slot in SLOTS)
 LOAD_ROLES = ("independent", "calibration", "unknown")
-GAP = 0.975
-LOAD_LIMIT_DB = -20
+GAP = MAX_GAP
+LOAD_LIMIT_DB = LOAD_LIMIT
+
+
+class SweepSet(NamedTuple):
+    summary: dict
+    grid: list
+    band: list
+    gamma: list
+
+
+def complex_peak(axis, first, second):
+    delta = [abs(x - y) for x, y in zip(first, second, strict=True)]
+    high = max(delta)
+    pos = next(i for i, x in enumerate(delta) if high - x < 1e-12)
+    return dict(max_delta_gamma=high, peak_mhz=axis[pos])
+
+
+def assessment(board, load=None, facts=None, *, synthetic=False):
+    """Bind load checks to the actual raw board grid and check for recycled sweeps."""
+    data = board.summary.copy() if board else None
+    if board and load:
+        data["same_load_grid"] = board.grid == load.grid
+        if board.band == load.band:
+            for a in board.gamma:
+                for b in load.gamma:
+                    if all(abs(x - y) < 1e-11 for x, y in zip(a, b, strict=True)):
+                        raise ValueError("Load and board cannot share an acquisition")
+    return decide(data, load.summary if load else None, facts, synthetic=synthetic)
 
 
 def inspect(files, plane, *, load=None):
+    scans = read_group(files, plane, load=load)
+    decision = assessment(None, scans) if load else assessment(scans)
+    return scans.summary | {"decision": decision}
+
+
+def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
     if plane not in ("SMA", "J1"):
         raise ValueError("Specify the calibration plane")
     if load is not None and (load not in LOAD_ROLES or len(files) not in (1, 2)):
@@ -37,9 +73,13 @@ def inspect(files, plane, *, load=None):
         raise ValueError(
             "Supply the calibration plane and 2, 4 or 6 sweeps in acquisition order"
         )
-    if load is None and any(
-        p.stem.lower() in STEMS and p.stem.lower() != STEMS[i]
-        for i, p in enumerate(files)
+    if (
+        load is None
+        and not ledger_order
+        and any(
+            p.stem.lower() in STEMS and p.stem.lower() != STEMS[i]
+            for i, p in enumerate(files)
+        )
     ):
         raise ValueError("Check the order A1, A2, B1, B2, R1, R2 before changing S1")
     limit = LOAD_LIMIT_DB if load else -10
@@ -53,7 +93,7 @@ def inspect(files, plane, *, load=None):
         if path.suffix.lower() != ".s1p":
             raise ValueError("Supply raw complex S1P files")
         before = digest(path)
-        if has_simulation_label(path):
+        if not synthetic and has_simulation_label(path):
             raise ValueError("Do not use demonstration sweeps in a live file check")
         ref, full = touchstone(path)
         if ref != 50:
@@ -62,7 +102,7 @@ def inspect(files, plane, *, load=None):
         if digest(path) != before:
             raise ValueError("Sweep changed while reading")
         signature = _signature(rows)
-        if signature in known or signature in seen:
+        if (not synthetic and sample_id(rows) in known) or signature in seen:
             raise ValueError("Acquire independent sweeps, do not reuse samples")
         seen.add(signature)
         frequencies = [f for f, _ in full]
@@ -80,17 +120,21 @@ def inspect(files, plane, *, load=None):
                 passes=worst <= limit,
             )
         )
-        samples.append([(z - 50) / (z + 50) for _, z in rows])
+        trace = [(z - 50) / (z + 50) for _, z in rows]
+        if any(
+            all(abs(x - y) < 1e-11 for x, y in zip(trace, prior, strict=True))
+            for prior in samples
+        ):
+            raise ValueError("Acquire independent sweeps, do not reuse samples")
+        samples.append(trace)
+    axis = [f for f, _ in rows]
     gap = max(b - a for a, b in zip(grid, grid[1:]) if b > 2402 and a < 2480)
     groups = [records[i : i + 2] for i in range(0, len(records) - 1, 2)]
     repeats = [
         dict(
             state=a["state"],
             spread_db=abs(a["worst_db"] - b["worst_db"]),
-            max_delta_gamma=max(
-                abs(x - y)
-                for x, y in zip(samples[i * 2], samples[i * 2 + 1], strict=True)
-            ),
+            **complex_peak(axis, samples[i * 2], samples[i * 2 + 1]),
             split_verdict=a["passes"] != b["passes"],
         )
         for i, (a, b) in enumerate(groups)
@@ -120,8 +164,17 @@ def inspect(files, plane, *, load=None):
             warnings.append("只有一次负载扫频，再独立扫一次核对重复性。")
     elif len(records) == 6:
         comparison = distinguish(*[[r["worst_db"] for r in group] for group in groups])
-    return dict(
-        kind="load_screen" if load else "file_preflight",
+    recovery = None
+    if len(samples) == 6:
+
+        def center(i):
+            return [
+                (x + y) / 2 for x, y in zip(samples[i], samples[i + 1], strict=True)
+            ]
+
+        recovery = complex_peak(axis, center(0), center(4))
+    data = dict(
+        kind="synthetic" if synthetic else "load_screen" if load else "file_preflight",
         load_role=load,
         limit_db=limit,
         calibration_verified=False,
@@ -138,12 +191,14 @@ def inspect(files, plane, *, load=None):
         band_mhz=[2402, 2480],
         sweeps=records,
         repeat=repeats,
+        recovery_gamma=recovery,
         warnings=warnings,
         comparison=comparison,
         next_step="review"
         if warnings
         else ("A" if load else {2: "B", 4: "A2", 6: "ledger"}[len(records)]),
     )
+    return SweepSet(data, grid, axis, samples)
 
 
 def render(data):
@@ -154,13 +209,16 @@ def render(data):
     )
     if data["kind"] == "load_screen":
         info = "负载状态按操作者记录。−20 dB 是本次经验筛查线，不能证明仪器精度或校准有效。"
-    outcome_text = {
-        "A": "两份负载文件都在筛查线内。下一步采集直连组。",
-        "B": "直连两次门限判断一致。若继续换件，可采集两份 B。",
-        "A2": "下一步恢复 0 Ω，采集两份恢复扫频。",
-        "ledger": "六份文件齐全。请用测量记录和原工程核对台账。",
-        "review": "请先复查扫频，再决定是否换件。",
-    }[data["next_step"]]
+    from bench_report import language
+
+    words = language()
+    assessment = data["decision"]
+    outcome_text = words["action"][assessment["action"]]
+    hints = "".join(
+        f"<li>{words['group'][item['where']]} · {words['issue'][item['code']]}</li>"
+        for item in assessment["issues"]
+        if item["level"] != "note"
+    )
     rows = "".join(
         f"<tr><td>{r['state']}</td><td>{escape(r['file'])}</td><td>{r['worst_db']:.3f}</td><td>{r['worst_mhz']:.4f}</td><td>{'通过' if r['passes'] else '未通过'}</td></tr>"
         for r in data["sweeps"]
@@ -172,22 +230,14 @@ def render(data):
     summary = ""
     c = data["comparison"]
     if c:
-        decision = {
-            "improved": "改善",
-            "worse": "恶化",
-            "indistinguishable": "无法区分",
-        }[c["state"]]
-        summary = f"<p>按三组中位数计算，改善量 {c['improvement_db']:.3f} dB，恢复漂移 {c['recovery_drift_db']:.3f} dB，区分门槛 ±{c['threshold_db']:.3f} dB。"
-        summary += (
-            "请先处理扫频警告。" if data["warnings"] else "初步判断为" + decision + "。"
-        ) + "</p>"
+        summary = f"<p>按三组中位数计算，变化量 {c['improvement_db']:.3f} dB，区分门槛 ±{c['threshold_db']:.3f} dB。请用同板报告补充负载和测量条件后，再判断换件收益。</p>"
     edges = (
         "带边使用复数插值。" if data["interpolated_edges_mhz"] else "两端均有原始频点。"
     )
     return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>换件前的扫频检查</title>
 <style>body{{font:16px/1.6 system-ui;color:#173846;max-width:850px;margin:3em auto;padding:0 15px}}h1{{font-size:1.4em}}table{{border-collapse:collapse;width:100%;white-space:nowrap}}td,th{{padding:9px;border-bottom:1px solid #dde7eb;text-align:left}}div{{overflow:auto}}strong{{color:#994623}}</style>
 <small>2402–2480 MHz · 50 Ω · {data["plane"]} · {data["points"]} 点</small><h1>{outcome_text}</h1>
-<p>{info} 本次只检查扫频文件，未核验工程、料号或校准记录。</p><strong>{" ".join(data["warnings"])}</strong>
+<p>{info} 本次只检查扫频文件，未核验工程、料号或校准记录。</p><p>{words["hint"][assessment["action"]]}</p><ul>{hints}</ul>
 <p>带内 {data["in_band"]} 个原始点，最大间距 {data["max_gap_mhz"]:.4f} MHz。{edges}</p>
 <div><table><tr><th>装配</th><th>文件</th><th>最差 dB</th><th>频率 MHz</th><th>{data["limit_db"]} dB</th></tr>{rows}</table></div>
 <ul>{repeat}</ul>{summary}<a href="check.json">查看复核记录</a></html>"""
@@ -206,7 +256,7 @@ if __name__ == "__main__":
     args = cli.parse_args()
     if args.output.exists() or args.output.is_symlink():
         cli.error("Choose a new directory")
-    with outcome(args.output):
+    with outcome(args.output) as status:
         try:
             data = inspect(args.files, args.plane, load=args.load)
         except (OSError, ValueError, ArithmeticError) as exc:
@@ -216,4 +266,5 @@ if __name__ == "__main__":
         (args.output / "index.html").write_text(render(data), encoding="utf8")
         for item in data["warnings"]:
             notice(item)
-        print(data["next_step"])
+        status["message"] = data["decision"]["action"]
+        print("decision", data["decision"]["action"], "sequence", data["next_step"])

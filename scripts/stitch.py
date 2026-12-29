@@ -7,6 +7,7 @@ import math
 from antenna import save
 from tune import touchstone
 from outcome import outcome
+from bench_session import has_simulation_label
 
 
 def join(paths, out, plane, tolerance=0.03):
@@ -44,10 +45,12 @@ def join(paths, out, plane, tolerance=0.03):
             seams.append(dict(mhz=part[0][0], delta_gamma=delta, retained="left"))
             part = part[1:]
         data.extend(part)
+    synthetic = any(has_simulation_label(file) for file in paths)
     out.mkdir(parents=True)
     with (out / "combined.s1p").open("w", encoding="ascii") as f:
         print(
-            "! Consecutive one-port measurements. See segments.json for provenance.",
+            ("! SYNTHETIC " if synthetic else "! ")
+            + "Consecutive one-port sweeps. See segments.json for provenance.",
             file=f,
         )
         print("# MHz S RI R", reference, file=f)
@@ -55,6 +58,7 @@ def join(paths, out, plane, tolerance=0.03):
             print(freq, g.real, g.imag, file=f)
     report = dict(
         plane=plane,
+        simulation_label=synthetic,
         reference_ohm=reference,
         tolerance=tolerance,
         segments=inputs,

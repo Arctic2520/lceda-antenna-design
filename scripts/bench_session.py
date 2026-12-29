@@ -114,17 +114,48 @@ def _signature(rows):
     return tuple((round(f, 8), round(z.real, 9), round(z.imag, 9)) for f, z in rows)
 
 
+def demo_curve(k):
+    """Analytical S11 in the offline viewer, including the two dummy loads."""
+    for i in range(201):
+        f = 2390 + i * 0.5
+        trial = k in (2, 3)
+        x = (f - (2442 if trial else 2478) - k * 0.19) / (145 if trial else 136)
+        g = math.hypot(x, 0.073 if trial else 0.134) / math.hypot(1, x)
+        if k >= 6:
+            g = 0.027 + 0.001 * (k - 6) + i * 0.00001
+        phase = math.atan2(x, 0.105) + k * 0.013
+        yield f, complex(g * math.cos(phase), g * math.sin(phase))
+
+
+def trace_id(points):
+    """Identify a bundled example by its band and complex S11, independent of file headers."""
+
+    def pack(f, g):
+        return ",".join(str(math.floor(1e6 * x + 0.5)) for x in (f, g.real, g.imag))
+
+    data = ";".join(pack(f, g) for f, g in points)
+    return hashlib.sha256(data.encode("ascii")).hexdigest()
+
+
+def sample_id(rows):
+    return trace_id((f, (z - 50) / (z + 50)) for f, z in rows)
+
+
 def _example_traces(lo, hi):
     """Bundled public and simulated traces are not measurements of the fixture."""
     root = Path(__file__).resolve().parents[1] / "examples"
-    signatures = set()
+    signatures = (
+        {trace_id((f, g) for f, g in demo_curve(k) if lo <= f <= hi) for k in range(8)}
+        if (lo, hi) == (2402, 2480)
+        else set()
+    )
     for pattern in ("v1.5/*.s1p", "v1.7/pi/direct.s1p", "v1.8/dn007-*/**/antenna.s1p"):
         for path in root.glob(pattern):
             try:
                 _, rows = window(path, lo, hi)
             except ValueError:
                 continue
-            signatures.add(_signature(rows))
+            signatures.add(sample_id(rows))
     return signatures
 
 
@@ -158,7 +189,7 @@ def compare(manifests, out, lo=2402, hi=2480):
             raise ValueError("Use a 50 ohm S1P export for the RevB session")
         # Comments and out-of-band changes cannot establish independent repeats.
         signature = _signature(rows)
-        if signature in known and m.get("kind") != "synthetic":
+        if sample_id(rows) in known and m.get("kind") != "synthetic":
             raise ValueError("Bundled example cannot count as a fixture sweep")
         if signature in in_band:
             raise ValueError(
