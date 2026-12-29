@@ -17,13 +17,18 @@ from html import escape
 
 
 def touchstone(path, *, diagnostic=False):
+    return parse_touchstone(path.read_text(encoding="utf-8-sig"), diagnostic=diagnostic)
+
+
+_NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:E[+-]?\d+)?", re.ASCII)
+
+
+def parse_touchstone(text, *, diagnostic=False):
+    """Parse one decoded acquisition. All checks can use the same byte snapshot."""
     points = []
     exponent = {"HZ": -6, "KHZ": -3, "MHZ": 0, "GHZ": 3}
     ref = None
-    lines = [
-        s.partition("!")[0].strip().upper()
-        for s in path.read_text(encoding="utf-8-sig").splitlines()
-    ]
+    lines = [s.partition("!")[0].strip().upper() for s in text.splitlines()]
     lines = [" ".join(s.split()) for s in lines if s]
     if lines and lines[0] == "[VERSION] 2.0":
         if (
@@ -37,16 +42,13 @@ def touchstone(path, *, diagnostic=False):
         if (
             not lines[3].startswith(key)
             or lines[4] != "[NETWORK DATA]"
-            or int(lines[3][len(key) :]) != len(lines) - 6
+            or lines[3][len(key) :] != str(len(lines) - 6)
         ):
             raise ValueError(
                 "Unsupported Touchstone keywords or frequency count mismatch"
             )
         lines = [lines[1], *lines[5:-1]]
     for line in lines:
-        line = line.partition("!")[0].strip().upper()
-        if not line:
-            continue
         if line.startswith("#"):
             unit, s, fmt, r, value = line[1:].split()
             if (
@@ -59,6 +61,8 @@ def touchstone(path, *, diagnostic=False):
                 raise ValueError(
                     "Expected one explicit S1P header, e.g. # Hz S RI R 50"
                 )
+            if not _NUMBER.fullmatch(value):
+                raise ValueError("Invalid reference impedance")
             ref = float(value)
             if not math.isfinite(ref) or ref <= 0:
                 raise ValueError("Invalid reference impedance")
@@ -66,6 +70,8 @@ def touchstone(path, *, diagnostic=False):
         if ref is None:
             raise ValueError("Missing S1P header")
         freq, real, imag = line.split()
+        if not all(_NUMBER.fullmatch(x) for x in (freq, real, imag)):
+            raise ValueError("Invalid Touchstone number")
         # Convert the decimal unit first. Identical physical grids exported
         # in Hz and MHz must not differ by one floating-point rounding step.
         try:
@@ -98,7 +104,10 @@ def touchstone(path, *, diagnostic=False):
 
 
 def window(path, lo, hi, grid=None):
-    ref, points = touchstone(path)
+    return sample_window(*touchstone(path), lo, hi, grid)
+
+
+def sample_window(ref, points, lo, hi, grid=None):
     fs = [f for f, g in points]
     if not fs[0] <= lo < hi <= fs[-1]:
         raise ValueError("Sweep must cover both band edges")

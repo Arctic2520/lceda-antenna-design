@@ -1,6 +1,7 @@
 """Check exported 50-ohm sweeps on the bench before changing a component."""
 
 import argparse
+from hashlib import sha256
 from html import escape
 from pathlib import Path
 from typing import NamedTuple
@@ -14,11 +15,11 @@ from bench_session import (
     at_limit,
     digest,
     distinguish,
-    has_simulation_label,
+    simulation_text,
 )
 from matching import db
 from outcome import outcome, notice
-from tune import window, touchstone
+from tune import sample_window, parse_touchstone
 
 LABELS = ("A", "A", "B", "B", "A2", "A2")
 STEMS = tuple(slot.lower() for slot in SLOTS)
@@ -85,20 +86,22 @@ def read_group(files, plane, *, load=None, synthetic=False, ledger_order=False):
     limit = LOAD_LIMIT_DB if load else -10
     phases = ("LOAD",) * len(files) if load else LABELS[: len(files)]
     records = []
-    known = _example_traces(2402, 2480)
+    known = set() if synthetic else _example_traces(2402, 2480)
     seen = set()
     samples = []
     grid = None
     for phase, path in zip(phases, files, strict=True):
         if path.suffix.lower() != ".s1p":
             raise ValueError("Supply raw complex S1P files")
-        before = digest(path)
-        if not synthetic and has_simulation_label(path):
+        raw = path.read_bytes()
+        before = sha256(raw).hexdigest()
+        text = raw.decode("utf-8-sig")
+        if not synthetic and simulation_text(text):
             raise ValueError("Do not use demonstration sweeps in a live file check")
-        ref, full = touchstone(path)
+        ref, full = parse_touchstone(text)
         if ref != 50:
             raise ValueError("Use 50 ohm exports")
-        _, rows = window(path, 2402, 2480)
+        _, rows = sample_window(ref, full, 2402, 2480)
         if digest(path) != before:
             raise ValueError("Sweep changed while reading")
         signature = _signature(rows)

@@ -89,6 +89,11 @@ button:disabled{opacity:.55;cursor:default}
 <div class="bar"><b id="finding"></b><b id="trust"></b></div>
 <div id="load-summary"></div><ul id="gaps"></ul>
 </div>
+<div id="continue-group" hidden>
+<button class="alt" id="append-pair"></button><input type="file" id="next-files" hidden multiple accept=".s1p,.S1P">
+<p>仅在同一块板、同次校准和固定接法下追加。保留原始曲线，换件后需重新确认测量条件。</p>
+</div>
+<p id="append-status" role="status"></p>
 <details id="metadata">
 <summary>测量记录　·　补齐条件后自动重算</summary>
 <p id="saved-status"></p>
@@ -809,20 +814,59 @@ const Bench = (() => {
       policy:{target_db:-10,load_limit_db:-20,max_gap_mhz:gap,max_delta_gamma:threshold,repeat_factor:2}}
   }
   const knownExamples=new Set([
+    '0bea1a3c5417d35d6b907bdce8e30133fd2a2bd1f2c401c5f31e0f73001fbeab',
+    '0f9fc052e74cf1224204ff231233a4b7b15fef8fb8a6574df7eef39d8abf5c68',
     '0fc3c8f5f84ffa2ad6e25d242542f3a7632ca16d68d1d0cf307a8c7544237b32',
+    '218185fb29343bcac31334120549cfbfe41172e74b290ebe6df18687dd8a53f7',
+    '21adb65c3f4a0440ad4fc26b7d981aaf9e36785541955efde3d4880ad5078317',
     '276950484370f390ce1d344ab4ccd6410f61736520f04e4e8c6526c7ae2ab0bc',
+    '2a2271be7bd4840df3598f1c325812ab359a0add23ce2a9da62696833351de56',
+    '2a9537608b3cd141050ffb42b212c71ef36ff3ac0fd8acfc886e9abbcc443f54',
+    '35295aacd57113c857b31fdd41b59b600569467242f494e7851b86007eb1744e',
+    '378ddc05404f118e02d0c3ea2a80ae0419c0def9a527b85d686f9ac170ec69cd',
+    '37abb130b0a5786adf08d9a4ea58162a3d89eb942c6684b84a24427707015f17',
+    '4455ffafd910b3876149c2e44ae6bee40fc72ca0901ec1284710c73030cbd691',
+    '46f4998477ea4a5d7b6976cf7695a4c3d70140f96b422ea71bd3f3b6d58df33e',
+    '4734fba3a55cf4a9494719037c4430d839e48f21e33cd395b760345b30475bc7',
+    '4c9ab37b1ef11279d310e93ab0f3f24453807eef5acf8e83f0fe9c25536c1468',
     '5b1a57b8bb7eb03139db04e622a45cf6b18313bdc3574892cc52b9289af0c581',
     '5f70fdb52cc7ab49741f1a72e6eee7601cc43c9ba7dfa3ffdcb1a3e8cd44cba5',
+    '660abb97a86567afa36c228324f6300b3fc164122b7b774f3a60cd643f1862f4',
     '6aa13249fb15406fece8bf5b7d151e791c834c6be3bb28fdb55e25fa5aeaad0a',
+    '6eb2115b6205184a30658a2f1a165c3e920443f051172dda0b9376eb612685ef',
     '70af0690558c816d9672b5e02ca2c4241cc6ac71f9ab098c3daa285faa5849ff',
+    '7121ad938c8cd8d145a63d1b699f9ef165a80ec480a9de3a24554c1f764b7311',
     '71987969276ffbe131157645ea775e8051591d185a5ca4f71c005409b285aa6e',
     '73b3c0094fc516accdb898b2da9d8a08c58d273dfa0d840531f6ff04b63c71e1',
     '749f9fe969ff69c439b20865e7ba16043b347ac342c768d0bfce806020679962',
+    '7bad3ce1646e55e3f63d22a82a466295c2cf44a5083d42d7e5a538526e3cb0e0',
+    '859b75b94c49fa2d3f4b8bf98b0fe05894ac940c8ff8f89a92d4c14816ec243e',
+    '860b99ff62914dd3edd5ab4a23f210640bd3e6a8cf4981a785719b89e8af44d9',
     '87af87180686d1eed629ea09a748f5ceb3afc53d826aad58ece1a68be88511a6',
+    '8851454e9fa1202feab93d80cf0d4c9b883c27bc20b71c5ab2c92777ae718e39',
+    '8dbbafc6e9ee9e89e45bb7415196000b2aa0437ccb0004f28f75ba23035e6320',
     '922bb4f2d2f2eda72f125bf5a1ba8f159d323c801ecc4ed894bbeb75b41b1684',
+    '9850d3bcbf81883d25cfc5739aa696cccab169e7e166bd043909667e7bf03e3c',
+    '9e868058b2e23ff756119fc02269f8f873bfc4fd80fed0f6d24627c8bbcb5468',
     'a13b47c1c02ce1b4ae4257b00f2f5e80cd76a19a9b5235e0c863bd4674917acd',
+    'a4ea98163f5779310259834fd9d8a4bb27c3efaf397b2e52de1273530f668b52',
+    'a9f73963e9b7b92ae5afe755b0d6503eb020e0ad432ec2dc4245161854ebcb00',
+    'bac1bdeda2458f04ba925e5ce8a352145e6c7aaf0ad763a14986c6fc432bcd74',
+    'cf3001eace14dfa5e5ce958a25b573c6e984b20397d411d68c1560fc07308c9f',
+    'd68160c5bfef253fa4d097c18818d766ef490a571c2ff67154bf95074f526156',
     'd6df7c411462f8abc277d31bebbf28af4624350d8b419760db2c2739420bb0e1',
-    'df173faaea99385c0fd5a90f64dd7a77620b9b3716b8a8e6f6c755b982daac29'
+    'd9630667d7d02d120a658dcff88e21abe12dd260d1242a658965fcb01751892f',
+    'da30d1b2dcad67dd093bb61c296bc36299869fd531d7488cbf5c9397d6b4f8b6',
+    'da3e60a356e10d6439f9852a1d6472267d98b2a9bbc8f12840852f31411f17b5',
+    'de462390756ef1058782153243b371d7442d14ca606c280b952fdd4e08c35daf',
+    'de62ae24cfb88e6bfd9a893b2e70ae569eb1963b6065e94eab44ddd5a1a34acc',
+    'df173faaea99385c0fd5a90f64dd7a77620b9b3716b8a8e6f6c755b982daac29',
+    'ea59cd11cf9dee56847a876788f5ee77954ba370c8b4d80f0755a247c0c29909',
+    'f15e5cec46703a1cb0a923a7bfa0d196f29728686817c287856e6d1bde462b20',
+    'f1945c7d1448bc267981d705fbf5c45e764c3d540738b147989a0497c3beecb4',
+    'fb05e3286ee46a296fc29009b2725ec9f32cb2c65832f99489b4ab17c0c14ce0',
+    'fc05d35f710c5c07c946459756f41fbe2f05e57c66afb1ab55dd44dcfea01147',
+    'fd331ed50f3c221573b1875cd5f69623d550897a215bac558044744d860f35c3'
   ])
   async function sha(raw){
     if(!globalThis.crypto?.subtle) return null
@@ -867,6 +911,25 @@ const Bench = (() => {
     const checked=load&&board?{...load,summary:{...load.summary,plane:facts.load_plane||board.summary.plane,
       load_role:facts.load_role||'unknown'}}:load
     return {board,load:checked,facts,saved,decision:evaluate(board,checked,facts)}
+  }
+  async function advance(previous,originals,additional){
+    const d=previous.decision
+    if(d.source!=='declared_measurement'||d.confidence!=='consistent'||!['A','B'].includes(d.stage))
+      fail('先补齐并核对上一阶段。更换校准或接法时请另开一组。')
+    const prefix=d.stage==='A'?'B':'R'
+    const names=additional.map(f=>f.name.toUpperCase()).sort()
+    if(names.length!==2||names[0]!==prefix+'1.S1P'||names[1]!==prefix+'2.S1P')
+      fail('本次只选 '+prefix+'1.s1p 和 '+prefix+'2.s1p。')
+    const files=[...originals.filter(f=>f.name.toLowerCase()!=='revb-evidence.json'),...additional]
+    const next=await collect(files,previous.board.summary.plane)
+    const before=record(previous),after=record(next)
+    if(Object.entries(before.digests).some(([k,v])=>after.digests[k]!==v)||
+       !sameKeys(before.facts.support||{},after.facts.support||{}))
+      fail('之前的扫频或照片有变化，请保留原文件，重新导入整组。')
+    const facts={...before.facts,kind:'file_check'}
+    delete facts.setup_unchanged
+    if(prefix==='B') delete facts.replacement
+    return {data:fromFiles(next.board,next.load,facts),files}
   }
   async function collect(files,plane,mode='board') {
     if(!files.length||files.length>11) fail('请选择最多 8 份扫频、两张照片和一份本机记录。')
@@ -956,7 +1019,7 @@ const Bench = (() => {
       '<title>RevB · '+title+'</title></head><body>'+
       template.replace('__SUMMARY__',()=>title).replace('__PAYLOAD__',()=>safe)+'</body></html>'
   }
-  return {evaluate,collect,record,restore,fromFiles,report,page,example,checkExamples,sourceFields,loadFields,partFields}
+  return {evaluate,collect,advance,record,restore,fromFiles,report,page,example,checkExamples,sourceFields,loadFields,partFields}
 })()
 </script>
 <script>
@@ -990,7 +1053,7 @@ function guide() {
 }
 const terms=JSON.parse(byId('bench-labels').textContent)
 const field=name=>byId('record').elements.namedItem(name)
-let run=null
+let run=null,originals=[]
 function initRecord(data) {
   run=data
   const demo=run.decision.source==='synthetic',board=Boolean(run.board)
@@ -1052,6 +1115,8 @@ function refreshDecision(){
   byId('finding').textContent=terms.finding[d.finding]+(d.observed_change?'　·　'+terms.verdict[d.comparison]:'')
   byId('trust').textContent=terms.source[d.source]+'　·　'+terms.confidence[d.confidence]
   byId('trust').className=d.confidence==='consistent'?'ok':'fail'
+  byId('continue-group').hidden=d.source!=='declared_measurement'||d.confidence!=='consistent'||!['A','B'].includes(d.stage)
+  byId('append-pair').textContent=d.stage==='A'?'追加换件记录 B1、B2':'追加恢复记录 R1、R2'
   byId('load-summary').textContent=board&&run.load?'负载　'+run.load.summary.sweeps.map(v=>v.file+'  '+fmt(v.worst_db)+' dB').join('　')+
     '　·　−20 dB 筛查线':''
   const gaps=byId('gaps')
@@ -1076,6 +1141,7 @@ function recompute(){
     return true
   } catch(e){
     byId('save-record').disabled=byId('export').disabled=byId('download').disabled=byId('private').disabled=true
+    byId('continue-group').hidden=true
     byId('session').hidden=true
     byId('summary').className='callout warn'
     byId('next').textContent='记录待修正'
@@ -1124,6 +1190,10 @@ byId('save-record').onclick=()=>{
 function reset() {
   version++
   active=plot=run=null
+  originals=[]
+  byId('next-files').value=''
+  byId('append-status').textContent=''
+  byId('append-pair').disabled=false
   byId('record').reset()
   byId('metadata').open=false
   byId('metadata-fields').disabled=false
@@ -1246,12 +1316,35 @@ async function readFiles(files) {
     if(!byId('plane').value) throw Error('先选择实际校准面。若不确定，请向测量者核实。')
     message('正在读取本机文件…')
     const data=await Bench.collect(files,byId('plane').value,mode)
-    if(token===version) render(data)
+    if(token===version) {originals=files;render(data)}
   }catch(e){
     if(token===version){reset();message(e.message,true)}
   }
 }
 byId('mode').onchange=byId('plane').onchange=reset
+byId('append-pair').onclick=()=>byId('next-files').click()
+byId('next-files').onchange=async e=>{
+  const selected=[...e.target.files],prev=run,token=version
+  byId('next-files').value=''
+  if(!selected.length||!prev) return
+  byId('append-pair').disabled=true
+  try{
+    const {data,files}=await Bench.advance(prev,originals,selected)
+    if(token!==version||prev!==run) return
+    reset()
+    originals=files
+    render(data)
+    byId('metadata').open=true
+    byId('saved-status').textContent='已复核上一阶段文件，沿用板号、仪器和校准记录。请核对实际装配、接法和数据来源。'
+    byId('append-status').textContent='已追加 '+selected.map(f=>f.name).join('、')+'。请填写本阶段记录。'
+    byId('append-status').className='ok'
+  }catch(err){
+    if(token===version){
+      byId('append-status').textContent=err.message+' 本次没有追加，仍显示原来的数据。'
+      byId('append-status').className='fail'
+    }
+  }finally{byId('append-pair').disabled=false}
+}
 byId('grid').onchange=()=>{reset();guide()}
 byId('choose').onclick=()=>{
   if(!byId('plane').value){message('请先选择校准面，再导入文件。',true);byId('plane').focus();return}

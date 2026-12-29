@@ -1,6 +1,8 @@
 """Traceable single-port sessions. Distinguish improvement from bench drift."""
 
 import argparse
+import csv
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -23,7 +25,11 @@ def at_limit(value, limit):
 
 
 def has_simulation_label(path):
-    text = path.read_text("utf-8-sig").upper()
+    return simulation_text(path.read_text("utf-8-sig"))
+
+
+def simulation_text(text):
+    text = text.upper()
     return any(mark in text for mark in ("SYNTHETIC", "SIMULATION ONLY", "合成演示"))
 
 
@@ -141,11 +147,34 @@ def sample_id(rows):
     return trace_id((f, (z - 50) / (z + 50)) for f, z in rows)
 
 
+@lru_cache(maxsize=1)
+def board_examples():
+    """Recognize ideal loaded, direct, and circuit records even after S1P conversion."""
+    root = Path(__file__).resolve().parents[1] / "examples/v2.0"
+    groups = {}
+    for path in sorted((root / "convergence").glob("*/comparison.csv")):
+        with path.open(encoding="utf8", newline="") as stream:
+            for row in csv.DictReader(stream):
+                for prefix in ("circuit", "fullwave"):
+                    key = path.parent.name, row["case"], prefix
+                    g = complex(float(row[prefix + "_re"]), float(row[prefix + "_im"]))
+                    groups.setdefault(key, []).append((float(row["MHz"]), g))
+    loaded = root / "confirmation/loaded.csv"
+    if loaded.is_file():
+        with loaded.open(encoding="utf8", newline="") as stream:
+            for row in csv.DictReader(stream):
+                key = row["grid"], row["corner"], "loaded"
+                g = complex(float(row["s11_re"]), float(row["s11_im"]))
+                groups.setdefault(key, []).append((float(row["Hz"]) / 1e6, g))
+    return frozenset(trace_id(points) for points in groups.values())
+
+
 def _example_traces(lo, hi):
     """Bundled public and simulated traces are not measurements of the fixture."""
     root = Path(__file__).resolve().parents[1] / "examples"
     signatures = (
         {trace_id((f, g) for f, g in demo_curve(k) if lo <= f <= hi) for k in range(8)}
+        | board_examples()
         if (lo, hi) == (2402, 2480)
         else set()
     )

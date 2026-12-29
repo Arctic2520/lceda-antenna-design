@@ -24,11 +24,16 @@ const jobs=JSON.parse(fs.readFileSync(0,'utf8'))
   const out=[]
   for(const job of jobs){
     try {
-      const entries=job.files.map(([name,b64])=>{
+      const unpack=([name,b64])=>{
         const b=Buffer.from(b64,'base64')
         return {name,size:b.length,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}
-      })
-      const run=job.demo?Bench.example():await Bench.collect(entries,job.plane,job.mode)
+      }
+      const entries=job.files.map(unpack)
+      let run=job.demo?Bench.example():await Bench.collect(entries,job.plane,job.mode)
+      if(job.additional){
+        if(job.replace) entries[entries.findIndex(f=>f.name===job.replace[0])]=unpack(job.replace)
+        run=(await Bench.advance(run,entries,job.additional.map(unpack))).data
+      }
       if(job.checkDemo) await Bench.checkExamples([run.load,run.board])
       const sidecar=run.board&&!job.demo?Bench.record(run):null
       if(job.full){
@@ -201,6 +206,46 @@ class Viewer(unittest.TestCase):
             self.equal_values(
                 bench_input.capture(raw).decision, result.get("decision", data.decision)
             )
+
+    def test_advance_requires_the_originals_and_renewed_declarations(self):
+        raw = self.home / "capture"
+        prepare(raw, ABR[:2], photos=True)
+        other = self.home / "more"
+        prepare(other, ABR)
+        trial = [r for r in case(other)["files"] if r[0].startswith("B")]
+        restore = [r for r in case(other)["files"] if r[0].startswith("R")]
+        first = case(raw, additional=trial)
+        changed = case(
+            raw,
+            additional=trial,
+            replace=[
+                "A2.s1p",
+                base64.b64encode((raw / "A2.s1p").read_bytes() + b"! change").decode(
+                    "ascii"
+                ),
+            ],
+        )
+        wrong = case(raw, additional=restore)
+        for name in ["B1.s1p", "B2.s1p"]:
+            (raw / name).write_bytes((other / name).read_bytes())
+        data = prepare(raw, ABR[:4], photos=True)
+        done = case(raw, additional=restore)
+        a, b, c, d = web(self.home, [first, changed, wrong, done])
+        self.assertIn("变化", b["error"])
+        self.assertIn("B1", c["error"])
+        self.assertEqual(a["decision"]["stage"], "B")
+        self.assertNotIn("replacement", a["sidecar"]["facts"])
+        self.assertEqual(d["decision"]["stage"], "A2")
+        self.assertEqual(
+            d["sidecar"]["facts"]["replacement"], data["facts"]["replacement"]
+        )
+        for item in (a, d):
+            f = item["sidecar"]["facts"]
+            self.assertEqual(f["kind"], "file_check")
+            self.assertNotIn("setup_unchanged", f)
+            self.assertEqual(f["board_id"], data["facts"]["board_id"])
+            self.assertEqual(item["decision"]["confidence"], "incomplete")
+            self.assertIsNone(item["decision"]["candidate"])
 
     def test_mismatch_duplicate_or_repurposed_files(self):
         raw = self.home / "fixture"
