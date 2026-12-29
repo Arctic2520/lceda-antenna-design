@@ -27,9 +27,54 @@ M08 依赖实板，独立记录。M04b 需要本地求解器和嘉立创 EDA，�
 
 ## 受控调用
 
-实时模式需要安装 jsonschema。仅在允许产生费用且目标端点可接收数据时使用 `--live`。从环境读取 ANTENNA_CHAT_ENDPOINT（完整 HTTPS Chat Completions 地址）、ANTENNA_MODEL 与 ANTENNA_TOKEN。密钥不写入文件。每轮最多两次请求，模型仅能调用该用例允许的操作，接收工具摘要后输出符合 [JSON Schema](schema/result.schema.json) 的结果。工具共用 scripts/toolkit.py。该测试衡量固定工具下的判断能力。自主选取工具、供应商兼容性与真实模型成绩需分别验证。
+实时模式需要安装 jsonschema。仅在允许产生费用且目标端点可接收数据时使用 `--live`。从环境读取 ANTENNA_CHAT_ENDPOINT（完整 HTTPS 接口地址，不带查询串或密钥）、ANTENNA_MODEL 与 ANTENNA_TOKEN。密钥不写入文件。每轮最多两次请求，模型仅能调用该用例允许的操作，接收工具摘要后输出符合 [JSON Schema](schema/result.schema.json) 的结果。工具共用 scripts/toolkit.py。该测试衡量固定工具下的判断能力。自主选取工具、供应商兼容性与真实模型成绩需分别验证。
 
 运行目录只包含当次输入和工具输出。模型没有文件系统接口。判分依据在模型可见内容之外。审计文件记录运行前后清单、对话和接口返回的用量。保留 audit.json、observation.json，实时模式另存 grade.json。接口错误和中断需单列，缺失的运行不得计为通过。
+
+### 协议选择
+
+| 参数 | 接口与请求方式 | 第二轮依据 |
+|---|---|---|
+| `--protocol chat` | Chat Completions 兼容接口，默认方式。参考 [DeepSeek](https://api-docs.deepseek.com/guides/tool_calls)、[DashScope](https://www.alibabacloud.com/help/en/model-studio/qwen-function-calling)、[Gemini](https://ai.google.dev/gemini-api/docs/openai) | 复用第一轮消息，按 tool_call_id 返回唯一工具的结果 |
+| `--protocol responses` | [OpenAI Responses](https://developers.openai.com/api/docs/guides/function-calling?api-mode=responses)，请求设置 store 为 false | 保留前一轮输出项，按 call_id 追加 function_call_output |
+| `--protocol messages` | [Anthropic Messages](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls)，API 密钥，版本 2023-06-01，输出上限 2048 token | 按 tool_use_id 回传 tool_result |
+
+上表说明程序能构造和解析的请求。各模型是否支持指定协议、工具选择和结构化回答，须由真实运行核对。程序不自动选择厂商、切换端点或重试。第二轮只使用同一个端点，连接不跟随跳转。离线回归使用模拟回复。
+
+先生成下方矩阵。获准调用后，按对应行指定厂商、模型、接口和输出位置。以 OpenAI 首题第一轮为例，带 `--live` 的命令会产生外部请求。
+
+```sh
+python eval/runner.py M01 runs/batch/OpenAI/M01-v1-r1 --variant 1 --round 1 --provider OpenAI --protocol responses --live
+```
+
+厂商由操作者声明。发出请求前检查矩阵、题目、变体、轮次和路径。保存的对话采用统一结构，包括可见文本、操作、工具结果和最终回答。接口专用的中间字段只用于同一轮回传。收到多个调用、非指定工具、非空参数或不完整回复时停下。原目录保留，重测用新计划。
+
+### 如何核对失败和费用
+
+`audit` 分列已评分、失败、目录不完整与未开始的任务。失败时在任务目录生成 `failure.json`，列出请求次数、失败阶段、错误类别、HTTP 状态和已收到的用量。拒绝混用不同协议和不同服务端模型版本。即使某次请求没有正常返回，也可能产生账单。用量统计和费用分开核对，不按 token 数推算实付金额。
+
+需要核对费用时，在本地准备独立的 JSON 文件。示例字段只说明格式。snapshot 取自本轮 matrix.json，record_sha256 是本次成功的 audit.json 或失败的 failure.json 文件摘要。receipt 使用本地不重复的对账行号。金额按单次运行的所有请求合计，保留十进制字符串及原币种。每个目录只能匹配一条。请保留原始账单在本机。
+
+```json
+{
+  "snapshot": "替换为当前快照",
+  "charges": [
+    {
+      "folder": "OpenAI/M01-v1-r1",
+      "record_sha256": "替换为该条记录的 SHA-256",
+      "receipt": "local-001",
+      "currency": "USD",
+      "amount": "0.0123"
+    }
+  ]
+}
+```
+
+```sh
+python eval/batch.py audit runs/batch --bills runs/charges.json
+```
+
+已核对的部分列在 known_charges。存在无账单的请求、没有完成记录的目录或尚无请求时，totals 留空。分币种求和，未作汇率换算。未覆盖整套矩阵时 scores 留空。
 
 ## 判分
 

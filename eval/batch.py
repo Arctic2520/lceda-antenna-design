@@ -6,10 +6,11 @@ import json
 import math
 from statistics import median
 from pathlib import Path
+from billing import load_bills, reconciliation
 from grade import aggregate, grade
-from runner import snapshot_id, read, run as run_case, save
+from runner import snapshot_id, read, run as run_case, save, instruction, operation_for
+from provider_io import PROVIDERS, PROTOCOLS, STAGES
 
-PROVIDERS = ("OpenAI", "DeepSeek", "DashScope", "Gemini", "Anthropic")
 CASES = ("M01", "M02", "M03", "M05", "M06", "M07a", "M07b", "M09", "M10")
 
 
@@ -124,6 +125,23 @@ def check(run, version, folder):
         or audit["tool_calls"] != 1
     ):
         raise ValueError("Tool call mismatch")
+    if "provider" in run:
+        fn = calls[0].get("function", {})
+        if (
+            audit.get("provider") != run["provider"]
+            or audit.get("protocol") not in PROTOCOLS
+            or audit.get("requests") != 2
+            or len(audit.get("served_models", ())) != 2
+            or messages[0].get("content") != instruction()
+            or calls[0].get("type") != "function"
+            or not calls[0].get("id")
+            or fn.get("name") != operation_for(run["case"])
+            or json.loads(fn.get("arguments", "null")) != {}
+            or messages[-1].get("tool_calls")
+        ):
+            raise ValueError(
+                "Provider, request count or permitted operation does not match this task"
+            )
     tool = [m for m in messages if m["role"] == "tool"]
     if (
         len(tool) != 1
@@ -175,7 +193,31 @@ def usage_summary(audits):
     )
 
 
-def summarize(root):
+def failed(run, version, path):
+    audit = read(path)
+    if (
+        audit.get("mode") != "failed"
+        or audit.get("snapshot") != version
+        or any(audit[k] != run[k] for k in ("case", "variant", "round", "provider"))
+        or audit["protocol"] not in PROTOCOLS
+        or audit["stage"] not in STAGES
+        or audit["error"]
+        not in ("invalid_data", "http", "interrupted", "transport", "runtime")
+        or type(audit["requests"]) is not int
+        or not 0 <= audit["requests"] <= 2
+        or not isinstance(audit["usage"], list)
+        or len(audit["usage"]) > audit["requests"]
+        or not math.isfinite(audit["total_seconds"])
+        or audit["total_seconds"] < 0
+    ):
+        raise ValueError("Invalid failed attempt")
+    return {
+        k: audit[k]
+        for k in ("stage", "error", "http_status", "requests", "total_seconds", "usage")
+    }
+
+
+def summarize(root, bills=None):
     version = snapshot_id()
     plan = read(root / "matrix.json")
     if plan["snapshot"] != version:
@@ -190,13 +232,38 @@ def summarize(root):
     groups = {p: [] for p in PROVIDERS}
     audits = {p: [] for p in PROVIDERS}
     models = {}
+    served = {}
+    protocols = {}
+    failures = {p: {} for p in PROVIDERS}
+    partial = {p: [] for p in PROVIDERS}
+    attempts = {p: {} for p in PROVIDERS}
+    charges = load_bills(bills, version)
     inputs = {}
     for run in plan["runs"]:
         p = run["provider"]
         folder = root / run["folder"]
+        fault = folder / "failure.json"
+        if fault.exists():
+            if (folder / "grade.json").exists():
+                raise ValueError("One trial cannot have both failure and grade")
+            info = failed(run, version, fault)
+            failures[p][run["folder"]] = info
+            if info["requests"]:
+                attempts[p][run["folder"]] = fault
+            continue
         if not (folder / "grade.json").is_file():
+            if folder.exists():
+                partial[p].append(run["folder"])
             continue
         audit, result = check(run, version, folder)
+        attempts[p][run["folder"]] = folder / "audit.json"
+        if protocols.setdefault(p, audit["protocol"]) != audit["protocol"]:
+            raise ValueError("Mixed protocols for one provider")
+        for m in audit["served_models"]:
+            if m is not None and (
+                not isinstance(m, str) or not m.strip() or served.setdefault(p, m) != m
+            ):
+                raise ValueError("Mixed provider-reported model versions")
         if models.setdefault(p, audit["model"]) != audit["model"]:
             raise ValueError("Mixed model versions")
         key = run["case"], run["variant"]
@@ -205,16 +272,30 @@ def summarize(root):
             raise ValueError("Different input or prompt")
         groups[p].append(result)
         audits[p].append(audit)
-    return {
+    report = {
         p: dict(
             model=models.get(p),
+            protocol=protocols.get(p),
+            served_model=served.get(p),
             completed=len(g),
             missing=len(cases) - len(g),
+            failed=len(failures[p]),
+            incomplete=len(partial[p]),
+            unstarted=len(cases) - len(g) - len(partial[p]) - len(failures[p]),
+            failures=failures[p],
+            incomplete_folders=partial[p],
+            billing=reconciliation(attempts[p], charges),
             usage=usage_summary(audits[p]),
             scores=aggregate(g) if len(g) == len(cases) else None,
         )
         for p, g in groups.items()
     }
+    if charges:
+        raise ValueError("A charge has no matching recorded request")
+    for row in report.values():
+        if row["incomplete"]:
+            row["billing"]["totals"] = None
+    return report
 
 
 if __name__ == "__main__":
@@ -222,10 +303,13 @@ if __name__ == "__main__":
     ap.add_argument("action", choices=["plan", "audit", "offline"])
     ap.add_argument("root", type=Path)
     ap.add_argument("--suite", choices=("v1.9", "v2.0"), default="v2.0")
+    ap.add_argument("--bills", type=Path, help="Local charge records for audit only")
     args = ap.parse_args()
+    if args.bills and args.action != "audit":
+        ap.error("Charge records are only used with audit")
     if args.action == "plan":
         print(freeze(args.root, args.suite), "planned runs")
     elif args.action == "offline":
         print(local_matrix(args.root, args.suite), "local tool runs. No model calls.")
     else:
-        print(json.dumps(summarize(args.root), indent=2))
+        print(json.dumps(summarize(args.root, args.bills), indent=2))
