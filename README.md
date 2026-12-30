@@ -7,20 +7,22 @@
 
 ## 先检查 RevB 扫频，再决定要不要换件
 
-在 V2.0 RC 源码里打开 [assets/sweep.html](assets/sweep.html)。拖入网分导出的 S1P，展开“逐文件预检”。即使只收到部分文件，也能看出哪些可以保留，哪些要重新导出，哪些需要复测。若同一块板重新校准过，展开“分批复查”，分别核对每次的接线、姿态和测量结果。
+下载 [RevB 调谐包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-RevB.zip)，完整解压后双击 `RevB/sweep.html`。页面在本机运行，无需安装 Python。拖入网分导出的 S1P，展开“逐文件预检”。即使只收到部分文件，也能看出哪些可以保留，哪些要重新导出，哪些需要复测。若同一块板重新校准过，展开“分批复查”，分别核对每次的接线、姿态和测量结果。
 
-**手边没有样板也能试。** 点“看合成示例”，选“两次幅度相近，相位突变”。两条幅度曲线几乎重合，清单会标出 2402 MHz 处的复反射差，提示复测 A1、A2，保留 L1、L2。Windows 下双击 [scripts/rc_check.cmd](scripts/rc_check.cmd) 可在新目录核对安装和离线流程。[查看复现步骤](references/rc.md)
+**手边没有样板也能试。** 点“看合成示例”，选“两次幅度相近，相位突变”。两条幅度曲线几乎重合，清单会标出 2402 MHz 处的复反射差，提示复测 A1、A2，保留 L1、L2。Windows 下解压源码包，双击 [scripts/rc_check.cmd](scripts/rc_check.cmd) 可在新目录核对安装和离线流程。[查看复现步骤](references/rc.md)
 
-## 已发布的 V2.0 P2 下载
+## V2.0 RC1 下载
 
-[V2.0 P2 发布说明和校验值](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p2) · 沿用原来的 RevB 工程与 Gerber，已有样板可直接复用。
+[候选版说明](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-rc.1) · [SHA-256 校验表](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/SHA256SUMS.txt) · [开发路线](ROADMAP.md)
+
+已有 RevB 样板可直接复用。本版更新了扫频检查和报告，工程与 Gerber 均未改动。
 
 | 你要做的事 | 下载 | 完整解压后打开 |
 |---|---|---|
-| 查看手焊位置，导入扫频，判断是否换件并生成报告 | [RevB 调谐包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-RevB.zip) | `RevB/index.html`，或直接进入 `RevB/sweep.html` |
-| 比较天线结构，查看仿真曲线和板边冲突 | [选型与仿真报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-review.zh-CN.zip) | `review/index.html` |
-| 在自己的工程中运行 | [源码与 Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2.zip) | 按[安装指南](references/runtime.md)选择离线检查、仿真或绘制 |
-| 复核导出精度、重复性和换件结论 | [离线复核包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-verification.zip) | `RevB-P2/README.md`，配合同版源码使用 |
+| 查看手焊位置，导入扫频，判断是否换件并生成报告 | [RevB 调谐包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-RevB.zip) | `RevB/index.html`，或直接进入 `RevB/sweep.html` |
+| 比较天线结构，查看仿真曲线和板边冲突 | [选型与仿真报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-review.zh-CN.zip) | `review/index.html` |
+| 在自己的工程中运行 | [源码与 Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1.zip) | 按[安装指南](references/runtime.md)选择离线检查、仿真或绘制 |
+| 复核安装、逐文件诊断、分批结论和授权记录 | [离线复核包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-verification.zip) | `RevB-RC/README.md`，配合同版源码使用 |
 
 ## 23 mm 走线板上，哪种天线能放得下？
 
@@ -111,4 +113,4 @@ python scripts/pi_dashboard.py examples/v1.9 runs/compare
 
 按 [REUSE.toml](REUSE.toml) 查看各文件的授权范围。用户提供的工程仍归原权利人所有。复用包内设计时请保留对应的许可与署名。外部求解器、器件库和厂商参考资料沿用各自的许可。
 
-[Arctic2520](https://github.com/Arctic2520) · V2.0 RC · #嘉立创EDA AI生态热身赛
+[Arctic2520](https://github.com/Arctic2520) · V2.0 RC1 · #嘉立创EDA AI生态热身赛

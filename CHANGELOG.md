@@ -1,6 +1,6 @@
 # 版本记录
 
-## V2.0 RC · 逐文件检查与分批复查
+## [V2.0 RC1](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-rc.1) · 逐文件检查与分批复查
 
 - [首测预检](references/rc.md)按文件列出校准面、格式、步长、带内最差点和缺项。导出错误可以定位到原始行，频带与复反射异常可以定位到频点。
 - [分批复查](scripts/bench_batches.py)独立计算 2–8 次采集，标明条件差异。复用校准编号或带内曲线时暂停相关批次的换件建议。

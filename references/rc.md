@@ -62,11 +62,11 @@ python scripts/bench_batches.py runs/local raw/day1 raw/day2.zip --archive-raw
 
 ## 从源码独立复现
 
-解压可信来源的源码包，在解压目录内运行。Windows 可以把源码 ZIP 拖到 `scripts/rc_check.cmd` 上，旁边放同版 `SHA256SUMS.txt`。直接双击脚本会核对目录内容，报告的压缩包一项标为“未指定”。默认输出位于 `runs/rc-日期-时间-序号`。
+从 [RC1 发布页](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-rc.1) 下载 `lceda-antenna-design-v2.0.0-rc.1.zip` 和同页的 [SHA256SUMS.txt](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/SHA256SUMS.txt)，放在同一目录。解压源码包，在含 `SKILL.md` 的目录内运行。Windows 可以把源码 ZIP 拖到 `scripts/rc_check.cmd` 上，旁边放同版 `SHA256SUMS.txt`。直接双击脚本会核对目录内容，报告的压缩包一项标为“未指定”。默认输出位于 `runs/rc-日期-时间-序号`。
 
 ```sh
 python scripts/rc_check.py runs/first-check
-python scripts/rc_check.py runs/package --archive ../lceda-antenna-design-v2.0-rc-p0.zip --full
+python scripts/rc_check.py runs/package --archive ../lceda-antenna-design-v2.0.0-rc.1.zip --full
 ```
 
 将示例中的源码包名换成本机实际文件名。`--archive` 核对其 SHA-256、目录结构和每份安装资源，校验表在其他目录时另加 `--checksums 路径`。计算使用当前解压目录生成的新副本。脚本不会把待查 ZIP 中的代码直接当作命令执行。校验值用来核对文件一致性，来源须另行确认。

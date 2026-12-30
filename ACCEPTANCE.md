@@ -4,7 +4,9 @@
 
 下表列出各版本的测试条件、预期结果和复现步骤。变更见[提交历史](https://github.com/Arctic2520/lceda-antenna-design/commits/main/)。
 
-## V2.0 RC 检查范围
+## V2.0 RC1 检查范围
+
+[RC1 下载](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-rc.1) · [离线复核包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-verification.zip) · [校验表](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/SHA256SUMS.txt)
 
 从[独立复现步骤](references/rc.md)开始。对同一源码包运行 `python scripts/rc_check.py runs/check --archive 源码包路径 --full`，打开 `runs/check/index.html`。分别检查压缩包、安装资源和各入口记录。未指定压缩包或缺少依赖时，报告会列出没有执行的项目。
 
@@ -15,6 +17,8 @@
 | 写入确认 | [本地宿主回放](tests/test_host_replay20.py) | 15 个工具中 10 个只读。九个授权事件里，前八次都没有写入结果。最后一次重新确认后才合并标有合成来源的两段文件，保留 79 个不同频点 |
 | 首测预检 | [逐文件测试](tests/test_preflight_rc.py) | 缺件不会掩盖其他文件的问题。能定位错误行、错单位、带边、重复曲线、压线和相位差。证据不足时不返回器件分配 |
 | 独立批次 | [跨批记录与原件回读](tests/test_batches_rc.py) | 同板两次校准各自判断，`merged=false`。板号冲突、校准编号复用、复制曲线、记录损坏或原件变化时阻断受影响的批次。私有归档逐批核对 |
+
+在 [RevB 调谐包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-RevB.zip)里打开 `RevB/sweep.html`，选“看合成示例”中的相位突变案例。预期 A1、A2 在 2402 MHz 出现复反射差，两份负载记录可保留。完整检查结果见复核包的 `RevB-RC/README.md`。
 
 这些检查使用合成文件与已归档的工程和仿真记录。实板结果需另附 RevB 原始扫频与校准记录。模型自主选工具的结果需另附真实请求、授权和用量。
 
