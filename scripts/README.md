@@ -2,6 +2,12 @@
 
 在仓库或已安装的 Skill 根目录运行 `python scripts/doctor.py --profile skill`，再用 [WS63 合成样板](../examples/README.md)试跑。检查文件和运行这组案例只需 Python 标准库。各脚本的 `--help` 列出输入和输出参数。
 
+## 产品板与原理图
+
+有原理图和 PCB 时，先用 `python scripts/doctor.py --profile board` 核对 Python、NumPy 和 Shapely 2。随后运行 `python scripts/board_review.py device.epro2 runs/device`，也可传入带配套图页的 `.eprj3`。多板序号从 1 起算。返回 3 时打开 `runs/device/index.html` 查看需要核对的项目。
+
+没有工程时用 `python scripts/board_review.py --demo ws63e runs/dual`。若需单独的合成输入文件，运行 `python scripts/board_example.py ws63e runs/raw --folder`。参数与输出见[产品板检查](../references/board-review.md)。
+
 ## 检查与仿真
 
 | 想做什么 | 脚本 | 运行前后看什么 |

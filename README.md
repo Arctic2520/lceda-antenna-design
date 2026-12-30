@@ -3,7 +3,31 @@
 [![自动测试](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml/badge.svg)](https://github.com/Arctic2520/lceda-antenna-design/actions/workflows/test.yml)
 [安装 Skill](references/runtime.md) · [中文手册](README.zh-CN.md) · [案例](examples/README.md) · [目标验收表](ACCEPTANCE.md) · [English](README.en.md)
 
-给出一份嘉立创 EDA 专业版工程和目标频段，助手会检查四条板边的净空，沿原理图核对射频路径，用 openEMS 比较放得下的天线。确认铜形后，助手在工程副本上绘制，再重开副本核对网络、走线和设计规则（DRC）。打样后，可导入矢量网络分析仪的 S1P 文件比较换件前后的反射。
+打开嘉立创 EDA 专业版工程，先查清芯片从哪个引脚接到天线，板边还剩多少净空，馈线下方有没有连续的参考地。需要选型时，可以用 openEMS 比较天线。在支持写入的矩形双层板上，确认铜形后可生成工程副本，再重开核对网络、走线和设计规则（DRC）。打样后，可导入矢量网络分析仪的 S1P 文件，比较换件前后的反射。
+
+## V2.1 P0 · 核对原理图、馈线与参考地
+
+一块 WS63EV100 板上有两根天线，哪根接通信口？在[产品板检查报告](references/board-review.md)里搜索 `U1.40`，可以从图纸上的 RFI 引脚定位到雷达接收焊盘。再选 `U1.1`，就能沿通信路径查看哪些电容属于芯片侧滤波器。
+
+在含 `scripts/board_review.py` 的源码根目录运行下面的命令。建议 Python 3.13。三组样例使用合成工程记录，无需开通模型接口、启动编辑器或连接仪器。
+
+```sh
+python -m pip install "numpy>=2.1,<3" "shapely>=2.0,<3"
+python scripts/doctor.py --profile board
+python scripts/board_review.py --demo ws63e runs/dual
+python scripts/board_review.py --demo esp32-c3 --case split runs/split
+python scripts/board_review.py --demo bmh63 runs/module
+```
+
+分别打开各输出目录的 `index.html`。重复运行时换一个新目录。
+
+| 案例 | 预期结果 | 退出码 |
+|---|---|---|
+| `dual` 双天线 | 18 个已接线引脚一致，通信和雷达分别接到 ANT1、ANT2。两条路径都能追踪到参考地 | 0 |
+| `split` 参考地缺口 | 引脚一致，RF-3 下方仍有一处缺口。点击缺口可定位到内层 15 | 3 |
+| `module` 模组 | 识别 BMH63，提示核对外接接口，保留原电路 | 3 |
+
+返回 3 时报告已生成，板上还有待核对项。检查自己的项目可运行 `python scripts/board_review.py device.eprj3 runs/device`。目录工程须保留配套的 `pcb` 和 `sch`。也可直接读取 `.epro2`。本次检查只读，候选位号供核对，不执行改板。[查看检查参数与结果文件](references/board-review.md) · [查看验收表](ACCEPTANCE.md)
 
 ## 先检查 RevB 扫频，再决定要不要换件
 
@@ -15,7 +39,7 @@
 
 [候选版说明](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-rc.1) · [SHA-256 校验表](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/SHA256SUMS.txt) · [开发路线](ROADMAP.md)
 
-已有 RevB 样板可直接复用。本版更新了扫频检查和报告，工程与 Gerber 均未改动。
+已有 RevB 样板可直接复用。下方下载对应 V2.0 RC1，工程与 Gerber 均未改动。上方产品板检查使用 V2.1 P0 源码。
 
 | 你要做的事 | 下载 | 完整解压后打开 |
 |---|---|---|
@@ -113,4 +137,4 @@ python scripts/pi_dashboard.py examples/v1.9 runs/compare
 
 按 [REUSE.toml](REUSE.toml) 查看各文件的授权范围。用户提供的工程仍归原权利人所有。复用包内设计时请保留对应的许可与署名。外部求解器、器件库和厂商参考资料沿用各自的许可。
 
-[Arctic2520](https://github.com/Arctic2520) · V2.0 RC1 · #嘉立创EDA AI生态热身赛
+[Arctic2520](https://github.com/Arctic2520) · V2.1 P0 · #嘉立创EDA AI生态热身赛

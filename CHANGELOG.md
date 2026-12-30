@@ -1,5 +1,12 @@
 # 版本记录
 
+## V2.1 P0 · 产品板射频检查
+
+- [原理图与 PCB 联查](references/board-review.md)支持本地 `.eprj3` 和 `.epro2`。按板卡匹配图页，点击引脚可在图纸和 PCB 上定位。
+- 区分 WS63V100 与 WS63EV100 的 40 脚，核对 ESP32-C3 系列的 LNA_IN。共网电容的用途要结合封装和实际走线顺序判断。
+- 逐层检查凹形板、圆角、开槽、器件和禁布区域，列出直边可用区间。逐段核对馈线连通、相邻参考地与换层回流孔。
+- `board_review.py` 在工程外生成离线报告、引脚表和检查记录。`rf_review` 省略 `profile` 时返回原生工程的只读摘要。
+
 ## [V2.0 RC1](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-rc.1) · 逐文件检查与分批复查
 
 - [首测预检](references/rc.md)按文件列出校准面、格式、步长、带内最差点和缺项。导出错误可以定位到原始行，频带与复反射异常可以定位到频点。

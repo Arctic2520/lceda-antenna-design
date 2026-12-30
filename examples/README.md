@@ -2,6 +2,10 @@
 
 命令均在仓库或已安装的 Skill 根目录运行，每次请用新目录。只用 Python 标准库时，先看下方两次射频检查。
 
+## 板上有两个射频口时
+
+安装 NumPy 和 Shapely 2 后运行 `python scripts/board_review.py --demo ws63e runs/dual`。选择 `U1.1` 和 `U1.40`，分别核对 ANT1 与 ANT2。在 `python scripts/board_review.py --demo ws63 --case reversed runs/order` 中，C2 和 C3 共用同一网络，但位置调换，报告要求人工复核。查看[合成工程和异常对照](../references/board-review.md)可切换为参考地缺口、换层或模组案例。
+
 ## 复核同一块板的三种状态
 
 在 [RevB 离线页](../assets/sweep.html)点“看合成示例”，或运行 `python scripts/bench_report.py runs/bench --demo`。打开 `runs/bench/index.html`，切换曲线编号查看带内最差点。[导出的摘要图](v2.0/bench-demo.svg)来自同一份合成记录。换成自己的文件前先看[测量和归档步骤](../references/decision.md)。

@@ -1,4 +1,4 @@
-# 嘉立创 PCB 天线设计与仿真 · V2.0 RC1
+# 嘉立创 PCB 天线设计与仿真 · V2.1 P0
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 
@@ -7,6 +7,23 @@
 [V2.0 RC1 发布说明](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-rc.1) · [校验表](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/SHA256SUMS.txt) · [RevB 调谐包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-RevB.zip) · [选型与仿真报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-review.zh-CN.zip) · [源码与 Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1.zip) · [离线复核包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-verification.zip)
 
 完整解压后，双击 `RevB/index.html` 看手焊位置和测量步骤，或打开 `review/index.html` 比较不同天线和网格。P2 和 RC1 沿用同一份 RevB 工程与 Gerber。已有样板可直接复用。新打样时只向板厂提交 `MIFA-PI-0603-1mm-RevB-Gerber.zip`。
+
+## 从原理图定位到实板铜层
+
+[产品板检查](references/board-review.md)从原理图的器件引脚追踪到 PCB 焊盘。核对 WS63V100、WS63EV100 和 ESP32-C3 系列时，会同时查看具体型号、封装和端口功能。WS63EV100 的通信和雷达接收路径分开显示。模组缺少外接接口依据时，报告会提示补充资料。
+
+在含 `scripts/board_review.py` 的源码目录安装依赖。下方命令先生成一份合成工程记录，再通过目录工程入口检查它。
+
+```sh
+python -m pip install "numpy>=2.1,<3" "shapely>=2.0,<3"
+python scripts/doctor.py --profile board
+python scripts/board_example.py ws63e runs/sample --folder
+python scripts/board_review.py runs/sample/radio.eprj3 runs/paired
+```
+
+打开 `runs/paired/index.html`。先在“射频路径”中选共网焊盘，沿中间走线依次核对 L1、C2、C3、L2。再看“净空”页各层的占用，确认直边上有一处 14 × 8 mm 的候选区域。切到“回流”可逐段查看相邻参考地。若要模拟地铜缺口，运行 `python scripts/board_review.py --demo esp32-c3 --case split runs/split`，报告会标出 RF-3，返回 3。
+
+检查本地 `.epro2` 时直接传入归档路径。`.eprj3` 要连同原理图和 PCB 目录一起保留。报告写在工程外的新目录。请按实际板材、预留区域和射频要求调整参数，合成记录中的尺寸和元件归属只适用于该例。
 
 ## V2.0 RC 首测预检和分批复查
 

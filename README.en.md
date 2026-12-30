@@ -9,6 +9,22 @@ Trace an RF path on a populated board, compare antenna designs with openEMS, dra
 
 Extract each archive before opening it. The RevB board files are unchanged. Open `RevB/index.html` for the assembly drawing or `RevB/sweep.html` to check VNA sweeps and export a report. Open `review/index.html` to compare antenna layouts and simulations. Both tools run locally in a browser without Python. Their interfaces are in Chinese. To reproduce the numerical checks, use `RevB-RC/README.md` with the matching source archive.
 
+## Cross-probe a board in V2.1 P0
+
+With the source tree containing `scripts/board_review.py`, use Python 3.13 to try a paired schematic and PCB. The examples are synthetic and run offline.
+
+```sh
+python -m pip install "numpy>=2.1,<3" "shapely>=2.0,<3"
+python scripts/doctor.py --profile board
+python scripts/board_review.py --demo ws63e runs/dual
+python scripts/board_review.py --demo esp32-c3 --case split runs/split
+python scripts/board_review.py --demo bmh63 runs/module
+```
+
+Open `index.html` in each new output directory. The WS63EV100 example matches 18 connected pins and separates the communication port on pin 1 from the radar receiver on pin 40. It exits with code 0. The ESP32-C3 example flags a gap under RF-3. The BMH63 example requests evidence of an external port. Both produce reports and exit with code 3. Code 2 means no new report was created.
+
+For your own board, run `python scripts/board_review.py device.eprj3 runs/device`. Keep the adjacent `pcb` and `sch` folders together. A local `.epro2` archive also works. Use `--board 2` to inspect the second PCB. The [report](references/board-review.md) links schematic pins to pads, checks straight-edge clearances on irregular outlines and follows the return path across layers. It never edits the design. Match candidates require a separate review.
+
 ## Check the first sweeps in V2.0 RC
 
 Use [assets/sweep.html](assets/sweep.html) from this source tree or the matching RC bench kit. You can inspect a partial set of files before acquiring more data. The checklist shows the sweep role, units, reference plane, band edges, printed precision and worst in-band point. It identifies records you can keep, re-export or repeat.

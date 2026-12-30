@@ -11,6 +11,10 @@
 | 新建全波仿真、计算线圈 | openEMS 或 FastHenry | 选择 `rf` 或 `nfc` |
 | 在副本绘制天线 | 嘉立创 EDA 专业版及命令行接口 | 选择 `eda` |
 
+## 检查产品板
+
+[产品板检查](board-review.md)需要 NumPy 和 Shapely 2。在同一 Python 环境下运行 `python -m pip install "numpy>=2.1,<3" "shapely>=2.0,<3"`，再用 `python scripts/doctor.py --profile board` 检查。读取已保存的 `.eprj3` 和 `.epro2` 不需要 EDA 客户端。
+
 ## 只安装 Skill 和离线案例
 
 只跑脚本可以直接使用解压目录。要在 Codex 中使用，可以在 PowerShell 中按下列步骤安装并检查文件。若自定义了 Codex 技能目录，请替换目标路径。
@@ -121,7 +125,7 @@ Status values are ok, missing_input, conflict and tool_error. An existing direct
 
 Install the optional Python package `mcp` in the server environment. Start `python mcp/server.py` using a stdio client with ANTENNA_WORKSPACE set to an existing dedicated directory containing only authorized inputs. Use relative paths inside that directory. Keep the source project in a subdirectory. Configure ANTENNA_PY if the solver uses a separate environment.
 
-- Ten tools read inputs without changing them. They are `inspect`, `trace`, `screen`, `sweep`, `sweep_quality`, `pi_sites`, `rf_review`, `bench_decision`, `bench_preflight` and `bench_batches`. `pi_sites` checks the published direct simulation. For `rf_review`, supply a reviewed profile in the same workspace. For a WS63E .kicad_pcb, supply the paired .kicad_sch as the profile. This check always returns an empty editable list.
+- Ten tools read inputs without changing them. They are `inspect`, `trace`, `screen`, `sweep`, `sweep_quality`, `pi_sites`, `rf_review`, `bench_decision`, `bench_preflight` and `bench_batches`. `pi_sites` checks the published direct simulation. Omit `profile` for a paired JLCEDA `.eprj3` or `.epro2` check with `rf_review`. Use optional `board` (one-based), `span` and `depth` (mm) only in this mode. For the earlier rule-based check, supply a reviewed profile in the same workspace. For a WS63E .kicad_pcb, supply the paired .kicad_sch as the profile. This check always returns an empty editable list.
 - Use `bench_preflight(file="raw/A1.s1p", plane="SMA")` for a per-file review. The server also checks the other RevB files in that directory. Omit the plane if unknown. For separate calibrations, use `bench_batches(files=["day1/revb-evidence.json", "day2.zip"])`. It returns individual decisions and changed conditions without combining the sweeps. [Input and output details](rc.md)
 - Use `bench_decision(file="raw/revb-evidence.json")` with the original sweeps and any linked photos beside the record. The server rechecks the files and returns the decision, limits, issue codes and comparison metrics. It omits handwritten identifiers, file digests, raw samples and photo content.
 - `solve`, `place`, `joint`, `tune` and `stitch` require a fresh results directory. Keep a separate workspace for each write.

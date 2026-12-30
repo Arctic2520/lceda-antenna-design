@@ -4,6 +4,20 @@
 
 下表列出各版本的测试条件、预期结果和复现步骤。变更见[提交历史](https://github.com/Arctic2520/lceda-antenna-design/commits/main/)。
 
+## V2.1 P0 产品板检查
+
+用[产品板检查步骤](references/board-review.md)安装依赖并生成报告。先看 `status.json` 的退出码，再打开 `index.html` 定位。下表按可复现的合成记录验收软件行为。真实裸芯片板、网分测量和模型调用分别保留各自的证据。
+
+| 检查目标 | 输入或条件 | 可核对的结果 |
+|---|---|---|
+| 原理图和 PCB 配对 | 生成 `ws63e` 的 `.eprj3` 和 `.epro2`，再试 `missing-sheet`、`swap` | 两种格式的正常记录各有 18 个已接线引脚一致。缺图不借用其他板的页面，错接可定位到引脚 |
+| 芯片和封装 | `ws63`、`ws63e`、`esp32-c3`、`bmh63` | WS63V100 的 40 脚为地，WS63EV100 的 40 脚单列雷达接收。ESP32-C3 从 LNA_IN 出发。模组不推断外接口 |
+| 异形板分层净空 | `ws63` 默认参数，再试 `keepout` 和 `slot` | 四层凹形板可选一条直边。内层障碍占用后无符合尺寸的窗口。穿槽馈线单独标记 |
+| 走线和回流 | `gap`、`reversed`、`split`、`via`、`no-stitch`、`floating-chip` | 分别识别断线、共网电容顺序冲突和地铜缺口。换层要找到连接两侧参考地的地孔。缺少芯片地时不以旁路接地代替 |
+| 离线交互与只读约束 | 检查多板切换、图纸定位、分层显示、稳定输入和 MCP 输出 | 选引脚可见对应焊盘与导线。换板清除选择。输入改变时丢弃本次输出。报告和 MCP 均不授予写入权限 |
+
+在源码根目录运行 `python -m unittest discover -s tests -p "test_board*21.py" -v`。浏览器交互测试需要 Node.js 和 jsdom，标准输入输出客户端测试需要 MCP 包。未安装相关依赖时，按实际跳过项记录验收范围。
+
 ## V2.0 RC1 检查范围
 
 [RC1 下载](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-rc.1) · [离线复核包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-verification.zip) · [校验表](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/SHA256SUMS.txt)
