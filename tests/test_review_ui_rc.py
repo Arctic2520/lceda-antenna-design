@@ -1,0 +1,123 @@
+"""Compare the downloaded UI checklists with Python, including partially corrupt sets."""
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from test_decision20 import ROOT, create, context, wave
+from test_bench_report20 import prepare, ABR, snapshot
+import bench_input
+import bench_preflight as check
+import bench_review
+
+DRIVER = Path(__file__).with_name("review_ui.cjs")
+
+
+def run_viewer(home, cases):
+    (home / "checks.json").write_text(json.dumps(cases), encoding="utf8")
+    before = snapshot(home)
+    r = subprocess.run(
+        ["node", str(DRIVER), str(ROOT / "assets/sweep.html"), str(home)],
+        cwd=DRIVER.parent,
+        encoding="utf8",
+        capture_output=True,
+        timeout=45,
+    )
+    if r.returncode or before != snapshot(home):
+        raise AssertionError(r.stderr[:800] or "viewer changed a source file")
+    return json.loads(r.stdout)
+
+
+@unittest.skipUnless(shutil.which("node"), "Node.js for the local viewer")
+class ReviewViewer(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if subprocess.run(
+            ["node", "-e", "require.resolve('jsdom')"],
+            cwd=DRIVER.parent,
+            capture_output=True,
+            timeout=15,
+        ).returncode:
+            raise unittest.SkipTest("Optional jsdom dependency")
+
+    def setUp(self):
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def compare(self, actual, expected, path=""):
+        if isinstance(expected, dict):
+            self.assertEqual(set(actual), set(expected), path)
+            for k, v in expected.items():
+                self.compare(actual[k], v, path + "." + k)
+        elif isinstance(expected, list):
+            self.assertEqual(len(actual), len(expected), path)
+            for i, (a, b) in enumerate(zip(actual, expected, strict=True)):
+                self.compare(a, b, path + "." + str(i))
+        elif type(expected) in (float, int):
+            self.assertAlmostEqual(actual, expected, delta=1e-9, msg=path)
+        else:
+            self.assertEqual(actual, expected, path)
+
+    def test_file_by_file_browser_comparison(self):
+        d = self.home
+        prepare(d / "direct", ABR[:2], photos=True)
+        prepare(d / "complete", ABR)
+        prepare(d / "diff-plane", ABR[:2], meta=context() | {"load_plane": "J1"})
+        prepare(d / "unknown", ABR[:2], meta=context() | {"load_role": "unknown"})
+        prepare(d / "edge", ABR[:2], bounds=(2390.25, 2490.25))
+        for k in (
+            "bad",
+            "no-plane",
+            "missing",
+            "mixed",
+            "dup",
+            "broken",
+            "format",
+            "load-only",
+            "header",
+            "stale",
+        ):
+            create(d / k, ABR[:2])
+        (d / "missing/A2.s1p").unlink()
+        (d / "bad/A1.s1p").write_text(
+            "! text\n\n# MHz S DB R 50\n2402 -12 4\n! note\n2403 invalid 5\n",
+            encoding="ascii",
+        )
+        (d / "bad/A2.s1p").write_text(
+            wave(-12, 8).replace("MHz", "kHz"), encoding="ascii"
+        )
+        (d / "bad/L1.s1p").unlink()
+        for slot in ("A1", "A2"):
+            (d / "load-only" / (slot + ".s1p")).unlink()
+        (d / "dup/L1.s1p").write_bytes(
+            b"! new comment\n" + (d / "dup/A2.s1p").read_bytes()
+        )
+        (d / "mixed/A2.s1p").write_text(
+            wave(-11, 90, bounds=(2402, 2480)), encoding="ascii"
+        )
+        (d / "broken/A2.s1p").write_bytes(b"\xff\xff")
+        (d / "format/A2.s1p").write_bytes(b"[Version] 2.0\n[End]")
+        (d / "header/A1.s1p").write_text(
+            wave(-11, 2).replace("R 50", "R 75"), encoding="ascii"
+        )
+        prepare(d / "stale")
+        for k in ("R1", "R2"):
+            (d / "stale" / (k + ".s1p")).unlink()
+        expect = {
+            f.name: check.preflight(f, plane=None if f.name == "no-plane" else "SMA")
+            for f in d.iterdir()
+        }
+        expect.update(
+            {"demo-" + s: check.preflight(scenario=s) for s in bench_input.SCENARIOS}
+        )
+        actual = run_viewer(d, list(expect))
+        for k, v in expect.items():
+            with self.subTest(example=k):
+                self.compare(actual[k], v, k)
+        out = d / "presentation"
+        bench_review.publish(out, expect["bad"], "preflight")
+        page = (out / "index.html").read_text(encoding="utf8")
+        self.assertNotIn("instrument-k", page)
+        self.assertNotIn(str(d), page)

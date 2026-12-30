@@ -88,6 +88,8 @@ def parse_touchstone(text, *, diagnostic=False, observe=None, details=None):
                 )
             if not math.isfinite(ref) or ref <= 0:
                 raise ValueError("Invalid reference impedance")
+            if details is not None:
+                details["reference_ohm"] = ref
             continue
         if ref is None:
             raise ValueError("Missing S1P header")

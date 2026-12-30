@@ -115,6 +115,10 @@ main.rc-report{max-width:1080px;margin:clamp(8px,3vw,36px) auto;padding:clamp(14
 <div><b id="pick"></b><p id="how"></p></div>
 <div class="buttons"><button class="alt" id="example">看合成示例</button><button class="alt" id="clear">清空</button></div></div>
 <div id="status" role="status" aria-live="polite"></div>
+<details id="file-review" hidden><summary id="check-summary">逐文件预检</summary>
+<div class="rc-report" id="check-output"></div>
+<div class="buttons"><button class="alt" id="check-save">保存预检清单</button></div>
+</details>
 <details id="evidence-help"><summary>怎样一起核对负载、扫频和照片？</summary>
 <p>请选择同一阶段的全部样板文件与两次独立负载扫频 L1.s1p、L2.s1p。无需换件时可只选 A1、A2 和负载。样板与负载需用同次校准和同一频率表。</p>
 <p>可一并加入 calibration.png 和 assembly.jpg，支持 PNG、JPEG。若已有 revb-evidence.json，请选齐与其对应的原文件。每份扫频最大 4 MiB，每张照片最大 16 MiB。</p></details>
@@ -1037,29 +1041,46 @@ const Sweep = (() => {
     const radius=r=>Math.hypot(r-center,Math.sqrt(r*center)*chord)
     return Math.max(radius(low),radius(high))
   }
-  function parse(raw, limit=-10) {
+  function parse(raw, limit=-10, detail={}) {
     const exponent = {HZ:-6, KHZ:-3, MHZ:0, GHZ:3}
-    const lines = raw.replace(/^\uFEFF/,'').split(/\r\n?|\n/).map(s =>
-      s.split('!',1)[0].trim().toUpperCase().replace(/\s+/g, ' ')).filter(Boolean)
+    const lines=[],numbers=[]
+    raw.replace(/^\uFEFF/,'').split(/\r\n?|\n/).forEach((s,i)=>{
+      const text=s.split('!',1)[0].trim().toUpperCase().replace(/\s+/g,' ')
+      if(text){lines.push(text);numbers.push(i+1)}
+    })
+    Object.assign(detail,{version:'1',error:'header',line:numbers[0]||null})
     if (lines[0] === '[VERSION] 2.0') {
-      if (lines[2] !== '[NUMBER OF PORTS] 1' || lines.at(-1) !== '[END]' ||
+      detail.version='2.0'; detail.error='structure'
+      if (!lines[1]?.startsWith('#') || lines[2] !== '[NUMBER OF PORTS] 1' || lines.at(-1) !== '[END]' ||
           lines[4] !== '[NETWORK DATA]' || lines[3] !== '[NUMBER OF FREQUENCIES] ' + (lines.length-6)) {
         reject('请导出单端口 Touchstone 2.0，核对频点数和结束标识。')
       }
       lines.splice(0,5,lines[1])
       lines.pop()
+      numbers.splice(0,5,numbers[1])
+      numbers.pop()
+      detail.error='header'
+      detail.line=numbers[0]
     }
     const head = /^#\s*(HZ|KHZ|MHZ|GHZ) S (RI|MA|DB) R (\S+)$/.exec(lines.shift())
-    if (!head || num(head[3]) !== 50) reject('需要明确的 50 Ω 单端口文件头，如 # Hz S RI R 50。')
+    if(head){
+      const ref=num(head[3])
+      Object.assign(detail,{unit:head[1],format:head[2],reference_ohm:ref,header_line:numbers[0],error:'reference'})
+    }
+    if (!head || detail.reference_ohm !== 50) reject('需要明确的 50 Ω 单端口文件头，如 # Hz S RI R 50。')
     let last = 0, low = -Infinity, high = -Infinity
     const data = lines.map((s,i) => {
+      detail.line=numbers[i+1];detail.error='number';detail.mhz=null
       const row = s.split(' ')
       if (row.length !== 3) reject('每行需含频率及两个复数分量。仅有幅度的表格无法检查。')
       let [f,x,y] = row.map(num)
       const [digits, exp='0'] = row[0].split('E')
       f = Number(digits+'e'+(Number(exp)+exponent[head[1]]))
+      detail.error='order';detail.mhz=Number.isFinite(f)?f:null
       if (!Number.isFinite(f) || f <= last) reject('请检查频率顺序及重复点。')
       last = f
+      detail.error='reflection'
+      const before=high
       let radius=null
       if(f>=2402&&f<=2480){
         const hx=halfStep(row[1])
@@ -1083,12 +1104,24 @@ const Sweep = (() => {
         y = a*Math.sin(angle)
       }
       if (!(Math.hypot(x,y) < 1)) reject('第 '+(i+1)+' 个频点反射异常，请复查校准。')
+      if(high>before) detail.upper_mhz=f
       return {f,x,y,radius}
     })
-    if (data.length < 3 || data[0].f > 2402 || data.at(-1).f < 2480) reject('频段需覆盖 2402 至 2480 MHz。')
+    Object.assign(detail,{line:null,mhz:null,points:data.length,error:'short'})
+    if(data.length<3) reject('有效频点不足。')
+    detail.range_mhz=[data[0].f,data.at(-1).f]
+    if(data[0].f>2402 || data.at(-1).f<2480){
+      detail.error=Object.values(exponent).some(e=>{
+        const ratio=10**(e-exponent[head[1]])
+        return data[0].f*ratio<=2402 && data.at(-1).f*ratio>=2480
+      })?'unit':'band'
+      detail.line=detail.header_line
+      reject('频段需覆盖 2402 至 2480 MHz。')
+    }
     const band = data.filter(p => p.f >= 2402 && p.f <= 2480)
     const native = band.length
     if (native < 3) reject('带内至少需要三个原始点。')
+    Object.assign(detail,{error:null})
     const edges = []
     for (const f of [2402,2480]) {
       const i = data.findIndex(p => p.f >= f)
@@ -1102,7 +1135,10 @@ const Sweep = (() => {
     }
     let gap = 0
     data.forEach(({f},i) => {
-      if (i && f>2402 && data[i-1].f<2480) gap = Math.max(gap, f-data[i-1].f)
+      if(i && f>2402 && data[i-1].f<2480 && f-data[i-1].f>gap){
+        gap=f-data[i-1].f
+        detail.gap_mhz=[data[i-1].f,f]
+      }
     })
     const value = p => Math.abs(db(p)-limit)<=numericEpsilonDb ? limit : db(p)
     const levels = band.map(value)
@@ -1153,12 +1189,14 @@ const Sweep = (() => {
     if (!['SMA','J1'].includes(plane)) reject('先选实际校准面。')
     if (load!==null && !['independent','calibration','unknown'].includes(load)) reject('请确认负载来源。')
     const limit_db = load ? -20 : -10
-    const traces = [], sweeps = [], warnings = [], repeat = []
+    const traces = [], sweeps = [], warnings = [], repeat = [], details=[]
     let first
     order(entries,load).forEach((input,i)=>{
       if (!demo && /SYNTHETIC|SIMULATION ONLY|合成演示/i.test(input.text)) reject('演示或仿真文件请单独查看。')
       let part
-      try { part=parse(input.text,limit_db) } catch(e) { reject(input.name+' · '+e.message) }
+      const info={}
+      details.push(info)
+      try { part=parse(input.text,limit_db,info) } catch(e) { reject(input.name+' · '+e.message) }
       if (i===0) first = part
       if (part.grid.length!==first.grid.length || part.grid.some((v,j)=>v!==first.grid[j])) {
         reject('频率表不同。请保持起止频率和点数一致，重新校准后另起一组。')
@@ -1196,7 +1234,7 @@ const Sweep = (() => {
       points:first.grid.length,in_band:first.native,max_gap_mhz:first.gap,band_mhz:[2402,2480],
       range_mhz:[first.grid[0],first.grid.at(-1)],interpolated_edges_mhz:first.edges,
       sweeps,repeat,recovery_gamma,warnings,comparison,next_step}
-    return {summary,traces,grid:first.grid}
+    return {summary,traces,grid:first.grid,details}
   }
   function example(scenario='complete') {
     const n=['keep','candidate','calibration','motion'].includes(scenario)?2:scenario==='restore'?4:6
@@ -1228,7 +1266,7 @@ const Sweep = (() => {
     const sha256=hash ? Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') : null
     return {name:f.name,text,sha256}
   }
-  return {inspect, parse, example, db, settings, stems, readFile, handoff}
+  return {inspect, parse, example, db, settings, stems, readFile, handoff, complexPeak}
 })()
 </script>
 <script id="decision-core">
@@ -1731,7 +1769,201 @@ const Bench = (() => {
       '<title>RevB · '+title+'</title></head><body>'+
       template.replace('__SUMMARY__',()=>title).replace('__PAYLOAD__',()=>safe)+'</body></html>'
   }
-  return {evaluate,collect,advance,record,restore,fromFiles,report,verify,page,example,checkExamples,sourceFields,loadFields,partFields}
+  return {evaluate,collect,advance,record,restore,fromFiles,report,verify,page,example,checkExamples,sourceFields,loadFields,partFields,pairs,filled,checkedJson,fields,sameKeys,sha}
+})()
+</script>
+<script id="check-core">
+'use strict'
+const ReviewCheck=(()=>{
+  const order=['L1','L2',...Sweep.stems]
+  const roles={L1:'LOAD',L2:'LOAD',A1:'A',A2:'A',B1:'B',B2:'B',R1:'A2',R2:'A2'}
+  const expected=names=>order.slice(0,names.some(k=>k==='R1'||k==='R2')?8:names.some(k=>k==='B1'||k==='B2')?6:4)
+  const sameGrid=(a,b)=>a.length===b.length&&a.every((f,i)=>f===b[i])
+  const sameTrace=(a,b)=>a.length===b.length&&a.every((p,i)=>p.f===b[i].f&&Math.hypot(p.x-b[i].x,p.y-b[i].y)<1e-11)
+  function firstDiff(a,b){
+    for(let i=0;i<Math.max(a.length,b.length);i++) if(a[i]!==b[i]) return [a[i],b[i]].filter(Number.isFinite)
+    return []
+  }
+  function conclusion(run){
+    const {source,stage,action,confidence,comparison,finding,issues}=run.decision
+    return {source,stage,action,confidence,comparison,finding,issues:issues.filter(i=>i.level!=='note'),
+      peaks:run.board.summary.sweeps.map(({state,worst_db,worst_mhz},i)=>({slot:Sweep.stems[i],state,worst_db,worst_mhz}))}
+  }
+  function gaps(f,names){
+    const list=Bench.sourceFields.filter(k=>!Bench.filled(f[k]))
+    if(!['SMA','J1'].includes(f.plane)) list.push('plane')
+    if(!['measurement','synthetic'].includes(f.kind)) list.push('kind')
+    for(const k of ['manual_revb','setup_unchanged']) if(f[k]!==true) list.push(k)
+    if(f.ufl_mating_count==null) list.push('ufl_mating_count')
+    for(const k of ['load_id','load_plane','load_calibration_id','load_role']) if(!Bench.filled(f[k])) list.push(k)
+    if(names.includes('B1')){
+      for(const k of ['site',...Bench.partFields]) if(!Bench.filled(f.replacement?.[k])) list.push(k)
+    }
+    return list
+  }
+  function create(names,plane,labels){
+    const slots=expected(names),states=Object.keys(labels.state)
+    const rows=Object.fromEntries(slots.map(k=>[k,{slot:k,role:roles[k],status:'keep'}]))
+    const issues=[],traces={}
+    function flag(code,keys=[],at=[],line=null){
+      const status=Object.keys(labels.rules).find(k=>labels.rules[k].includes(code))||'review'
+      const selected=slots.filter(k=>keys.includes(k))
+      issues.push({code,slots:selected,mhz:[...new Set(at.filter(Number.isFinite))],line})
+      for(const k of selected){
+        if(states.indexOf(status)>states.indexOf(rows[k].status)) rows[k].status=status
+      }
+    }
+    function inspect(k,detail,part){
+      const r=rows[k]
+      for(const field of ['unit','format','version','points','range_mhz','reference_ohm']){
+        if(detail[field]!=null) r[field]=detail[field]
+      }
+      if(!part){
+        const at=['band','unit'].includes(detail.error)?detail.range_mhz:[detail.mhz]
+        flag(detail.error||'number',[k],at,detail.line)
+        return
+      }
+      const limit=k.startsWith('L')?-20:-10
+      const {worst_db:peak,worst_mhz:f,printed_bounds_db:interval,gap,edges}=part
+      Object.assign(r,{worst_db:peak,worst_mhz:f,printed_bounds_db:interval,max_gap_mhz:gap})
+      if(edges.length) flag('edge',[k],edges)
+      if(gap>.975+1e-9) flag('coarse',[k],detail.gap_mhz)
+      if(Math.abs(peak-limit)<=1e-10) flag('boundary',[k],[f])
+      else if(interval&&interval[0]<=limit+1e-10&&interval[1]>=limit-1e-10) flag('rounding',[k],[f,detail.upper_mhz])
+      if(k.startsWith('L')&&peak>limit) flag('load_mismatch',[k],[f])
+      traces[k]=part
+    }
+    function pairs(){
+      const ks=Object.keys(traces),grids=[]
+      for(const [i,k] of ks.entries()){
+        const part=traces[k]
+        for(const h of ks.slice(i+1)) if(sameTrace(part.band,traces[h].band)) flag('duplicate',[k,h])
+        const g=grids.find(t=>sameGrid(t.grid,part.grid))
+        if(g) g.names.push(k)
+        else grids.push({names:[k],grid:part.grid})
+      }
+      for(const variant of grids.slice(1)){
+        flag('file_grid',[...grids[0].names,...variant.names],firstDiff(grids[0].grid,variant.grid))
+      }
+      for(let i=0;i<slots.length;i+=2){
+        const keys=slots.slice(i,i+2), [a,b]=keys.map(k=>traces[k])
+        if(!a||!b||!sameGrid(a.grid,b.grid)) continue
+        const delta=Sweep.complexPeak(a.band,b.band),isLoad=i===0,limit=isLoad?-20:-10
+        const sweeps=keys.map(k=>({...rows[k],state:roles[k],passes:rows[k].worst_db<=limit}))
+        const repeat=[{...delta,spread_db:Math.abs(a.worst_db-b.worst_db)}]
+        Bench.pairs({sweeps,limit_db:limit,repeat,interpolated_edges_mhz:[],max_gap_mhz:a.gap},isLoad,code=>{
+          if(['boundary','rounding','edge','coarse'].includes(code)) return
+          flag(code,keys,code==='phase_repeat'?[delta.peak_mhz]:code==='rounding_phase'?[delta.upper_mhz]:[a.worst_mhz,b.worst_mhz])
+        })
+      }
+    }
+    function finish(run=null,f=run?.facts||{plane}){
+      let decision=run?conclusion(run):null
+      if(!f.plane) flag('plane_required')
+      if(decision){
+        for(const i of decision.issues){
+          let {code}=i
+          if(['load_count','grid','coarse','edge','boundary','rounding','load_mismatch','split','phase_repeat',
+              'rounding_phase','margin','load_margin','rounding_margin'].includes(code)) continue
+          if(code==='load_identity'&&f.load_role!=='calibration') code='load_unknown'
+          let keys=slots.filter(k=>roles[k]===i.where&&traces[k]),at=[]
+          if(['recovery_phase','rounding_recovery','recovery_flip'].includes(code)){
+            keys=['A1','A2','R1','R2']
+            const r=run.board.summary.recovery_gamma
+            at=code==='recovery_flip'?keys.map(k=>rows[k].worst_mhz):
+              [code==='recovery_phase'?r.peak_mhz:r.upper_mhz]
+          }else if(code==='rounding_change'){
+            keys=Sweep.stems
+            at=keys.map(k=>rows[k].worst_mhz)
+          }else if(['changed','plane','calibration_changed'].includes(code)) keys=Object.keys(traces)
+          else if(i.level==='missing'&&!['load_identity','load_unknown','hash'].includes(code)) keys=[]
+          flag(code,keys,at)
+        }
+      }
+      const files=Object.values(rows)
+      for(const r of files) r.plane=(r.role==='LOAD'?f.load_plane:f.plane)||null
+      const status=decision?.confidence==='retest'||files.some(r=>['repeat','export'].includes(r.status))?'retest':
+        issues.length||decision?.confidence!=='consistent'?'incomplete':'ready'
+      if(status!=='ready'&&decision?.confidence==='consistent') decision=null
+      return {schema:'revb-preflight/1',source:decision?.source||'file_check',status,plane:f.plane||null,
+        files,issues,missing_fields:gaps(f,slots),decision,assignment:{},calibration_verified:false}
+    }
+    return {slots,issues,flag,inspect,pairs,finish}
+  }
+  function fromRun(run,labels){
+    const sets=[run.load,run.board].filter(Boolean)
+    const keys=sets.flatMap(g=>g.summary.sweeps.map(r=>r.file.slice(0,-4).toUpperCase()))
+    const review=create(keys,run.facts.plane,labels)
+    for(const k of review.slots){
+      const set=k.startsWith('L')?run.load:run.board
+      const i=k.startsWith('L')?Number(k[1])-1:Sweep.stems.indexOf(k)
+      const s=set?.summary
+      if(!s?.sweeps[i]){review.flag('missing',[k]);continue}
+      review.inspect(k,set.details[i],{...s.sweeps[i],gap:s.max_gap_mhz,edges:s.interpolated_edges_mhz,
+        grid:set.grid,band:set.traces[i]})
+    }
+    review.pairs()
+    return review.finish(run)
+  }
+  async function incomplete(files,plane,labels){
+    if(files.length>12) throw Error('请选择一批扫频，分开不同校准。')
+    const scans={},hashes={},photos={}
+    let record=null,badRecord=false,extra=false
+    for(const f of files){
+      const name=f.name.toLowerCase(),k=name.slice(0,-4).toUpperCase()
+      if(name.endsWith('.s1p')&&order.includes(k)) (scans[k]??=[]).push(f)
+      else if(name==='revb-evidence.json'){
+        try{
+          if(record||!f.size||f.size>131072) throw Error()
+          record=Bench.checkedJson((await Sweep.readFile(f)).text)
+          if(!record?.digests) throw Error()
+        }catch{badRecord=true}
+      }else if(/^(calibration|assembly)\.(png|jpe?g)$/.test(name)){
+        const key=name.split('.')[0]
+        if(photos[key]||!f.size||f.size>16777216) badRecord=true
+        else photos[key]=(await Bench.sha(await f.arrayBuffer()))
+      }else extra=true
+    }
+    const state=create([...Object.keys(scans),...Object.keys(record?.digests||{})],plane||null,labels)
+    const {flag}=state
+    if(extra) flag('extra')
+    for(const k of state.slots){
+      if(!scans[k]){flag('missing',[k]);continue}
+      if(scans[k].length!==1){flag('ambiguous',[k]);continue}
+      const file=scans[k][0]
+      if(!file.size||file.size>4194304){flag('unreadable',[k]);continue}
+      let text
+      try{
+        const entry=await Sweep.readFile(file)
+        text=entry.text; hashes[k]=entry.sha256
+      }catch{flag('unreadable',[k]);continue}
+      if(/SYNTHETIC|SIMULATION ONLY|合成演示/i.test(text)){flag('sample',[k]);continue}
+      const detail={}
+      let part
+      try{part=Sweep.parse(text,k.startsWith('L')?-20:-10,detail)}
+      catch{state.inspect(k,detail,null);continue}
+      try{await Bench.checkExamples([{traces:[part.band]}])}
+      catch{flag('sample',[k]);continue}
+      state.inspect(k,detail,part)
+    }
+    state.pairs()
+    let facts={plane}
+    if(record&&!badRecord){
+      try{
+        const f=Bench.fields(record.facts)
+        const failed=state.slots.filter(k=>record.digests[k]!==hashes[k])
+        if(failed.length) flag('binding',failed)
+        else if(plane&&f.plane!==plane) flag('binding',Object.keys(scans))
+        else if(record.schema!=='revb-evidence/1'||Object.keys(record).length!==3||
+            !Bench.sameKeys(record.digests,hashes)||!Bench.sameKeys(f.support||{},photos)) flag('binding')
+        else facts=f
+      }catch{badRecord=true}
+    }
+    if(badRecord) flag('record_invalid')
+    if(plane&&!state.issues.length) flag('not_checked')
+    return state.finish(null,facts)
+  }
+  return {fromRun,incomplete,conclusion,sameGrid,sameTrace}
 })()
 </script>
 <script id="archive-core">
@@ -1865,6 +2097,24 @@ function guide() {
   byId('setup').textContent=a+'–'+b+' MHz　·　'+n+' 点　·　步进 '+((b-a)/(n-1))+' MHz　·　50 Ω'
 }
 const terms=JSON.parse(byId('bench-labels').textContent)
+const fileLabels=JSON.parse(byId('check-labels').textContent)
+let presentCheck=null
+function showCheck(data,open=false){
+  presentCheck=data
+  const box=byId('file-review')
+  box.hidden=!data
+  byId('check-output').replaceChildren()
+  byId('check-save').disabled=!data
+  if(!data){box.open=false;return}
+  const keep=data.files.filter(f=>f.status==='keep').length
+  byId('check-summary').textContent='逐文件预检　'+keep+' / '+data.files.length+' 份可保留 · '+
+    (data.status==='ready'?'已核对':data.status==='retest'?'先复测':'待补齐')
+  ReviewView(byId('check-output'),{data,labels:fileLabels,words:terms})
+  if(open) box.open=true
+}
+byId('check-save').onclick=()=>{
+  if(presentCheck) downloadFile('revb-preflight.json',JSON.stringify(presentCheck,null,2)+'\n','application/json')
+}
 const field=name=>byId('record').elements.namedItem(name)
 let run=null,originals=[]
 function initRecord(data) {
@@ -1919,6 +2169,7 @@ function showPreview(){
   byId('export').textContent=demo?'生成合成示例报告':local?'生成本机详版':'一键生成分享报告'
 }
 function refreshDecision(){
+  showCheck(run?.board?ReviewCheck.fromRun(run,fileLabels):null)
   const d=run.decision,board=Boolean(run.board),demo=d.source==='synthetic'
   const s=active.summary
   const explain=byId('warnings')
@@ -1969,6 +2220,7 @@ function recompute(){
     refreshDecision()
     return true
   } catch(e){
+    showCheck(null)
     byId('save-record').disabled=byId('export').disabled=byId('download').disabled=byId('private').disabled=true
     byId('verify-prior').disabled=true
     byId('archive-raw').disabled=true
@@ -2051,6 +2303,7 @@ byId('archive-raw').onclick=async()=>{
 }
 function reset() {
   version++
+  showCheck(null)
   active=plot=run=null
   selectedTrace=-1
   originals=[]
@@ -2077,7 +2330,7 @@ function reset() {
   const board=byId('mode').value==='board'
   byId('evidence-help').hidden=!board
   byId('pick').textContent=board?'可拖入 2、4 或 6 份样板扫频和负载记录':'可拖入 1 或 2 份负载文件'
-  byId('how').textContent=board?'可同时加入 L1、L2、照片和本机记录，或单独导入本机原件 ZIP。':'只选择同一负载的记录，文件名请避开样板的 A、B、R 编号。'
+  byId('how').textContent=board?'可同时加入 L1、L2、照片和本机记录，或单独导入原件 ZIP。未选校准面时只做文件预检。':'只选择同一负载的记录，文件名请避开样板的 A、B、R 编号。'
   message('')
 }
 function cursor() {
@@ -2193,18 +2446,30 @@ function render(data) {
 }
 async function readFiles(files) {
   reset()
-  const token=version
+  const token=version,mode=byId('mode').value,plane=byId('plane').value
+  let expanded=false
   try{
-    const mode=byId('mode').value
-    if(!byId('plane').value) throw Error('先选择实际校准面。若不确定，请向测量者核实。')
     message('正在读取本机文件…')
     if(mode==='board'&&files.length===1&&files[0].name.toLowerCase().endsWith('.zip')){
       files=await RawBundle.restore(files[0])
       if(token!==version) return
     }
-    const data=await Bench.collect(files,byId('plane').value,mode)
+    expanded=true
+    if(!plane) throw Error('尚未选择校准面。请先核对文件，再按实际校准面重新导入。')
+    const data=await Bench.collect(files,plane,mode)
     if(token===version) {originals=files;render(data)}
   }catch(e){
+    if(token!==version) return
+    if(mode==='board'&&expanded&&files.length&&files.length<=12){
+      try{
+        const result=await ReviewCheck.incomplete(files,plane,fileLabels)
+        if(token!==version) return
+        reset()
+        showCheck(result,true)
+        message(e.message,true)
+        return
+      }catch{}
+    }
     if(token===version){reset();message(e.message,true)}
   }
 }
@@ -2234,7 +2499,7 @@ byId('next-files').onchange=async e=>{
 }
 byId('grid').onchange=()=>{reset();guide()}
 byId('choose').onclick=()=>{
-  if(!byId('plane').value){message('请先选择校准面，再导入文件。',true);byId('plane').focus();return}
+  if(!byId('plane').value&&byId('mode').value!=='board'){message('请先选择校准面，再导入文件。',true);byId('plane').focus();return}
   byId('files').click()
 }
 byId('files').onchange=e=>readFiles([...e.target.files])

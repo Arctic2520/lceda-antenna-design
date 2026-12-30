@@ -167,6 +167,8 @@ class Review:
                 }
             )
         if ref != 50:
+            row.pop("points", None)
+            row.pop("range_mhz", None)
             self.flag("reference", [k], line=detail["header_line"])
             return
         mismatch = band_problem(*detail["range_mhz"], detail["unit"])
