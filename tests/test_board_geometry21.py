@@ -269,12 +269,33 @@ class ReturnPath(unittest.TestCase):
             t = next(r for k, i, r in board.rows if i == "RF-3")
             board.rows.append(("LINE", "stub", dict(t, endX=560, endY=-550)))
 
-        for scene, signals in [evaluate("reversed"), evaluate(mutate=branch)]:
-            self.assertFalse(signals[0]["passed"])
-            self.assertIsNone(signals[0]["matching_order"])
-            self.assertIn(
-                "matching_order_unverified", [i["code"] for i in signals[0]["issues"]]
-            )
+        _, signals = evaluate(mutate=branch)
+        self.assertFalse(signals[0]["passed"])
+        self.assertIsNone(signals[0]["matching_order"])
+        self.assertIn(
+            "matching_order_unverified", [i["code"] for i in signals[0]["issues"]]
+        )
+
+    def test_signal_return_and_matching_have_independent_verdicts(self):
+        for case, signal, ret, order in [
+            ("clear", True, True, "verified"),
+            ("reversed", True, True, "conflict"),
+            ("split", True, False, "verified"),
+            ("gap", False, None, "unverified"),
+            ("no-stitch", True, False, "verified"),
+        ]:
+            d = evaluate(case)[1][0]
+            self.assertIs(d["signal_passed"], signal)
+            self.assertIs(d["return_passed"], ret)
+            self.assertEqual(d["order_status"], order)
+            self.assertEqual(d["passed"], case == "clear")
+            if case == "reversed":
+                checks = d["matching_order"]
+                self.assertEqual(checks["expected"], ["L1", "C2", "C3", "L2"])
+                self.assertEqual(
+                    [c["ref"] for c in checks["contacts"]], ["L1", "C3", "C2", "L2"]
+                )
+                self.assertFalse(checks["consistent"])
 
     def test_shunt_ground_cannot_mask_a_missing_chip_ground(self):
         for chip in ("esp32-c3", "ws63e", "ws63"):

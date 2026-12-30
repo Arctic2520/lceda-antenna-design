@@ -346,6 +346,9 @@ def for_tool(root, name, *, depth=8, board=None, span=14):
                         dict(
                             source=identifier(r["source"]),
                             passed=r["passed"],
+                            signal_passed=r["signal_passed"],
+                            return_passed=r["return_passed"],
+                            order_status=r["order_status"],
                             gap_count=sum(
                                 not s["covered"] for s in r["reference_spans"]
                             ),

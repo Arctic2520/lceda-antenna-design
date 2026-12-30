@@ -188,20 +188,23 @@ def matching_order(cu, path):
         intervals.append(sorted(float(route.project(pt)) for pt in cut.boundary.geoms))
     if intervals[-1][0] < intervals[0][0]:
         intervals = [[route.length - b, route.length - a] for a, b in intervals]
+    ordered = sorted(zip(intervals, refs))
     if (
         intervals[0][0] > TOL
         or route.length - intervals[-1][1] > TOL
-        or any(u[1] + TOL >= v[0] for u, v in zip(intervals, intervals[1:]))
+        or any(u[0][1] + TOL >= v[0][0] for u, v in zip(ordered, ordered[1:]))
     ):
         return None
     return dict(
+        expected=refs,
+        consistent=[ref for _, ref in ordered] == refs,
         net=step["net"],
         layer=tracks[0].layers[0],
         contacts=[
             dict(
                 ref=r, feature=by_ref[r].index, start_mm=round(a, 5), end_mm=round(b, 5)
             )
-            for r, (a, b) in zip(refs, intervals)
+            for (a, b), r in ordered
         ],
     )
 
@@ -221,11 +224,23 @@ def _check(cu, path, margin, stitch_mm, launch_mm):
     if not scene.verified:
         issue("stack_unverified")
     order = None
+    order_status = "not_evaluated"
     if path["candidates"]:
         order = matching_order(cu, path)
         if order is None:
+            order_status = "unverified"
             issue("matching_order_unverified", cu.by_net[path["steps"][1]["net"]])
+        elif not order["consistent"]:
+            order_status = "conflict"
+            issue(
+                "matching_order_conflict",
+                [scene.features[c["feature"]] for c in order["contacts"]],
+                net=order["net"],
+                expected=order["expected"],
+                observed=[c["ref"] for c in order["contacts"]],
+            )
         else:
+            order_status = "verified"
             path["basis"] = "topology_package_and_trace_order"
     ground = path["ground"]
     ground_pads, g_roots, absent = cu.terminals(path["grounds"])
@@ -392,8 +407,40 @@ def _check(cu, path, margin, stitch_mm, launch_mm):
     for f in cu.by_net.get(ground, []):
         if root is not None and root in cu.roots(f):
             overlaps(f)
+    # A component-order conflict must not be presented as a broken ground.
+    # A partial signal trace does not prove full-path return coverage.
+    codes = {i["code"] for i in issues}
+    signal_faults = {
+        "feed_open",
+        "trace_geometry_missing",
+        "signal_outside_substrate",
+        "isolated_signal_copper",
+        "rf_copper_needs_review",
+    }
+    return_faults = {
+        "ground_not_continuous",
+        "stack_unverified",
+        "reference_layer_unknown",
+        "launch_only",
+        "reference_gap",
+        "reference_not_proven",
+        "via_reference_unknown",
+        "return_via_missing",
+    }
+    signal_nets = {leg["net"] for leg in legs}
+    foreign = {n for i in issues if i["code"] == "foreign_contact" for n in i["nets"]}
+    signal_ok = bool(legs) and not (codes & signal_faults or foreign & signal_nets)
+    if codes & return_faults or ground in foreign:
+        return_ok = False
+    elif not spans or not signal_ok:
+        return_ok = None
+    else:
+        return_ok = True
     return dict(
         source=path["source"],
+        signal_passed=signal_ok,
+        return_passed=return_ok,
+        order_status=order_status,
         role=path["role"],
         legs=legs,
         matching_order=order,

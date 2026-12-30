@@ -73,6 +73,7 @@ header button:hover{background:#264a5a}
 .filter button{font-size:13px;padding:4px 9px}
 #schematic{margin-top:14px}
 #schematic[hidden]{display:none}
+#detail button{justify-self:start;color:var(--teal);font-size:13px;margin-top:4px}
 #paper{width:100%;height:220px;display:block;background:#f2f7f7}
 #schem-text{padding:10px 15px;font-size:14px;overflow-wrap:anywhere}
 #note{padding:15px 18px;margin-top:16px}
@@ -134,7 +135,7 @@ const code={
   duplicate_pcb_pad:'同号焊盘须核实',symbol_pins_missing:'缺少符号引脚',symbol_conflict:'符号与器件不匹配',device_conflict:'器件标识不一致',uid_conflict:'实例标识不一致',footprint_conflict:'封装标识不一致',
   net_conflict:'网络名称不一致',multiple_wire_labels:'同段导线出现多个网络名',disjoint_wire:'同组导线不相连',unwired_symbol_pin:'原理图未接线',unassigned_pad:'焊盘没有对应网络',pin_group_conflict:'同段引脚分属不同 PCB 网络',unresolved_wire:'导线无网标，证据不足',
   ground_pin_conflict:'接地焊盘与原理图不一致',ground_pin_missing:'缺少接地引脚',ground_net_ambiguous:'无法确定单一参考地',network_cycle:'通路成环或过长',terminal_missing:'未找到可确认的天线端子',branch_ambiguous:'射频支路不唯一',unknown_rf_branch:'存在未识别的射频支路',
-  footprint_geometry_unresolved:'封装内有待复核的图形',copper_text_unresolved:'铜层文字占用范围待核对',orphan_poured:'实际填铜未关联铺铜区',duplicate_instance_id:'器件实例标识重复',matching_order_unverified:'共网电容顺序与线路不符或无法确认',
+  footprint_geometry_unresolved:'封装内有待复核的图形',copper_text_unresolved:'铜层文字占用范围待核对',orphan_poured:'实际填铜未关联铺铜区',duplicate_instance_id:'器件实例标识重复',matching_order_unverified:'无法沿走线确认共网电容顺序',matching_order_conflict:'共网电容顺序与预期相反',
   schematic_disagreement:'信号网络与原理图不一致',matching_site_unconfirmed:'不能区分匹配网络和滤波器',shared_shunts_ambiguous:'同网并联位号归属不明',
   ground_not_continuous:'接地焊盘没有连接到同一铜面',foreign_contact:'异网铜形相交',feed_open:'同名馈线没有连通',trace_geometry_missing:'找不到实际走线',signal_outside_substrate:'馈线穿过槽孔或越过板框',
   isolated_signal_copper:'信号铜形存在孤岛',rf_copper_needs_review:'需要核对非走线射频铜形',reference_layer_unknown:'未确定相邻参考层',reference_gap:'下方参考地有缺口',reference_not_proven:'未证实下方参考地',via_reference_unknown:'换层前后参考层不明',return_via_missing:'未找到可验证的就近回流孔',launch_only:'过孔避空覆盖整段，需人工核对',
@@ -215,13 +216,20 @@ function renderPCB(){
   }
   layers()
 }
-function pinDetail(p){
+function pinDetail(p,whole=false){
   if(!p)return;
   const s=p.schematic,labels=(s.labels||[]).join(' / ')||'无网标';
   const box=feature(p.features[0])?.box;
   const coord=box?' · X '+fmt((box[0]+box[2])/2)+'  Y '+fmt((box[1]+box[3])/2)+' mm':'';
-  locate(p.features,p.terminal+'　'+(p.net||'空')+' · '+status[p.status]+coord,'图纸 '+labels+'　·　PCB 焊盘 '+(p.pad_ids.join(', ')||'未找到')+'　'+p.reasons.map(reason).join('、'),[],p.status==='review');
-  if(p.features.length)focus();
+  const copper=p.net?b.features.filter(f=>f.net===p.net&&['PAD','LINE','VIA','TEARDROP','FILL','POLY','POURED'].includes(f.kind)):[];
+  const ids=whole?copper.map(f=>f.index):p.features;
+  const txt='图纸 '+labels+'　·　PCB 焊盘 '+(p.pad_ids.join(', ')||'未找到')+'　'+p.reasons.map(reason).join('、');
+  locate(ids,p.terminal+'　'+(p.net||'空')+' · '+status[p.status]+coord,txt+(whole?'　·　高亮同网图元，连通性另看回流页。':''),[],p.status==='review');
+  if(ids.length)focus();
+  if(copper.length>p.features.length){
+    const toggle=button(whole?'返回当前焊盘':'查看同网铜形 · '+copper.length+' 项',()=>pinDetail(p,!whole));
+    toggle.id='pin-net';$('detail').append(toggle)
+  }
   if(!s.at)return;
   const sheet=b.schematics.find(x=>x.id===s.sheet);
   if(!sheet)return;
@@ -285,14 +293,15 @@ function showIssues(){
   for(const [key,items]of grouped){
     if(items.length>1)head(reason(key)+' · '+items.length+' 项');
     for(const r of items){
-      const description=[short(sourceName(r),99),r.layer?layer(r.layer):'',r.count?r.count+' 个引脚':'',Number.isFinite(r.uncovered_mm2)?'未覆盖 '+r.uncovered_mm2+' mm²':''].filter(Boolean).join(' · ');
+      const description=[short(sourceName(r),99),r.observed?'实际 '+r.observed.join(' → ')+'，预期 '+r.expected.join(' → '):'',r.layer?layer(r.layer):'',r.count?r.count+' 个引脚':'',Number.isFinite(r.uncovered_mm2)?'未覆盖 '+r.uncovered_mm2+' mm²':''].filter(Boolean).join(' · ');
       let ids=r.features;
       if(!ids.length&&r.id)ids=b.features.filter(f=>f.id===r.id||f.id.startsWith(r.id+'#')).map(f=>f.index);
       entry(reason(key),description||'查看工程信息与检查依据',()=>{
         if(key==='pin_review'){pinFilter='review';search='';openTab('pins');return}
         if(key==='no_clear_window'){openTab('edges');return}
         if(r.terminal&&pinOf(r.terminal)&&!r.gaps){pinDetail(pinOf(r.terminal));return}
-        locate(ids,reason(key),description,r.gaps||[],true)
+        locate(ids,reason(key),description,r.gaps||[],true);
+        if(key==='matching_order_conflict')focus()
       },true)
     }
   }
@@ -321,9 +330,10 @@ function showPaths(){
     if(order){
       const line=order.contacts.map(t=>t.ref).join(' → ');
       const ext=order.contacts.map(t=>t.ref+' '+fmt(t.start_mm)+'–'+fmt(t.end_mm)).join('，');
-      entry('共网焊盘顺序 · '+line,layer(order.layer)+' · '+order.net,()=>{
-        locate(order.contacts.map(t=>t.feature),line,'沿走线从芯片侧起算，单位 mm。'+ext); focus()
-      })
+      const why=order.consistent?'顺序一致':'预期 '+order.expected.join(' → ');
+      entry('共网焊盘顺序 · '+line,layer(order.layer)+' · '+order.net+' · '+why,()=>{
+        locate(order.contacts.map(t=>t.feature),line,why+'。沿走线从芯片侧起算，单位 mm。'+ext,[],!order.consistent); focus()
+      },!order.consistent)
     }
     for(const step of path.steps){
       const parts=step.pads.join('、'),features=b.features.filter(f=>f.net===step.net).map(f=>f.index);
@@ -392,6 +402,9 @@ function showReturn(){
   if(!b.reference.length)hint('本板没有可追踪的射频路径。',true)
   for(const r of b.reference){
     head(r.source+' · '+role(r.role));
+    const status=r.return_passed===null?'回流未判定':r.return_passed?'回流已核对':'回流待核对';
+    const order={verified:'顺序一致',conflict:'元件顺序冲突',unverified:'顺序未确认',not_evaluated:'未判定元件顺序'}[r.order_status];
+    hint([r.signal_passed?'信号连通':'信号待核对',status,order].join('　·　'),!r.passed);
     entry('地网络 '+(r.ground_net||'未确认')+' · '+r.ground_islands+' 组连接',
       r.ground_pads.map(i=>feature(i).terminal).join('、'),()=>locate(r.ground_pads,'接地焊盘',r.ground_net||''),r.ground_islands!==1);
     for(const leg of r.legs){
@@ -432,12 +445,14 @@ function loadBoard(){
   const bounds=b.outline?.box;
   $('size').textContent=bounds?fmt(bounds[2]-bounds[0])+' × '+fmt(bounds[3]-bounds[1])+' mm　·　'+b.layer_order.length+' 个铜层　·　'+b.outline.cutouts+' 处内孔或槽':'板框待核对';
   $('stats').replaceChildren();
-  const count=b.reference.filter(x=>x.passed).length;
+  const count=b.reference.filter(x=>x.return_passed===true).length;
+  const signal=b.reference.filter(x=>x.signal_passed).length;
+  const refs=b.reference.length;
   const metrics=[
     ['pins',b.pin_counts.matched,'引脚一致',b.pin_counts.review+' 个待核对',false],
-    ['paths',b.paths.length,'射频路径',b.radio_devices.length+' 个相关器件',false],
+    ['paths',b.paths.length,'射频路径',refs?'信号连通 '+signal+' / '+refs:b.radio_devices.length+' 个相关器件',false],
     ['edges',b.edges.filter(e=>e.state==='fits_geometry').length,'可放板边',cfg.span+' × '+cfg.depth+' mm 净空',false],
-    ['issues',b.issues.length,'待核对项','回流检查通过 '+count+' / '+b.reference.length,needs]
+    ['issues',b.issues.length,'待核对项',refs?'回流已核对 '+count+' / '+refs:'未确认射频路径',needs]
   ];
   for(const [key,n,label,desc,alert]of metrics){
     const btn=button('',()=>openTab(key));btn.append(el('strong',n,alert?'orange':''),el('span',label),el('small',desc));$('stats').append(btn)
@@ -448,7 +463,7 @@ function loadBoard(){
   $('method').replaceChildren();
   const lines=[
     '文档版本 '+(b.version||'未识别')+'。按工程的板卡标识配对 '+b.schematics.length+' 张原理图页。图中 X 向右、Y 向下，PCB 用毫米，原理图使用独立图页坐标。',
-    '检查矩形为 '+cfg.span+' × '+cfg.depth+' mm，板边沿直线段逐段检查，排除缺口与槽孔。按焊盘包围范围预留器件空间，仍需核对器件本体和外壳。报告样例尺寸可通过命令行修改。',
+    '检查矩形为 '+cfg.span+' × '+cfg.depth+' mm，板边沿直线段逐段检查，排除缺口与槽孔。按可读取的器件外形与焊盘包围范围预留空间，仍需核对器件本体和外壳。报告样例尺寸可通过命令行修改。',
     '相邻铜层顺序'+(b.stack_verified?'已核对':'待确认')+'。以实际填充的连续地铜作参考，忽略计划铺铜与自交预览。过孔附近单独排除半径 '+cfg.launch+' mm 的启动区，在 '+cfg.stitch+' mm 内查找同时连接两侧参考地的回流孔。以上参数用于几何排查，不能说明阻抗合格。',
     '筛查只提供候选位置。改变工程、层叠或检查参数后请重新生成。输出仅供本机复核。'
   ];

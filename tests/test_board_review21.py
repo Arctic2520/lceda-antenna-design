@@ -69,7 +69,7 @@ class PairedReview(unittest.TestCase):
             "no-return": "ground_not_continuous",
             "swap": "pin_review",
             "shunts": "shared_shunts_ambiguous",
-            "reversed": "matching_order_unverified",
+            "reversed": "matching_order_conflict",
             "floating-chip": "ground_pin_missing",
             "label": "pin_review",
             "missing-sheet": "schematic_missing",
@@ -255,10 +255,11 @@ class PairedReview(unittest.TestCase):
             self.skipTest("Optional jsdom dependency")
         r = review.review(demo="ws63e")
         r["boards"][0]["title"] = '</script><img id="untrusted" src=x>'
-        for case in ("split", "swap", "clear"):
+        for case in ("split", "swap", "clear", "reversed"):
             b = inspect(demo="esp32-c3", case=case)
             b["pcb_index"] = len(r["boards"]) + 1
             r["boards"].append(b)
+        b = r["boards"][3]
         b["outline"] = None
         b["features"] = []
         for pin in b["pins"]:
