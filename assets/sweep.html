@@ -135,6 +135,7 @@ main.rc-report{max-width:1080px;margin:clamp(8px,3vw,36px) auto;padding:clamp(14
 <button id="batch-choose">选择多份原件 ZIP</button><button class="alt" id="batch-demo">看两批合成示例</button>
 <button class="alt" id="batch-clear">清空复查</button></div>
 <p role="status" aria-live="polite" id="batch-status"></p>
+<details id="batch-local" hidden><summary>核对本机文件与批号对应关系</summary><ol id="batch-names" style="overflow-wrap:anywhere"></ol><p>本机文件名不写入分批报告。</p></details>
 <div id="batch-view" class="rc-report"></div>
 <div class="buttons" id="batch-actions" hidden>
 <button id="batch-html">保存分批报告</button><button class="alt" id="batch-json">下载分批摘要</button></div>
@@ -928,7 +929,26 @@ function ReviewView(root,{data,labels,words}){
   const chip=(p,text,state)=>add(p,'span',text,'rc-badge rc-'+state)
   const number=(v,n=6)=>Number.isFinite(v)?String(Number(v.toFixed(n))).replace('-','−'):'—'
   const freq=v=>number(v)+' MHz'
-  const db=v=>number(v,6)+' dB'
+  const db=v=>{
+    const limit=[-10,-20].find(x=>Number(v.toFixed(6))===x&&v!==x)
+    return (limit?(v>limit?'大于 ':'小于 '):'')+number(v,6)+' dB'
+  }
+  const unit={HZ:'Hz',KHZ:'kHz',MHZ:'MHz',GHZ:'GHz'}
+  function precision(cell,f){
+    const range=f.printed_bounds_db
+    if(range){
+      const bounds=range.map(v=>number(v,6))
+      const scale=bounds[0]!==bounds[1]?bounds.join(' 至 ')+' dB':
+        '范围宽度 < 0.000001 dB'
+      add(cell,'span',scale)
+    }else add(cell,'span','—')
+    if(f.printed_step){
+      const show=v=>!v?'—':v<.0001?v.toExponential(0):number(v,6)
+      const [x,y]=f.printed_step.map(show)
+      const label=f.format==='RI'?'实 / 虚　'+x+' / '+y:'幅 / 相　'+x+(f.format==='DB'?' dB':'')+' / '+y+'°'
+      add(cell,'small',label)
+    }
+  }
   const names=keys=>keys.map(k=>labels.fields[k]||k).join('、')
   const range=r=>r.range_mhz.map(f=>number(f,9)).join(' – ')
   function heading(caption,title,desc){
@@ -957,7 +977,8 @@ function ReviewView(root,{data,labels,words}){
     const {files,issues,missing_fields,decision}=data
     const good=files.filter(f=>f.status==='keep').length
     const ready=data.status==='ready'
-    const title=ready?'已完成同板核对':data.status==='retest'?'先核对原件和复测条件':'先补齐记录，再判断换件'
+    const title=ready?'已完成同板核对':data.status==='retest'?'先核对原件和复测条件':
+      data.status==='reexport'?'先核对仪器导出设置':'先补齐记录，再判断换件'
     heading(words.source[data.source]+'　/　'+(data.plane||'校准面待确认'),title,
       files.length+' 个文件位置，'+good+' 份可保留。这里检查记录能否使用，天线是否达标请看带内判断。')
     if(decision) add(root,'p','同板建议　'+words.action[decision.action],'rc-guide')
@@ -974,22 +995,22 @@ function ReviewView(root,{data,labels,words}){
     }
     if(missing_fields.length) add(root,'p','记录待核实　'+names(missing_fields),'rc-guide')
     add(root,'h3','原始扫频清单')
-    const row=table(['文件与角色','校准面','原格式','范围（MHz）','带内最差点','末位舍入范围（dB）','处理'])
+    const row=table(['文件与角色','校准面','原格式','范围（MHz）','带内最差点','舍入范围与导出步长','处理'])
     for(const f of files){
       row([
         td=>{add(td,'b',f.slot+'.s1p');add(td,'small',labels.slot[f.slot])},
         f.plane||'待确认',
-        td=>{add(td,'span',f.format?(f.unit+' · '+f.format):'—')
+        td=>{add(td,'span',f.format?(unit[f.unit]+' · '+f.format):'—')
           if(f.reference_ohm) add(td,'small',number(f.reference_ohm)+' Ω · TS '+f.version)},
         td=>{add(td,'span',f.range_mhz?range(f):'—')
           if(f.points) add(td,'small',f.points+' 点')},
         td=>{add(td,'span',f.worst_mhz==null?'—':db(f.worst_db))
           if(f.worst_mhz!=null) add(td,'small',freq(f.worst_mhz))},
-        f.printed_bounds_db?f.printed_bounds_db.map(v=>number(v,8)).join(' 至 '):'—',
+        td=>precision(td,f),
         td=>chip(td,labels.state[f.status],f.status)
       ])
     }
-    add(root,'p','保留所有原件。校准、接线或姿态改变时另起一批。末位范围只反映文件的数值舍入，未计入仪器误差。','rc-foot')
+    add(root,'p','保留所有原件。校准、接线或姿态改变时另起一批。步长取带内最粗的末位，实 / 虚指实部和虚部，幅 / 相指幅度和相位。舍入范围未计入仪器误差。','rc-foot')
     return
   }
   if(data.schema!=='revb-batches/1') throw Error('未知的复查记录。')
@@ -1093,6 +1114,7 @@ const Sweep = (() => {
     }
     if (!head || detail.reference_ohm !== 50) reject('需要明确的 50 Ω 单端口文件头，如 # Hz S RI R 50。')
     let last = 0, low = -Infinity, high = -Infinity
+    const printed_step=[0,0]
     const data = lines.map((s,i) => {
       detail.line=numbers[i+1];detail.error='number';detail.mhz=null
       const row = s.split(' ')
@@ -1107,14 +1129,15 @@ const Sweep = (() => {
       const before=high
       let radius=null
       if(f>=2402&&f<=2480){
-        const hx=halfStep(row[1])
+        const hx=halfStep(row[1]),hy=halfStep(row[2],head[2]!=='RI')
+        printed_step[0]=Math.max(printed_step[0],2*hx)
+        printed_step[1]=Math.max(printed_step[1],2*hy)
         if(head[2]==='RI'){
-          const hy=halfStep(row[2])
           radius=Math.hypot(hx,hy)
           low=Math.max(low,Math.hypot(Math.max(0,Math.abs(x)-hx),Math.max(0,Math.abs(y)-hy)))
           high=Math.max(high,Math.hypot(Math.abs(x)+hx,Math.abs(y)+hy))
         }else{
-          radius=polarRadius(head[2],x,hx,halfStep(row[2],true))
+          radius=polarRadius(head[2],x,hx,hy)
           low=Math.max(low,x-hx)
           high=Math.max(high,x+hx)
         }
@@ -1145,7 +1168,7 @@ const Sweep = (() => {
     const band = data.filter(p => p.f >= 2402 && p.f <= 2480)
     const native = band.length
     if (native < 3) reject('带内至少需要三个原始点。')
-    Object.assign(detail,{error:null})
+    Object.assign(detail,{error:null,printed_step})
     const edges = []
     for (const f of [2402,2480]) {
       const i = data.findIndex(p => p.f >= f)
@@ -1849,7 +1872,7 @@ const ReviewCheck=(()=>{
       }
       const limit=k.startsWith('L')?-20:-10
       const {worst_db:peak,worst_mhz:f,printed_bounds_db:interval,gap,edges}=part
-      Object.assign(r,{worst_db:peak,worst_mhz:f,printed_bounds_db:interval,max_gap_mhz:gap})
+      Object.assign(r,{worst_db:peak,worst_mhz:f,printed_bounds_db:interval,printed_step:detail.printed_step,max_gap_mhz:gap})
       if(edges.length) flag('edge',[k],edges)
       if(gap>.975+1e-9) flag('coarse',[k],detail.gap_mhz)
       if(Math.abs(peak-limit)<=1e-10) flag('boundary',[k],[f])
@@ -1906,7 +1929,8 @@ const ReviewCheck=(()=>{
       }
       const files=Object.values(rows)
       for(const r of files) r.plane=(r.role==='LOAD'?f.load_plane:f.plane)||null
-      const status=decision?.confidence==='retest'||files.some(r=>['repeat','export'].includes(r.status))?'retest':
+      const status=decision?.confidence==='retest'||files.some(r=>r.status==='repeat')?'retest':
+        files.some(r=>r.status==='export')?'reexport':
         issues.length||decision?.confidence!=='consistent'?'incomplete':'ready'
       if(status!=='ready'&&decision?.confidence==='consistent') decision=null
       return {schema:'revb-preflight/1',source:decision?.source||'file_check',status,plane:f.plane||null,
@@ -2219,7 +2243,7 @@ function showCheck(data,open=false){
   if(!data){box.open=false;return}
   const keep=data.files.filter(f=>f.status==='keep').length
   byId('check-summary').textContent='逐文件预检　'+keep+' / '+data.files.length+' 份可保留 · '+
-    (data.status==='ready'?'已核对':data.status==='retest'?'先复测':'待补齐')
+    (data.status==='ready'?'已核对':data.status==='retest'?'先复测':data.status==='reexport'?'核对导出':'待补齐')
   ReviewView(byId('check-output'),{data,labels:fileLabels,words:terms})
   if(open) box.open=true
 }
@@ -2652,6 +2676,9 @@ function clearBatches(){
   batchResult=null
   byId('batch-files').value=''
   byId('batch-status').textContent=''
+  byId('batch-local').open=false
+  byId('batch-local').hidden=true
+  byId('batch-names').replaceChildren()
   byId('batch-view').replaceChildren()
   byId('batch-actions').hidden=true
 }
@@ -2675,7 +2702,11 @@ byId('batch-files').onchange=async e=>{
   byId('batch-status').textContent='正在本机逐批核对原件…'
   try{
     const data=await ReviewBatches.collect(files,()=>key===batchToken)
-    if(key===batchToken&&data) showBatches(data)
+    if(key===batchToken&&data){
+      for(const file of files) element('li',file.name,byId('batch-names'))
+      byId('batch-local').hidden=false
+      showBatches(data)
+    }
   }catch(err){
     if(key===batchToken) byId('batch-status').textContent=err.message
   }

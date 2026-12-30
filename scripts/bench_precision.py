@@ -51,21 +51,24 @@ class PeakInterval:
         self.format = None
         self.radii = []
         self.upper_mhz = None
+        self.printed_step = [0.0, 0.0]
 
     def observe(self, f, fmt, real, imag, x, y):
         if not 2402 <= f <= 2480:
             return
         self.format = fmt
         hx = half_step(real)
+        hy = half_step(imag, angle=fmt != "RI")
+        self.printed_step[0] = max(2 * hx, self.printed_step[0])
+        self.printed_step[1] = max(2 * hy, self.printed_step[1])
         if fmt == "RI":
-            hy = half_step(imag)
             lo = hypot(max(0, abs(x) - hx), max(0, abs(y) - hy))
             hi = hypot(abs(x) + hx, abs(y) + hy)
             radius = hypot(hx, hy)
         else:
             # MA and DB already give magnitude. Phase rounding does not affect it.
             lo, hi = x - hx, x + hx
-            radius = polar_radius(fmt, x, hx, half_step(imag, angle=True))
+            radius = polar_radius(fmt, x, hx, hy)
         self.radii.append(radius)
         self.low = max(self.low, lo)
         if hi > self.high:

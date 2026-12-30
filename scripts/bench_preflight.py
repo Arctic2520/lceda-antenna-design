@@ -202,6 +202,7 @@ class Review:
             worst_db=peak,
             worst_mhz=frequency,
             printed_bounds_db=interval,
+            printed_step=precision.printed_step,
             max_gap_mhz=gap,
         )
         if abs(peak - limit) <= EPS:
@@ -335,7 +336,9 @@ class Review:
         state = (
             "retest"
             if (desc and desc["confidence"] == "retest")
-            or any(x["status"] in ("repeat", "export") for x in self.rows.values())
+            or any(x["status"] == "repeat" for x in self.rows.values())
+            else "reexport"
+            if any(x["status"] == "export" for x in self.rows.values())
             else "incomplete"
             if self.findings or not data or desc["confidence"] != "consistent"
             else "ready"

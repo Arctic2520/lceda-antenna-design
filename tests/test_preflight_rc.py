@@ -71,6 +71,7 @@ class FileReview(unittest.TestCase):
         self.assertEqual(d["decision"]["action"], "keep_link")
         self.assertFalse(d["issues"] or d["missing_fields"])
         self.assertEqual(rows(d)["A1"]["points"], 201)
+        self.assertEqual(rows(d)["A1"]["printed_step"], [1e-10, 1e-8])
         self.assertEqual(rows(d)["A1"]["worst_mhz"], 2480)
         self.assertEqual(rows(d)["L2"]["status"], "keep")
 
@@ -86,6 +87,7 @@ class FileReview(unittest.TestCase):
         (self.folder / "L1.s1p").unlink()
         d = self.run_check(plane="SMA")
         self.assertIsNone(d["decision"])
+        self.assertEqual(d["status"], "reexport")
         self.assertEqual(issues(d)["number"]["line"], 6)
         self.assertEqual(issues(d)["unit"]["line"], 2)
         self.assertEqual(issues(d)["missing"]["slots"], ["L1"])

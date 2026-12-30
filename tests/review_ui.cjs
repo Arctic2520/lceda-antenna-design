@@ -90,6 +90,11 @@ async function run(){
       for(const word of ['board-k','lot-k','cal-1','private','<script','UNIT-TEST-PRIVATE','file:///']){
         assert.ok(!html.includes(word),word)
       }
+      const local=el('batch-names').textContent
+      for(const name of names){
+        assert.ok(local.includes(name))
+        assert.ok(!html.includes(name))
+      }
       const report=new JSDOM(html)
       assert.equal(report.window.document.querySelectorAll('.rc-card').length,data.batches.length)
       assert.equal(el('batch-view').textContent,report.window.document.body.textContent)
