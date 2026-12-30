@@ -78,7 +78,7 @@ def review_batches(root, files=None, *, demo=False):
         ) from None
 
 
-def execute(root, op, file, *, profile=None, depth=8):
+def execute(root, op, file, *, profile=None, depth=8, board=None, span=14):
     root = Path(root).resolve(strict=True)
     if op == "bench_decision":
         from bench_input import EVIDENCE, capture
@@ -110,6 +110,10 @@ def execute(root, op, file, *, profile=None, depth=8):
             project_verified=False,
             **public,
         )
+    if op == "rf_review" and profile is None:
+        from board_review import for_tool
+
+        return for_tool(root, file, board=board, depth=depth, span=span)
     p = checked(root, file)
     if op == "rf_review" and p.suffix.lower() == ".kicad_pcb":
         from ws63_board import review

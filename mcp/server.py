@@ -142,9 +142,21 @@ def sweep(file: str) -> dict:
 
 
 @server.tool(annotations=READ)
-def rf_review(file: str, profile: str) -> dict:
-    """Check a single JLCEDA PCB with a reviewed WS63 or ESP32-C3 profile. For the WS63E reference .kicad_pcb, pass the .kicad_sch file as profile. A verified trace alone never grants adjustable sites."""
-    return execute(root, "rf_review", file, profile=profile)
+def rf_review(
+    file: str,
+    profile: str | None = None,
+    board: int | None = None,
+    span: float = 14,
+    depth: float = 8,
+) -> dict:
+    """Read-only RF inspection. Omit profile for native JLCEDA .eprj3/.epro2 sheet-to-pad, clearance and return checks (board index starts at 1, span and depth in mm). A profile selects the earlier single-board rule check or the KiCad reference schematic. No result authorizes changes."""
+    if profile is not None and (board is not None or span != 14 or depth != 8):
+        raise ValueError(
+            "Board selection and clearance parameters require native inspection"
+        )
+    return execute(
+        root, "rf_review", file, profile=profile, board=board, span=span, depth=depth
+    )
 
 
 @server.tool(annotations=READ)

@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>产品板射频检查 · 嘉立创 EDA</title>
+<style>
+:root{color-scheme:light;--ink:#132f3d;--muted:#4e6973;--teal:#076c64;--line:#d5e2e3;--warn:#974212;--wash:#e8f6f2;--bg:#f0f5f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.58 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header>div,footer{max-width:1536px;margin:auto;padding:0 3.3%}
+header{background:#102d3c;color:#fff;border-top:4px solid #4ac2aa;padding:20px 0 21px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(22px,2.1vw,29px);letter-spacing:.02em}
+h2{font-size:17px}
+h3{font-size:15px}
+header p{font-size:13px;color:#b8dcdb}
+a{color:var(--teal);text-underline-offset:4px}
+button,select,input{font:inherit;color:inherit;max-width:100%;border:1px solid #c7d7d9;border-radius:6px;background:#fff;padding:6px 11px}
+button,select{cursor:pointer;transition:background .12s}
+button:hover{border-color:#328b81;background:#eef8f6}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #e8a245;outline-offset:2px}
+:disabled{opacity:.6;cursor:default}
+button.on,button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+label,.sub,small{font-size:13px;color:var(--muted)}
+.flex,.row,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row{justify-content:space-between}
+#board{max-width:min(390px,64vw);border:1px solid #416271;background:#193e4c;color:white}
+header button{background:transparent;color:white;border-color:#7595a1}
+header button:hover{background:#264a5a}
+#intro{margin:19px 0 14px;gap:7px}
+#intro h2{font-size:20px;overflow-wrap:anywhere}
+#state,.pill{font-size:13px;font-weight:650;border-radius:4px;line-height:1.5;padding:3px 9px;background:#d6eee8;color:#105f54}
+#state.att,.att{background:#fff0db;color:var(--warn)}
+#origin{font-size:13px;background:#235361;color:#bcecdf;padding:2px 7px;border-radius:4px}
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:white;border:1px solid var(--line);border-radius:10px;padding:13px 0;margin-bottom:16px}
+#stats button{border:none;border-radius:0;display:grid;text-align:left;padding:0 22px;border-right:1px solid var(--line);grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center}
+#stats button:last-child{border-right:0}
+#stats strong{font-size:25px;font-weight:650;grid-row:1/3;white-space:nowrap;font-variant-numeric:tabular-nums;color:#09685e}
+#stats .orange{color:#a14915}
+#stats span{font-size:14px;font-weight:600}
+#stats small{font-size:12px}
+#work{display:grid;grid-template-columns:minmax(0,1.43fr) minmax(375px,1fr);gap:16px;align-items:start}
+.panel{background:white;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
+.bar{padding:12px 15px;justify-content:space-between}
+.bar button,.bar select{padding:4px 9px;font-size:13px}
+.bar label{display:flex;align-items:center;gap:6px}
+#pcb{display:block;width:100%;height:clamp(365px,49vh,610px);background:#112e39;touch-action:none;cursor:grab}
+#pcb [data-f]{cursor:pointer}
+#pcb [data-f]:hover{fill:#fff8c1;stroke:#fce77b;stroke-width:1.3;vector-effect:non-scaling-stroke}
+#pcb .ignored{pointer-events:none}
+#detail{display:grid;gap:3px;background:#f5f9fa;border-top:1px solid var(--line);padding:12px 16px;min-height:74px;overflow-wrap:anywhere}
+#legend{display:flex;align-items:center;gap:5px 15px;flex-wrap:wrap;padding:10px 16px;font-size:12px}
+#legend i{display:inline-block;width:9px;height:9px;background:var(--color);border-radius:2px;margin-right:5px}
+#tabs{display:flex;align-items:stretch;gap:0;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;padding:14px 0;border:0;border-radius:0;font-size:14px;background:#fff;font-weight:600;border-bottom:3px solid transparent}
+#tabs button.on{color:var(--teal);background:#f4fbf8;border-bottom-color:#078678}
+#tabs button:hover{background:#e9f5f4}
+#list{max-height:calc(clamp(365px,49vh,610px) + 128px);overflow:auto;padding:14px 15px;scrollbar-width:thin;scrollbar-color:#9fbaba transparent}
+#list p{overflow-wrap:anywhere}
+.hint{background:#eaf5f4;padding:10px 12px;border-radius:6px;font-size:14px;margin-bottom:12px}
+.hint.warn{background:#fff4e2;color:#793e1d}
+.entry{padding:11px 12px;border-radius:7px;border:1px solid var(--line);margin:8px 0;text-align:left;display:block;width:100%;overflow-wrap:anywhere}
+.entry strong,.entry small{display:block;font-weight:600}
+.entry small{font-weight:400;margin-top:4px}
+.entry.hit{border-color:#16877d;background:#eaf8f4;box-shadow:inset 3px 0 #16877d}
+.entry.stop{border-left:3px solid #d27a31}
+.entry.hit.stop{box-shadow:inset 3px 0 #dd853a;background:#fff5e8}
+#list h3{margin:14px 0 6px}
+#list input[type=search]{width:100%;margin-bottom:6px}
+#list .filter{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.filter button{font-size:13px;padding:4px 9px}
+#schematic{margin-top:14px}
+#schematic[hidden]{display:none}
+#paper{width:100%;height:220px;display:block;background:#f2f7f7}
+#schem-text{padding:10px 15px;font-size:14px;overflow-wrap:anywhere}
+#note{padding:15px 18px;margin-top:16px}
+#note p{margin-top:6px;font-size:14px}
+summary{font-weight:650;cursor:pointer}
+footer{padding-top:14px;padding-bottom:26px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+footer .flex{gap:18px}
+code{font:13px/1.5 Consolas,monospace}
+[hidden]{display:none!important}
+@media(max-width:1050px){#stats button{padding:0 12px;display:block}#stats strong{font-size:22px;margin-right:8px}#stats small{display:block}#work{grid-template-columns:minmax(0,1.24fr) minmax(336px,1fr)}}
+@media(max-width:790px){#work{grid-template-columns:1fr;gap:12px}#list{max-height:480px}#stats{grid-template-columns:1fr 1fr;padding:8px 0}#stats button{padding:4px 12px}#stats button:nth-child(2){border-right:0}#intro{margin:14px 0 10px}#intro h2{font-size:17px}#stats strong{font-size:21px}#pcb{height:clamp(285px,41vh,430px)}.bar{padding:10px;gap:6px}.bar .flex{gap:5px}#legend{padding:8px 10px}#tabs button{font-size:13px}header{padding:15px 0}#origin{font-size:12px}#list{padding:12px}#stats small{font-size:11px}#detail{padding:10px 12px}}
+@media print{header{background:none;color:var(--ink)}header p,header select{color:var(--ink)}#work{display:block}#list{max-height:none;overflow:visible}#stats strong{font-size:19px}.panel,.entry{break-inside:avoid}#audit{break-inside:auto}#print{display:none}#pcb{print-color-adjust:exact;height:390px}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><div class="row">
+<div><div class="flex"><h1>产品板射频检查</h1><span id="origin"></span></div><p>原理图与 PCB 交叉核对　·　只读检查</p></div>
+<div class="flex"><select id="board" aria-label="选择 PCB"></select><button id="print">打印</button></div>
+</div></header>
+<main>
+<div id="intro" class="row"><div class="flex"><h2 id="title"></h2><span id="state"></span></div><p id="size" class="sub"></p></div>
+<nav id="stats" aria-label="本板检查摘要"></nav>
+<div id="work">
+<div>
+<section class="panel" id="canvas">
+<div class="bar"><div class="flex"><h2>板图</h2><label>铜层<select id="layer"></select></label></div>
+<div class="flex"><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="focus">定位</button><button id="reset">全板</button></div></div>
+<svg id="pcb" aria-label="PCB 俯视图" role="img"></svg>
+<div id="legend"><span><i style="--color:#60dfc0"></i>射频通路</span><span><i style="--color:#f7be67"></i>焊盘</span><span><i style="--color:#5194a1"></i>地铜</span><span><i style="--color:#e3f7fc"></i>选中</span><span><i style="--color:#ff785c"></i>异常</span><span><i style="--color:#a2ea7c"></i>可放区域</span></div>
+<div id="detail" aria-live="polite"></div>
+</section>
+<section id="schematic" class="panel" hidden>
+<div class="bar"><h2>原理图定位</h2><span id="sheet-name" class="sub"></span></div>
+<svg id="paper" aria-label="符号引脚和导线原始坐标示意" role="img"></svg><p id="schem-text"></p>
+</section>
+</div>
+<section id="audit" class="panel">
+<nav id="tabs" aria-label="报告内容"></nav>
+<div id="list"></div>
+</section></div>
+<details id="note" class="panel"><summary>检查设置与判断依据</summary><div id="method"></div></details>
+</main>
+<footer><div class="row"><span id="hash"></span><div class="flex"><a href="pins.csv">引脚表 CSV</a><a href="review.json">完整记录 JSON</a><a href="status.json">校验值</a></div></div>
+<p>本报告只读取工程。没有改板、求解、运行 DRC 或调用模型。分享前请检查板图、位号与网名。</p></footer>
+<script type="application/json" id="payload">@BOARD_REVIEW@</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('payload').textContent),cfg=data.settings;
+const $=id=>document.getElementById(id);
+function el(tag,text='',cls=''){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function svg(tag,attrs={}){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);return e}
+function button(label,run,cls=''){const e=el('button',label,cls);e.addEventListener('click',run);return e}
+function option(select,value,label){const o=el('option',label);o.value=value;select.append(o)}
+const code={
+  module_external_port_unverified:'模组缺少独立外接端口依据',unsupported_variant:'具体芯片型号未核实',model_mismatch:'原理图与 PCB 型号不一致',
+  package_mismatch:'封装与适配表不符',pinout_incomplete:'封装引脚编号缺失或重复',function_mismatch:'射频引脚功能不符',pin_evidence_conflict:'芯片引脚缺少一致的图纸证据',
+  missing_schematic_component:'缺少原理图位号',missing_pcb_component:'缺少 PCB 位号',ambiguous_component:'位号对应多个器件',duplicate_symbol_pin:'符号引脚重复',no_rf_net:'通信引脚未分配网络',invalid_rf_net:'射频网络无效',pin40_not_ground:'40 脚未接地',
+  shared_chip_ports:'通信与雷达端口共网',radar_net:'通信端口与雷达网名冲突',missing_schematic_pin:'未找到原理图引脚',missing_pcb_pad:'焊盘缺失',
+  duplicate_pcb_pad:'同号焊盘须核实',symbol_pins_missing:'缺少符号引脚',symbol_conflict:'符号与器件不匹配',device_conflict:'器件标识不一致',uid_conflict:'实例标识不一致',footprint_conflict:'封装标识不一致',
+  net_conflict:'网络名称不一致',multiple_wire_labels:'同段导线出现多个网络名',disjoint_wire:'同组导线不相连',unwired_symbol_pin:'原理图未接线',unassigned_pad:'焊盘没有对应网络',pin_group_conflict:'同段引脚分属不同 PCB 网络',unresolved_wire:'导线无网标，证据不足',
+  ground_pin_conflict:'接地焊盘与原理图不一致',ground_pin_missing:'缺少接地引脚',ground_net_ambiguous:'无法确定单一参考地',network_cycle:'通路成环或过长',terminal_missing:'未找到可确认的天线端子',branch_ambiguous:'射频支路不唯一',unknown_rf_branch:'存在未识别的射频支路',
+  footprint_geometry_unresolved:'封装内有待复核的图形',copper_text_unresolved:'铜层文字占用范围待核对',orphan_poured:'实际填铜未关联铺铜区',duplicate_instance_id:'器件实例标识重复',matching_order_unverified:'共网电容顺序与线路不符或无法确认',
+  schematic_disagreement:'信号网络与原理图不一致',matching_site_unconfirmed:'不能区分匹配网络和滤波器',shared_shunts_ambiguous:'同网并联位号归属不明',
+  ground_not_continuous:'接地焊盘没有连接到同一铜面',foreign_contact:'异网铜形相交',feed_open:'同名馈线没有连通',trace_geometry_missing:'找不到实际走线',signal_outside_substrate:'馈线穿过槽孔或越过板框',
+  isolated_signal_copper:'信号铜形存在孤岛',rf_copper_needs_review:'需要核对非走线射频铜形',reference_layer_unknown:'未确定相邻参考层',reference_gap:'下方参考地有缺口',reference_not_proven:'未证实下方参考地',via_reference_unknown:'换层前后参考层不明',return_via_missing:'未找到可验证的就近回流孔',launch_only:'过孔避空覆盖整段，需人工核对',
+  stack_unverified:'铜层顺序不完整',net_bridge:'发现跨网络铜桥',invalid_pour_preview:'铺铜有自交，仅用于预览',pour_not_built:'铺铜缺少实际填充',unresolved_pour:'实际填充无法核实',unknown_footprint:'封装范围未知',unsupported_pad:'特殊焊盘需复核',unverified_multilayer_pad:'多层焊盘属性不完整',non_solid_fill:'填充类型待确认',
+  unsupported_primitive:'图元未解读',no_clear_window:'未找到满足尺寸的完整净空',supported_radio_missing:'未找到已适配射频芯片',separate_radios:'存在多个通信口，请分别核实',communication_port_missing:'未确认通信馈点',pin_review:'部分引脚需要复核',
+  board_id_missing:'缺少板卡标识',missing_project_sheet:'图页与工程目录不一致',project_index_conflict:'板卡归属不一致',schematic_missing:'未找到对应的原理图页',version_unverified:'工程版本待核实',orphan_pad_net:'网络对应的器件缺失',
+  invalid_contour:'轮廓几何无效',outline_missing:'未找到完整板框',unsupported_geometry:'几何数据需要人工复核',multiple_or_touching_outlines:'轮廓相交或存在多块板',ambiguous_outline:'无法区分外框与槽孔',unsupported_rectangle_transform:'旋转矩形需手工检查'
+};
+const reason=x=>Object.hasOwn(code,x)?code[x]:x;
+const role=r=>({communication:'通信',ground:'接地',radar_rx:'雷达接收'}[r]||r);
+const layer=n=>n===1?'顶层':n===2?'底层':'内层 '+(n-14)+' · ID '+n;
+const tabs={issues:'待核对',paths:'射频路径',pins:'引脚',edges:'净空',return:'回流'};
+const status={review:'待核对',matched:'一致',unused:'未接线'};
+let b,tab,scene,marks,visible=[],frame,view,chosen=[],drag,locked=false,search='',pinFilter='all',selection=null;
+const fmt=n=>Number(n).toFixed(2);
+const feature=id=>b.features[id];
+const pinOf=key=>b.pins.find(p=>p.terminal===key);
+const indexes=token=>pinOf(token)?.features||[];
+const short=(s,n=60)=>s.length>n?s.slice(0,n)+'…':s;
+function details(title,extra=''){
+  $('detail').replaceChildren(el('strong',title),el('span',extra,'sub'))
+}
+function setView(x){view=x;$('pcb').setAttribute('viewBox',x.join(' '))}
+function zoom(scale){
+  if(!frame)return;
+  const [x,y,w,h]=view, a= Math.min(4*frame[2]/w,Math.max(frame[2]/w/100,scale));
+  setView([x+w*(1-a)/2,y+h*(1-a)/2,w*a,h*a])
+}
+function fit(boxes){
+  if(!boxes.length||!frame)return;
+  const min=i=>boxes.reduce((r,t)=>Math.min(r,t[i]),Infinity), max=i=>boxes.reduce((r,t)=>Math.max(r,t[i]),-Infinity);
+  const x=min(0),y=min(1),w=max(2)-x,h=max(3)-y,margin=Math.max(1.4,Math.max(w,h)*.20);
+  setView([x-margin,y-margin,w+margin*2,h+margin*2])
+}
+function focus(){fit(chosen)}
+function reset(){if(frame)setView([...frame])}
+function rectMark(bounds,hot){
+  const [x,y,a,c]=bounds;
+  marks.append(svg('rect',{x,y,width:Math.max(.08,a-x),height:Math.max(.08,c-y),fill:hot?'#ff795e55':'#eefffb19',stroke:hot?'#ff785c':'#fff','stroke-width':2,'vector-effect':'non-scaling-stroke'}))
+}
+function layers(){
+  const ly=Number($('layer').value);
+  for(const [node,f]of visible)node.style.display=!ly||f.layers.includes(ly)?'':'none'
+}
+function select(ids,title,description='',boxes=[],hot=false){
+  $('schematic').hidden=true;
+  const safe=[...new Set(ids)].map(feature).filter(Boolean);
+  chosen=[...safe.map(f=>f.box),...boxes];
+  marks.replaceChildren();
+  for(const f of safe){
+    if(Number($('layer').value)&&!f.layers.includes(Number($('layer').value)))continue;
+    marks.append(svg('path',{d:f.path,fill:hot?'#fb704e66':'#fcfff466',stroke:hot?'#ff8b6c':'#fff','stroke-width':1.7,'fill-rule':'evenodd','vector-effect':'non-scaling-stroke'}))
+  }
+  for(const bounds of boxes)rectMark(bounds,true);
+  details(title,description);
+  $('focus').disabled=!chosen.length;
+  if(boxes.length)fit(boxes);
+  else reset()
+}
+function locate(ids,title,desc='',boxes=[],hot=false){
+  $('layer').value='0';layers();select(ids,title,desc,boxes,hot)
+}
+function renderPCB(){
+  const root=$('pcb');root.replaceChildren();visible=[];chosen=[];frame=null;
+  scene=svg('g');marks=svg('g',{'class':'ignored'});root.append(scene,marks);
+  if(!b.outline){setView([0,0,400,250]);const t=svg('text',{x:200,y:128,'font-size':14,'text-anchor':'middle',fill:'#c3e7e6'});t.textContent='板框待核对，请查看引脚与原理图';scene.append(t);return}
+  const [x,y,a,c]=b.outline.box,w=a-x,h=c-y,m=Math.max(w,h)*.05;
+  frame=[x-m,y-m,w+2*m,h+2*m];reset();
+  scene.append(svg('path',{d:b.outline.path,fill:'#194654',stroke:'#acd5d6','stroke-width':1.4,'fill-rule':'evenodd','vector-effect':'non-scaling-stroke'}));
+  const rf=new Set(b.paths.flatMap(p=>p.steps.map(s=>s.net)));
+  const priority=f=>({POUR_PLAN:0,POUR_PREVIEW:1,POURED:1,FILL:1,REGION:2,EXCLUSION:2,COMPONENT:3,LINE:4,PAD:5,VIA:6}[f.kind]??4);
+  for(const f of [...b.features].sort((a,b)=>priority(a)-priority(b))){
+    const base=f.kind==='COMPONENT',plan=f.kind==='POUR_PLAN',shade=['REGION','EXCLUSION','BRIDGE','POUR_PREVIEW'].includes(f.kind);
+    let fill=base||plan?'none':shade?'#f89359':f.kind==='PAD'?'#f7be67':rf.has(f.net)?'#60dfc0':f.kind==='VIA'?'#96b7c3':/GND/i.test(f.net)?'#5194a1':'#a5aeca';
+    const path=svg('path',{d:f.path+(f.hole||''),fill,'fill-rule':'evenodd','fill-opacity':priority(f)<3?.52:.95,stroke:base?'#89acae':plan?'#629199':'none','stroke-width':.7,'vector-effect':'non-scaling-stroke','data-f':f.index});
+    const hint=svg('title');hint.textContent=[f.terminal||f.id,f.kind,f.net].filter(Boolean).join(' · ');path.append(hint);
+    scene.append(path);visible.push([path,f]);
+  }
+  layers()
+}
+function pinDetail(p){
+  if(!p)return;
+  const s=p.schematic,labels=(s.labels||[]).join(' / ')||'无网标';
+  const box=feature(p.features[0])?.box;
+  const coord=box?' · X '+fmt((box[0]+box[2])/2)+'  Y '+fmt((box[1]+box[3])/2)+' mm':'';
+  locate(p.features,p.terminal+'　'+(p.net||'空')+' · '+status[p.status]+coord,'图纸 '+labels+'　·　PCB 焊盘 '+(p.pad_ids.join(', ')||'未找到')+'　'+p.reasons.map(reason).join('、'),[],p.status==='review');
+  if(p.features.length)focus();
+  if(!s.at)return;
+  const sheet=b.schematics.find(x=>x.id===s.sheet);
+  if(!sheet)return;
+  $('schematic').hidden=false;$('sheet-name').textContent=s.page+' · '+p.terminal;
+  const root=$('paper');root.replaceChildren();
+  const [x,y]=s.at,sign=sheet.y_up?-1:1;
+  const ext=[...sheet.segments.filter(t=>s.wires.includes(t.wire)).flatMap(t=>[t.xy.slice(0,2),t.xy.slice(2)]),s.at];
+  const span=i=>ext.reduce((r,t)=>Math.max(r,Math.abs(t[i]-s.at[i])),0);
+  const w=Math.max(65,Math.min(300,span(0)*1.5+15)),h=Math.max(48,Math.min(210,span(1)+15));
+  const area=[x-w,sign*y-h,w*2,h*2];
+  root.setAttribute('viewBox',area.join(' '));
+  const unit=Math.max(w/25,h/10);
+  for(const seg of sheet.segments){
+    const [x1,y1,x2,y2]=seg.xy,hit=s.wires.includes(seg.wire);
+    root.append(svg('line',{x1,y1:sign*y1,x2,y2:sign*y2,stroke:hit?'#007f73':'#bfd3d3','stroke-width':hit?2.6:1.1,'vector-effect':'non-scaling-stroke'}))
+  }
+  const shown=new Set();
+  for(const a of [p,...b.pins]){
+    const t=a.schematic;if(!t.at||t.sheet!==s.sheet)continue;
+    const [u,v]=t.at;if(Math.abs(u-x)>w||Math.abs(v-y)>h||shown.has(a.terminal))continue;
+    shown.add(a.terminal);
+    const hot=a.terminal===p.terminal;
+    const g=svg('g',{'data-pin':a.terminal,style:'cursor:pointer'});
+    g.append(svg('circle',{cx:u,cy:sign*v,r:unit*(hot?.48:.28),fill:hot?'#d46123':'#477680'}));
+    if(hot||t.node===s.node||a.net===p.net&&a.net&&shown.size<8){
+      const label=svg('text',{x:u,y:sign*v-unit*.7,'text-anchor':'middle','font-size':unit,'font-weight':hot?700:500,fill:hot?'#a2400d':'#225965'});
+      label.textContent=short(a.terminal,20);g.append(label)
+    }
+    const title=svg('title');title.textContent=a.terminal+' · '+a.net;g.append(title);
+    g.addEventListener('click',()=>pinDetail(a));root.append(g)
+  }
+  $('schem-text').textContent='图纸引脚 '+(s.name||'未标注')+'　·　坐标 ('+s.at.join(', ')+')　·　'+labels+'。按原图坐标显示引脚与导线，点击圆点可切换。'
+}
+function hint(msg,warning=false){
+  $('list').append(el('p',msg,'hint'+(warning?' warn':'')))
+}
+function head(title){$('list').append(el('h3',title))}
+function entry(title,desc,action,stop=false,parent=$('list')){
+  const show=()=>{
+    for(const node of $('list').querySelectorAll('.entry.hit'))node.classList.remove('hit');
+    card.classList.add('hit');selection=action;action()
+  };
+  const card=button('',show,'entry'+(stop?' stop':''));
+  card.append(el('strong',title),el('small',desc));parent.append(card);return card
+}
+function sourceName(q){
+  const f=q.features.map(feature).filter(Boolean);
+  return [...new Set([q.terminal,q.ref,q.net,...(q.nets||[]),q.id,...f.slice(0,3).map(t=>t.terminal||t.id)])].filter(Boolean).join(' · ')
+}
+function showIssues(){
+  if(!b.issues.length){
+    hint('已完成本板检查。通过仅表示本次可核对的几何与连接条件满足要求。');
+    entry('检查滤波器和候选位号','查看芯片引脚及天线侧路径。',()=>openTab('paths'));return
+  }
+  hint('选择一项定位相关焊盘、走线或缺口。未确认的连接不会给出可调位号。',true);
+  const grouped=new Map();
+  for(const item of b.issues){
+    if(!grouped.has(item.code))grouped.set(item.code,[]);
+    grouped.get(item.code).push(item)
+  }
+  for(const [key,items]of grouped){
+    if(items.length>1)head(reason(key)+' · '+items.length+' 项');
+    for(const r of items){
+      const description=[short(sourceName(r),99),r.layer?layer(r.layer):'',r.count?r.count+' 个引脚':'',Number.isFinite(r.uncovered_mm2)?'未覆盖 '+r.uncovered_mm2+' mm²':''].filter(Boolean).join(' · ');
+      let ids=r.features;
+      if(!ids.length&&r.id)ids=b.features.filter(f=>f.id===r.id||f.id.startsWith(r.id+'#')).map(f=>f.index);
+      entry(reason(key),description||'查看工程信息与检查依据',()=>{
+        if(key==='pin_review'){pinFilter='review';search='';openTab('pins');return}
+        if(key==='no_clear_window'){openTab('edges');return}
+        if(r.terminal&&pinOf(r.terminal)&&!r.gaps){pinDetail(pinOf(r.terminal));return}
+        locate(ids,reason(key),description,r.gaps||[],true)
+      },true)
+    }
+  }
+}
+function showPaths(){
+  if(!b.radio_devices.length)hint('没有可确认的芯片接口，请核对器件型号、封装与图纸归属。',true);
+  for(const radio of b.radio_devices){
+    const type={chip:'裸芯片',module:'模组',unknown:'待确认',schematic_only:'仅原理图'}[radio.kind];
+    const title=radio.ref+' · '+(radio.model||radio.schematic_models[0]||'未标注');
+    entry(title,[type,radio.package,...radio.issues.map(reason)].join(' · '),()=>{
+      locate(b.features.filter(f=>f.ref===radio.ref).map(f=>f.index),title,radio.package)
+    },!!radio.issues.length);
+    for(const port of radio.ports){
+      entry(port.terminal+'　'+role(port.role)+' · '+port.name,
+        [port.net||'未接线',...port.issues.map(reason)].join(' · '),()=>pinDetail(pinOf(port.terminal)),!!port.issues.length)
+    }
+  }
+  for(const path of b.paths){
+    head(path.source+' · '+role(path.role)+'通路');
+    const target=path.terminal||'未确认';
+    const message=[path.protected.length?'保留 '+path.protected.join('、'):'',path.candidates.length?'待人工核对 '+path.candidates.join('、'):'',...path.issues.map(reason)].filter(Boolean).join('。');
+    const nets=path.steps.map(t=>t.net);
+    const ids=b.features.filter(f=>nets.includes(f.net)).map(f=>f.index);
+    entry('天线端 '+target,message||'只读通路',()=>locate(ids,path.source+'　·　'+target,message),!!path.issues.length);
+    const order=b.reference.find(r=>r.source===path.source)?.matching_order;
+    if(order){
+      const line=order.contacts.map(t=>t.ref).join(' → ');
+      const ext=order.contacts.map(t=>t.ref+' '+fmt(t.start_mm)+'–'+fmt(t.end_mm)).join('，');
+      entry('共网焊盘顺序 · '+line,layer(order.layer)+' · '+order.net,()=>{
+        locate(order.contacts.map(t=>t.feature),line,'沿走线从芯片侧起算，单位 mm。'+ext); focus()
+      })
+    }
+    for(const step of path.steps){
+      const parts=step.pads.join('、'),features=b.features.filter(f=>f.net===step.net).map(f=>f.index);
+      entry(step.net,parts,()=>locate(features,step.net,parts))
+    }
+  }
+  if(b.paths.length)hint('相邻的并联器件可能都在同一网络。候选位置经过拓扑、封装和焊盘顺序核对。调谐前还需确认各元件用途。')
+}
+function showPins(){
+  const filters=el('div','','filter');
+  const input=el('input');input.type='search';input.placeholder='搜索位号、引脚或网名';input.setAttribute('aria-label','搜索引脚');input.value=search;
+  const rows=el('div');rows.id='pin-list';const total=el('small');
+  $('list').append(filters,input,total,rows);
+  function render(){
+    rows.replaceChildren();
+    const term=search.toLowerCase().trim();
+    const found=b.pins.filter(p=>(pinFilter==='all'||pinFilter===p.status)&&[p.terminal,p.net,p.schematic.name,p.model,...(p.schematic.labels||[])].some(t=>String(t||'').toLowerCase().includes(term)));
+    total.textContent=found.length+' 个引脚 · 选择一行联动原理图与 PCB';
+    for(const p of found){
+      const s=p.schematic;
+      const label=p.terminal+'　'+(p.net||'空')+' · '+status[p.status];
+      const why=p.reasons.map(reason).join('、');
+      entry(label,[s.page,s.name,(s.labels||[]).join(' / '),why].filter(Boolean).join(' · ')||'无对应网标',()=>pinDetail(p),p.status==='review',rows)
+    }
+    for(const btn of filters.children)btn.classList.toggle('on',btn.dataset.mode===pinFilter)
+  }
+  for(const [k,label] of Object.entries({all:'全部',review:'待核对',matched:'一致',unused:'未接线'})){
+    const btn=button(label,()=>{pinFilter=k;render()});btn.dataset.mode=k;filters.append(btn)
+  }
+  input.addEventListener('input',()=>{search=input.value;render()});render()
+}
+function showEdges(){
+  hint('沿直线板边放置 '+cfg.span+' × '+cfg.depth+' mm 的矩形，距占用图形至少 '+cfg.edge_margin+' mm。切换铜层只影响显示，净空结论仍检查全部铜层。');
+  if(!b.edges.length)hint('没有可核对的长直边，请查看板框和尺寸。',true)
+  for(const e of b.edges){
+    const text={fits_geometry:'尺寸可放',review:'有空位，仍需复核',blocked:'空间不足'}[e.state];
+    const name='边 '+e.edge+' · '+text+' · 最长 '+fmt(e.max_free_mm)+' mm';
+    const desc='边长 '+fmt(e.length_mm)+' mm　·　'+e.hits.length+' 个占用图形　·　'+e.outline_conflicts.length+' 处板框缺口';
+    const draw=()=>{
+      locate([],name,desc);
+      const [x,y]=e.start,[x2,y2]=e.end;
+      marks.append(svg('line',{x1:x,y1:y,x2,y2,stroke:'#fff5c7','stroke-width':4,'vector-effect':'non-scaling-stroke'}));
+      for(const w of e.windows){
+        marks.append(svg('polygon',{points:w.map(t=>t.join(',')).join(' '),fill:'#90e66c44',stroke:'#a2ea7c','stroke-width':2,'vector-effect':'non-scaling-stroke'}))
+      }
+      for(const q of e.outline_conflicts)rectMark(q,true);
+      chosen=[[Math.min(x,x2),Math.min(y,y2),Math.max(x,x2),Math.max(y,y2)]];
+      $('focus').disabled=false
+    };
+    entry(name,desc,draw,e.state==='blocked');
+    const group=el('div','','filter');
+    for(const id of b.layer_order){
+      const items=e.layers[id]||[];
+      if(!items.length)continue;
+      group.append(button(layer(id)+' · '+items.length,()=>{
+        draw();$('layer').value=String(id);layers();const obstacles=items.map(feature).filter(Boolean);
+        for(const f of obstacles)marks.append(svg('path',{d:f.path,fill:'#fb6d5660',stroke:'#ff9c82','stroke-width':1.3,'fill-rule':'evenodd','vector-effect':'non-scaling-stroke'}));
+        details(name+'　'+layer(id),obstacles.slice(0,9).map(f=>f.terminal||f.ref||f.net||f.id).join('、')+(items.length>9?' 等':'')+'。点击板图查看图元。')
+      }))
+    }
+    $('list').append(group)
+  }
+}
+function showReturn(){
+  hint('逐段检查相邻参考层是否覆盖馈线及两侧各 '+cfg.return_margin+' mm。地孔还需连接两侧参考铜面。没有足够依据时暂停判断。');
+  if(!b.reference.length)hint('本板没有可追踪的射频路径。',true)
+  for(const r of b.reference){
+    head(r.source+' · '+role(r.role));
+    entry('地网络 '+(r.ground_net||'未确认')+' · '+r.ground_islands+' 组连接',
+      r.ground_pads.map(i=>feature(i).terminal).join('、'),()=>locate(r.ground_pads,'接地焊盘',r.ground_net||''),r.ground_islands!==1);
+    for(const leg of r.legs){
+      entry(leg.net+' · '+(leg.connected?'端点相连':'端点未连通'),'走线总长 '+fmt(leg.track_length_mm)+' mm · '+leg.islands+' 组连接',()=>locate(leg.features,leg.net,leg.pads.join('、'),[],!leg.connected),!leg.connected)
+    }
+    for(const s of r.reference_spans){
+      const f=feature(s.feature),title=s.net+' · '+(s.covered?'参考地覆盖':'参考地缺口');
+      const desc=layer(s.layer)+'，参考 '+layer(s.reference)+' · 覆盖 '+(s.coverage*100).toFixed(2)+'% · '+short(f.id,18);
+      entry(title,desc,()=>locate([s.feature],title,desc,s.gaps,!s.covered),!s.covered)
+    }
+    for(const t of r.transitions){
+      const ids=[t.feature,...t.stitches.map(s=>s.feature)];
+      const title='换层孔 '+feature(t.feature).id+' · '+t.stitches.length+' 个符合条件的地孔';
+      const desc=t.stitches.map(s=>feature(s.feature).id+'　'+fmt(s.distance_mm)+' mm').join('、')||'未核实回流孔，请查看层叠和参考地。';
+      entry(title,desc,()=>{locate(ids,title,desc,[],!t.stitches.length);focus()},!t.stitches.length)
+    }
+  }
+}
+function openTab(name){
+  tab=name;selection=null;$('list').replaceChildren();
+  for(const e of $('tabs').children){e.classList.toggle('on',name===e.dataset.tab);e.setAttribute('aria-pressed',String(name===e.dataset.tab))}
+  $('layer').value='0';layers();select([],'选择板图上的焊盘、走线或报告条目','拖动平移，使用加减按钮缩放。双击显示全板。');
+  ({issues:showIssues,paths:showPaths,pins:showPins,edges:showEdges,return:showReturn})[name]();
+  $('list').scrollTop=0;
+  if(name!=='pins'){
+    const first=$('list').querySelector('.entry');
+    if(first&&!(name==='issues'&&(!b.issues.length||['pin_review','no_clear_window'].includes(b.issues[0].code))))first.click()
+  }
+}
+function loadBoard(){
+  b=data.boards[Number($('board').value)];
+  pinFilter='all';search='';selection=null;
+  $('title').textContent=short(b.title,70);
+  const needs=b.status==='review_required';
+  $('state').className=needs?'att':'';
+  $('state').textContent=needs?'需复核':'几何与连接检查完成';
+  $('origin').textContent=b.synthetic||data.origin==='synthetic'?'合成示例':'本地工程';
+  const bounds=b.outline?.box;
+  $('size').textContent=bounds?fmt(bounds[2]-bounds[0])+' × '+fmt(bounds[3]-bounds[1])+' mm　·　'+b.layer_order.length+' 个铜层　·　'+b.outline.cutouts+' 处内孔或槽':'板框待核对';
+  $('stats').replaceChildren();
+  const count=b.reference.filter(x=>x.passed).length;
+  const metrics=[
+    ['pins',b.pin_counts.matched,'引脚一致',b.pin_counts.review+' 个待核对',false],
+    ['paths',b.paths.length,'射频路径',b.radio_devices.length+' 个相关器件',false],
+    ['edges',b.edges.filter(e=>e.state==='fits_geometry').length,'可放板边',cfg.span+' × '+cfg.depth+' mm 净空',false],
+    ['issues',b.issues.length,'待核对项','回流检查通过 '+count+' / '+b.reference.length,needs]
+  ];
+  for(const [key,n,label,desc,alert]of metrics){
+    const btn=button('',()=>openTab(key));btn.append(el('strong',n,alert?'orange':''),el('span',label),el('small',desc));$('stats').append(btn)
+  }
+  $('layer').replaceChildren();option($('layer'),0,'全部铜层');
+  for(const n of b.layer_order)option($('layer'),n,layer(n));
+  renderPCB();
+  $('method').replaceChildren();
+  const lines=[
+    '文档版本 '+(b.version||'未识别')+'。按工程的板卡标识配对 '+b.schematics.length+' 张原理图页。图中 X 向右、Y 向下，PCB 用毫米，原理图使用独立图页坐标。',
+    '检查矩形为 '+cfg.span+' × '+cfg.depth+' mm，板边沿直线段逐段检查，排除缺口与槽孔。按焊盘包围范围预留器件空间，仍需核对器件本体和外壳。报告样例尺寸可通过命令行修改。',
+    '相邻铜层顺序'+(b.stack_verified?'已核对':'待确认')+'。以实际填充的连续地铜作参考，忽略计划铺铜与自交预览。过孔附近单独排除半径 '+cfg.launch+' mm 的启动区，在 '+cfg.stitch+' mm 内查找同时连接两侧参考地的回流孔。以上参数用于几何排查，不能说明阻抗合格。',
+    '筛查只提供候选位置。改变工程、层叠或检查参数后请重新生成。输出仅供本机复核。'
+  ];
+  for(const d of b.radio_devices)if(d.revision)lines.push(d.ref+'　'+d.revision);
+  for(const s of lines)$('method').append(el('p',s));
+  openTab(needs?'issues':'paths')
+}
+for(const [name,label]of Object.entries(tabs)){
+  const btn=button(label,()=>openTab(name));btn.dataset.tab=name;$('tabs').append(btn)
+}
+$('pcb').addEventListener('click',ev=>{
+  const f=feature(Number(ev.target.closest('[data-f]')?.dataset.f));
+  if(!f||locked)return;
+  const pin=f.terminal&&pinOf(f.terminal);
+  if(pin){pinDetail(pin);return}
+  const title=short([f.terminal||f.ref||f.id,f.kind,f.net].filter(Boolean).join(' · '),100);
+  select([f.index],title,f.layers.map(layer).join('、')+'　·　边界 '+f.box.map(fmt).join('，')+' mm')
+});
+$('layer').onchange=()=>{layers();select([], $('layer').selectedOptions[0].textContent,'切换铜层不改变检查结果。')};
+$('plus').onclick=()=>zoom(.64);$('minus').onclick=()=>zoom(1.6);$('reset').onclick=reset;$('focus').onclick=focus;
+$('pcb').ondblclick=reset;
+$('pcb').onpointerdown=e=>{locked=false;drag=[e.clientX,e.clientY,view.slice()]};
+$('pcb').onpointermove=e=>{
+  if(!drag||!frame)return;const [x,y,s]=drag,dx=e.clientX-x,dy=e.clientY-y;
+  if(!locked&&Math.abs(dx)+Math.abs(dy)<5)return;
+  locked=true;
+  const sc=$('pcb').getScreenCTM().a;
+  setView([s[0]-dx/sc,s[1]-dy/sc,s[2],s[3]])
+};
+window.addEventListener('pointerup',()=>{drag=null});
+window.addEventListener('pointercancel',()=>{drag=null;locked=false});
+$('print').onclick=()=>window.print();
+$('hash').textContent='输入摘要 SHA-256　'+data.source_snapshot.slice(0,16)+'…';
+$('hash').title=data.source_snapshot;
+data.boards.forEach((board,j)=>option($('board'),j,'PCB '+board.pcb_index+'　'+short(board.title,36)));
+$('board').onchange=loadBoard;
+loadBoard();
+</script>
+</body></html>

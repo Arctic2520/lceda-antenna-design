@@ -66,6 +66,13 @@ def missing_resources(root):
         "scripts/placement_review.py",
         "scripts/selection_plot.py",
         "scripts/review_examples.py",
+        "scripts/board_inputs.py",
+        "scripts/board_schematic.py",
+        "scripts/board_ports.py",
+        "scripts/board_geometry.py",
+        "scripts/board_return.py",
+        "scripts/board_example.py",
+        "scripts/board_review.py",
         "scripts/ws63_board.py",
         "scripts/ws63_layout.py",
         "scripts/kicad_flat.py",
@@ -101,6 +108,8 @@ def missing_resources(root):
         "assets/rf/ws63-example.json",
         "assets/rf/esp32-c3-example.json",
         "assets/rf/rules.json",
+        "assets/rf/ports.json",
+        "assets/rf/board-review.html",
         "assets/joint_auto_23mm.json",
         "assets/four-port.html",
         "assets/review.html",
@@ -169,7 +178,7 @@ def check(profile):
         sys.version.split()[0] + " " + sys.executable,
         "Use Python 3.13 x64 for the Windows bundle.",
     )
-    if profile in ("skill", "all"):
+    if profile in ("skill", "board", "all"):
         missing = missing_resources(ROOT)
         add(
             "Offline resources",
@@ -177,7 +186,16 @@ def check(profile):
             ", ".join(missing) if missing else "entry points and samples present",
             "Install from a complete source archive into a new directory.",
         )
-    if profile in ("rf", "nfc", "all", "four-port", "native", "replay", "ws63"):
+    if profile in (
+        "rf",
+        "nfc",
+        "all",
+        "four-port",
+        "native",
+        "replay",
+        "ws63",
+        "board",
+    ):
         mods = ["numpy"]
         if profile in ("rf", "nfc", "all", "four-port"):
             mods += ["matplotlib"]
@@ -185,7 +203,7 @@ def check(profile):
             mods += ["h5py", "openEMS", "CSXCAD"]
         if profile == "four-port":
             mods += ["skrf", "skrf.circuit"]
-        if profile in ("native", "ws63"):
+        if profile in ("native", "ws63", "board"):
             mods += ["shapely"]
         probe = """import sys,os
 from pathlib import Path
@@ -213,7 +231,9 @@ for name in sys.argv[1:]:
                 else msg.splitlines()[-1]
                 if msg
                 else str(rc),
-                "Use scripts/setup_windows.py --pi or install the optional packages in references/four-port.md."
+                'Install "numpy>=2.1,<3" "shapely>=2,<3" with this Python interpreter.'
+                if profile == "board"
+                else "Use scripts/setup_windows.py --pi or install the optional packages in references/four-port.md."
                 if profile in ("native", "four-port", "ws63")
                 else "Run the setup command, then use its Python. Check OPENEMS_INSTALL_PATH and matching wheels.",
             )
@@ -299,6 +319,7 @@ def main():
             "replay",
             "four-port",
             "ws63",
+            "board",
             "all",
         ],
         default="all",
