@@ -213,3 +213,74 @@ class ReturnPath(unittest.TestCase):
                     r["layerId"] = 2
 
         self.assertTrue(evaluate("overlap", mutate=move)[1][0]["passed"])
+
+    def test_component_body_and_footprint_cut_are_not_empty_space(self):
+        def append(board, parts):
+            lib = board.footprints[parts["ANT1"]["footprint"]]
+            lib.extend(
+                [
+                    (
+                        "POLY",
+                        "body",
+                        dict(layerId=48, path=["R", -950, 400, 1120, 400, 0, 0]),
+                    ),
+                    (
+                        "FILL",
+                        "mech",
+                        dict(
+                            layerId=12, path=["CIRCLE", 20, 270, 7], fillStyle="SOLID"
+                        ),
+                    ),
+                ]
+            )
+
+        scene, _ = evaluate(mutate=append)
+        part = next(
+            f for f in scene.features if f.kind == "COMPONENT" and f.ref == "ANT1"
+        )
+        self.assertGreater(part.shape.bounds[2] - part.shape.bounds[0], 28)
+        hole = next(f for f in scene.features if f.key == "ANT1:mech")
+        self.assertEqual(hole.layers, scene.order)
+        self.assertEqual(hole.kind, "EXCLUSION")
+        self.assertFalse(any(t["windows"] for t in geo.edges(scene, 14, 8, 0.15)))
+
+    def test_unresolved_features_hold_window(self):
+        def append(board, parts):
+            board.rows.append(("STRING", "copper-label", dict(layerId=2)))
+            lib = board.footprints[parts["ANT1"]["footprint"]]
+            lib.append(("OTHER", "unrecognised", dict(layerId=1)))
+
+        scene, _ = evaluate(mutate=append)
+        self.assertIn("copper_text_unresolved", [i["code"] for i in scene.issues])
+        self.assertIn(
+            "footprint_geometry_unresolved", [i["code"] for i in scene.issues]
+        )
+        self.assertNotIn(
+            "fits_geometry", [t["state"] for t in geo.edges(scene, 14, 8, 0.15)]
+        )
+
+    def test_order_requires_a_single_unbranched_contact_trace(self):
+        order = evaluate()[1][0]["matching_order"]
+        self.assertEqual(
+            [c["ref"] for c in order["contacts"]], ["L1", "C2", "C3", "L2"]
+        )
+
+        def branch(board, parts):
+            t = next(r for k, i, r in board.rows if i == "RF-3")
+            board.rows.append(("LINE", "stub", dict(t, endX=560, endY=-550)))
+
+        for scene, signals in [evaluate("reversed"), evaluate(mutate=branch)]:
+            self.assertFalse(signals[0]["passed"])
+            self.assertIsNone(signals[0]["matching_order"])
+            self.assertIn(
+                "matching_order_unverified", [i["code"] for i in signals[0]["issues"]]
+            )
+
+    def test_shunt_ground_cannot_mask_a_missing_chip_ground(self):
+        for chip in ("esp32-c3", "ws63e", "ws63"):
+            _, records = evaluate("floating-chip", chip=chip)
+            for item in records:
+                self.assertFalse(item["passed"])
+                self.assertIn(
+                    "ground_not_continuous", [i["code"] for i in item["issues"]]
+                )

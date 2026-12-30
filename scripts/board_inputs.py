@@ -59,11 +59,19 @@ def _files(file):
             if folder.is_symlink() or folder.exists():
                 unlinked(folder)
                 require(folder.is_dir(), "invalid_project_folder")
-                for path in sorted(folder.rglob("*")):
-                    unlinked(path)
-                    if path.suffix.lower() in (".epcb2", ".esch2", ".ecfg"):
-                        require(path.is_file(), "invalid_project_file")
-                        yield path
+                queue = [folder]
+                count = 0
+                while queue:
+                    current = queue.pop()
+                    for path in sorted(current.iterdir()):
+                        count += 1
+                        require(count <= MAX_FILES * 4, "project_too_large")
+                        unlinked(path)
+                        if path.is_dir():
+                            queue.append(path)
+                        elif path.suffix.lower() in (".epcb2", ".esch2", ".ecfg"):
+                            require(path.is_file(), "invalid_project_file")
+                            yield path
 
 
 def snapshot(file):
@@ -250,6 +258,8 @@ def parse(file, files):
                 notes.append("missing_project_sheet")
         if not pages:
             notes.append("schematic_missing")
+        if profile and set(profile.get("pcbs", {})) != set(trees["PCB"]):
+            notes.append("project_index_conflict")
         version = text(d.get("editVersion"))
         if not version.startswith(("3.2.", "4.1.")):
             notes.append("version_unverified")
@@ -316,6 +326,9 @@ def pcb_parts(board):
             pads=pads,
         )
         parts[ref] = part
+    keys = [p["uid"] for p in parts.values() if p["uid"]]
+    if len(keys) != len(set(keys)):
+        board.notes.append("duplicate_instance_id")
     if set(nets) - {p["id"] for p in parts.values()}:
         board.notes.append("orphan_pad_net")
     return parts

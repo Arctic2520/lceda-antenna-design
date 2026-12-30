@@ -213,13 +213,24 @@ def trace(parts, rows, devices):
                     path["terminal"] = terminal
                 else:
                     stage["series"] = prev
+            chip_grounds = []
             for j, g in parts[chip["ref"]]["pins"].items():
                 if ground(g):
                     key = chip["ref"] + "." + j
                     path["grounds"].append(key)
+                    ground_name = (
+                        by_key[key].get("schematic", {}).get("name", "").upper()
+                    )
+                    if (
+                        ground_name
+                        in GROUND | {"VSS", "EP", "EPAD", "GND_PAD", "EXPOSED_PAD"}
+                        and by_key[key]["status"] == "matched"
+                    ):
+                        chip_grounds.append(key)
                     if by_key[key]["status"] != "matched":
                         path["issues"].append("ground_pin_conflict")
-            if not path["grounds"]:
+            path["chip_grounds"] = sorted(chip_grounds)
+            if not chip_grounds:
                 path["issues"].append("ground_pin_missing")
             grounds = {by_key[k]["net"] for k in path["grounds"]}
             if len(grounds) != 1:

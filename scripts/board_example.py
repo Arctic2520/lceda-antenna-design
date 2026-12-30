@@ -24,6 +24,8 @@ CASES = (
     "no-return",
     "swap",
     "shunts",
+    "reversed",
+    "floating-chip",
     "label",
     "missing-sheet",
     "via",
@@ -72,13 +74,21 @@ def streams(chip="ws63", case="clear"):
         if not j:
             name, net = label, a
         if j == 39:
-            name, net = ("RFI", "RADAR_RX") if chip == "ws63e" else ("GND", "GND")
+            name, net = (
+                ("RFI", "RADAR_RX")
+                if chip == "ws63e"
+                else ("GND", None if case == "floating-chip" else "GND")
+            )
         pads.append(terminal(j + 1, dx, dy, net, name))
-    pads.append(terminal(pins + 1, 0, 0, "GND", "GND"))
+    pads.append(
+        terminal(pins + 1, 0, 0, None if case == "floating-chip" else "GND", "GND")
+    )
     center = 570 + offset
     package = "BMH63" if chip == "bmh63" else "QFN" + str(pins)
     part("U1", 130, center, model, package, pads)
     for ref, x, net in [("C1", 320, a), ("C2", 520, b), ("C3", 640, b), ("C4", 860, c)]:
+        if case == "reversed" and ref in ("C2", "C3"):
+            x = 1160 - x
         size = (
             "0201"
             if ref in ("C1", "C2") or (case == "shunts" and ref == "C3")
@@ -343,10 +353,11 @@ def streams(chip="ws63", case="clear"):
     line("RF-5", c, 960, 570, 960, 420)
     if chip == "ws63e":
         line("radar", "RADAR_RX", 202, 542, 202, 430)
-    elif pins == 40:
+    elif pins == 40 and case != "floating-chip":
         line("pin40", "GND", 202, 542, 202, 510)
         via("u40", 202, 510)
-    via("exposed", 130, center)
+    if case != "floating-chip":
+        via("exposed", 130, center)
     for x in (320, 520, 640, 860):
         if x != 640 or case != "no-return":
             via("g" + str(x), x, 610)

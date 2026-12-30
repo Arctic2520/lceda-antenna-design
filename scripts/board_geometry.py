@@ -172,6 +172,7 @@ def layers(rows):
         if k == "LAYER_PHYS":
             key = int(record_id(i, k)[0])
             if key in COPPER:
+                require(key not in stack, "duplicate_layer")
                 stack[key] = number(r.get("zIndex"))
         elif n in COPPER:
             if k == "LAYER":
@@ -351,6 +352,9 @@ def primitive(scene, k, key, r, actual):
     layer = r.get("layerId")
     n = text(r.get("netName"))
     targets = scene.order if layer == ALL else (layer,)
+    if k in ("STRING", "TEXT") and layer in (*scene.order, ALL):
+        scene.note("copper_text_unresolved", key, layer)
+        return
     if k in IGNORE or (k == "POLY" and layer == 11):
         return
     if k == "VIA":
@@ -446,11 +450,18 @@ def build(board, parts):
             key = text(record_id(i, k)[0])
             require(key not in actual, "duplicate_pour")
             actual[key] = r.get("pourFill")
+    if actual.keys() - {text(i) for k, i, _ in board.rows if k == "POUR"}:
+        scene.note("orphan_poured")
     for k, i, r in board.rows:
         try:
             primitive(scene, k, text(i), r, actual)
         except ERRORS:
-            scene.note("unresolved_" + k.lower(), i, r.get("layerId"))
+            code = (
+                "unresolved_" + k.lower()
+                if k in (CONDUCTIVE | {"REGION", "POUR"})
+                else "unsupported_primitive"
+            )
+            scene.note(code, i, r.get("layerId"))
     for ref, p in parts.items():
         shapes = []
         for pid, r in p["pads"]:
@@ -465,9 +476,46 @@ def build(board, parts):
                 scene.note("unsupported_pad", key)
         if not shapes:
             scene.note("unknown_footprint", ref)
-        else:
-            # Conservatively reserve the entire pad envelope for components.
-            placement = p["position"]
+        placement = p["position"]
+        for k, i, r in board.footprints.get(p["footprint"], []):
+            level = r.get("layerId")
+            if k == "PAD" or k in IGNORE - {"STRING", "TEXT"}:
+                continue
+            if level not in (11, 48, ALL, *COPPER):
+                continue
+            key = ref + ":" + text(i)
+            try:
+                if level == 48 and k in ("POLY", "FILL"):
+                    # JLCEDA component shape can extend well beyond the pads.
+                    shapes.append(_transform(compound(r["path"]), placement))
+                elif (
+                    level == ALL
+                    and k == "FILL"
+                    and not r.get("netName")
+                    and r.get("fillStyle") == "SOLID"
+                ):
+                    shape = _transform(compound(r["path"]), placement)
+                    scene.add(Feature(key, "EXCLUSION", order, shape, ref=ref))
+                    shapes.append(shape)
+                elif k == "REGION" and level in (*order, ALL):
+                    shape = _transform(compound(r["path"]), placement)
+                    if level in (1, 2) and placement["layerId"] == 2:
+                        level = 3 - level
+                    scene.add(
+                        Feature(
+                            key,
+                            "REGION",
+                            order if level == ALL else (level,),
+                            shape,
+                            ref=ref,
+                        )
+                    )
+                else:
+                    scene.note("footprint_geometry_unresolved", key, level)
+            except ERRORS:
+                scene.note("footprint_geometry_unresolved", key, level)
+        if shapes:
+            # Reserve the whole body and pad envelope, never just the origin.
             layer = placement["layerId"]
             geom = union_all(shapes).envelope
             scene.add(Feature(ref, "COMPONENT", (layer,), geom, ref=ref))

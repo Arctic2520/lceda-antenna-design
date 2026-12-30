@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from shapely import LineString, STRtree, union_all, GeometryCollection
+from shapely import LineString, STRtree, union_all, GeometryCollection, line_merge
 
 from board_geometry import EPS, TOL, box_list, polygons
 from board_schematic import Connections
@@ -159,6 +159,53 @@ def check(scene, paths, *, margin=0.10, stitch_mm=1.5, launch_mm=0.4):
     return [_check(cu, p, margin, stitch_mm, launch_mm) for p in paths]
 
 
+def matching_order(cu, path):
+    """Prove contact order on a single unbranched trace between the series pads."""
+    step = path["steps"][1]
+    refs = [path["protected"][1], path["protected"][2], *path["candidates"][:2]]
+    pads, roots, absent = cu.terminals(step["pads"])
+    by_ref = {f.ref: f for f in pads}
+    tracks = [f for f in cu.by_net[step["net"]] if f.kind == "LINE"]
+    layers = {layer for f in [*tracks, *pads] for layer in f.layers}
+    if (
+        absent
+        or len(roots) != 1
+        or len(pads) != 4
+        or set(by_ref) != set(refs)
+        or len(layers) != 1
+        or not tracks
+        or any(f.through for f in cu.by_net[step["net"]])
+    ):
+        return None
+    route = line_merge(union_all([t.axis for t in tracks]))
+    if route.geom_type != "LineString" or route.is_ring or not route.is_simple:
+        return None
+    intervals = []
+    for ref in refs:
+        cut = route.intersection(by_ref[ref].shape)
+        if cut.is_empty or cut.geom_type != "LineString" or cut.length <= TOL:
+            return None
+        intervals.append(sorted(float(route.project(pt)) for pt in cut.boundary.geoms))
+    if intervals[-1][0] < intervals[0][0]:
+        intervals = [[route.length - b, route.length - a] for a, b in intervals]
+    if (
+        intervals[0][0] > TOL
+        or route.length - intervals[-1][1] > TOL
+        or any(u[1] + TOL >= v[0] for u, v in zip(intervals, intervals[1:]))
+    ):
+        return None
+    return dict(
+        net=step["net"],
+        layer=tracks[0].layers[0],
+        contacts=[
+            dict(
+                ref=r, feature=by_ref[r].index, start_mm=round(a, 5), end_mm=round(b, 5)
+            )
+            for r, (a, b) in zip(refs, intervals)
+        ],
+    )
+
+
 def _check(cu, path, margin, stitch_mm, launch_mm):
     scene = cu.scene
     issues = []
@@ -173,13 +220,30 @@ def _check(cu, path, margin, stitch_mm, launch_mm):
 
     if not scene.verified:
         issue("stack_unverified")
+    order = None
+    if path["candidates"]:
+        order = matching_order(cu, path)
+        if order is None:
+            issue("matching_order_unverified", cu.by_net[path["steps"][1]["net"]])
+        else:
+            path["basis"] = "topology_package_and_trace_order"
     ground = path["ground"]
     ground_pads, g_roots, absent = cu.terminals(path["grounds"])
-    if not ground or absent or len(g_roots) != 1 or not ground_pads:
+    if (
+        not path.get("chip_grounds")
+        or not ground
+        or absent
+        or len(g_roots) != 1
+        or not ground_pads
+    ):
         issue(
             "ground_not_continuous", ground_pads, missing=absent, islands=len(g_roots)
         )
-    root = next(iter(g_roots)) if len(g_roots) == 1 and ground else None
+    root = (
+        next(iter(g_roots))
+        if len(g_roots) == 1 and ground and not absent and path.get("chip_grounds")
+        else None
+    )
     legs = []
     transitions = []
     spans = []
@@ -332,6 +396,7 @@ def _check(cu, path, margin, stitch_mm, launch_mm):
         source=path["source"],
         role=path["role"],
         legs=legs,
+        matching_order=order,
         ground_net=ground,
         ground_pads=[f.index for f in ground_pads],
         ground_islands=len(g_roots),
