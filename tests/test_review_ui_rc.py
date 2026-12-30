@@ -121,3 +121,52 @@ class ReviewViewer(unittest.TestCase):
         page = (out / "index.html").read_text(encoding="utf8")
         self.assertNotIn("instrument-k", page)
         self.assertNotIn(str(d), page)
+
+    def test_separate_batch_archive_replay(self):
+        import bench_batches
+        import bench_archive
+        from test_batches_rc import sample
+
+        d = self.home
+        for i, updates in enumerate(
+            (
+                {},
+                {"plane": "J1", "load_plane": "J1", "fixture": "fixture2"},
+                {"calibration_id": "ＣＡＬ-１", "load_calibration_id": "ＣＡＬ-１"},
+                {"board_id": "unrelated"},
+                {"setup_unchanged": False},
+                {"kind": "file_check"},
+            ),
+            1,
+        ):
+            folder = d / f"stage{i}"
+            sample(
+                folder,
+                i,
+                values=(-12.3, -12.4) if i == 1 else None,
+                meta=updates,
+                photos=True,
+            )
+            bench_archive.archive(
+                d / f"{i}.zip", bench_input.capture(folder), folder=folder
+            )
+        (d / "failed.zip").write_bytes((d / "2.zip").read_bytes()[:-50])
+        jobs = dict(
+            valid=["1.zip", "2.zip"],
+            demo=[],
+            collision=["1.zip", "3.zip"],
+            other=["1.zip", "4.zip"],
+            samefile=["1.zip", "1.zip"],
+            damaged=["1.zip", "failed.zip"],
+            unconfirmed=["1.zip", "5.zip"],
+            unbound=["1.zip", "6.zip"],
+        )
+        (d / "batches.json").write_text(json.dumps(jobs), encoding="ascii")
+        expected = {
+            k: bench_batches.review([d / name for name in files], demo=not files)
+            for k, files in jobs.items()
+        }
+        actual = run_viewer(d, [])
+        for k in jobs:
+            with self.subTest(group=k):
+                self.compare(actual[k], expected[k], k)

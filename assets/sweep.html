@@ -126,6 +126,20 @@ main.rc-report{max-width:1080px;margin:clamp(8px,3vw,36px) auto;padding:clamp(14
 <p>请卖家用端口 1 在 2390–2490 MHz 做 201 点校准，另接一只在该频段有指标的 50 Ω 负载，独立测两次。请对方提供 USB 导出的原始复数 S1P、硬件版本和附件照片。仅有驻波比截图看不到相位。</p>
 <p>−20 dB 是本页用于排查明显异常的经验筛查线。负载规格、线缆和接头都会影响结果。原校准件回测受自身校准影响，回测值很低也无法证明仪器精度。</p></details>
 </section>
+<section id="batch-box">
+<details id="batch-panel" style="margin-top:0">
+<summary style="font-size:16px;color:var(--ink)">同一块板做过多次校准？分批复查</summary>
+<p>一次选 2 至 8 份私有原件 ZIP。每批单独重算，按选择顺序编号。不同批次不能互相补文件。原件始终留在本机。</p>
+<div class="buttons">
+<input id="batch-files" type="file" hidden multiple accept=".zip">
+<button id="batch-choose">选择多份原件 ZIP</button><button class="alt" id="batch-demo">看两批合成示例</button>
+<button class="alt" id="batch-clear">清空复查</button></div>
+<p role="status" aria-live="polite" id="batch-status"></p>
+<div id="batch-view" class="rc-report"></div>
+<div class="buttons" id="batch-actions" hidden>
+<button id="batch-html">保存分批报告</button><button class="alt" id="batch-json">下载分批摘要</button></div>
+</details>
+</section>
 <section id="results" hidden>
 <div class="bar"><h2 id="title">03　带内结果</h2><span id="demo-flag" hidden>合成示例 · 非实板测量</span></div>
 <div id="examples" hidden>
@@ -325,6 +339,16 @@ main.rc-report{max-width:1080px;margin:clamp(8px,3vw,36px) auto;padding:clamp(14
     "missing": [
       "missing"
     ]
+  },
+  "batch": {
+    "invalid": "请用这一批的原始采集文件和本机记录重新核对。仅有分享报告、记录与原件不符或 ZIP 不完整时，本批无法复算。",
+    "unbound": "本批缺少能绑定原件的测量记录、板号或校准编号。请核实后再复查。",
+    "retest": "本批检查未通过。按本批报告补齐记录或复测，不能借用其他批次的数据。",
+    "board": "板号不同。请选同一块实物板的独立校准记录，保留原来的两份归档。",
+    "calibration": "这两批的校准编号相同。若属于同一轮分阶段保存的记录，请使用其中资料完整的一份。",
+    "reuse": "在不同批次发现相同的带内曲线。请核对原始采集，不能把重复导出的文件当成独立测量。",
+    "changed": "复查期间原件发生变化，请重新选择稳定的原件。",
+    "source": "演示、仿真和实物记录分开复核。"
   }
 }
 </script>
@@ -1236,7 +1260,7 @@ const Sweep = (() => {
       sweeps,repeat,recovery_gamma,warnings,comparison,next_step}
     return {summary,traces,grid:first.grid,details}
   }
-  function example(scenario='complete') {
+  function example(scenario='complete',scale=1) {
     const n=['keep','candidate','calibration','motion'].includes(scenario)?2:scenario==='restore'?4:6
     return stems.slice(0,n).map((id,slot)=>{
       const trial=phases[slot]==='B'
@@ -1247,7 +1271,7 @@ const Sweep = (() => {
       for(let i=0;i<=200;i++) {
         const f=2390+i*.5, b=phases[k]==='B'
         const x=(f-(b?2442:2478)-k*.19)/(b?145:136)
-        const g=10**(shift/20)*Math.hypot(x,b ? .073 : .134)/Math.hypot(1,x)
+        const g=scale*10**(shift/20)*Math.hypot(x,b ? .073 : .134)/Math.hypot(1,x)
         const phase=Math.atan2(x,.105)+k*.013+(rotated?Math.PI/3:0)
         text+=f+' '+(g*Math.cos(phase)).toFixed(15)+' '+(g*Math.sin(phase)).toFixed(15)+'\n'
       }
@@ -1675,13 +1699,13 @@ const Bench = (() => {
     const facts=notes===null?{plane,kind:'file_check',support}:restore(notes,board,load,support)
     return fromFiles(board,load,facts,notes!==null)
   }
-  function example(scenario='complete'){
-    const board=Sweep.inspect(Sweep.example(scenario),'SMA',null,true)
+  function example(scenario='complete',scale=1){
+    const board=Sweep.inspect(Sweep.example(scenario,scale),'SMA',null,true)
     const entries=[6,7].map(k=>{
       let text='! SYNTHETIC DEMO\n# MHz S RI R 50\n'
       for(let i=0;i<=200;i++){
         const f=2390+i*.5,x=(f-2478-k*.19)/136
-        const g=.027+.001*(k-6)+i*.00001,p=Math.atan2(x,.105)+k*.013
+        const g=scale*(.027+.001*(k-6)+i*.00001),p=Math.atan2(x,.105)+k*.013
         text+=f+' '+(g*Math.cos(p)).toFixed(15)+' '+(g*Math.sin(p)).toFixed(15)+'\n'
       }
       return {name:'L'+(k-5)+'.s1p',text}
@@ -1964,6 +1988,93 @@ const ReviewCheck=(()=>{
     return state.finish(null,facts)
   }
   return {fromRun,incomplete,conclusion,sameGrid,sameTrace}
+})()
+</script>
+<script id="batches-core">
+'use strict'
+const ReviewBatches=(()=>{
+  const calibration=value=>value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ')
+  function diff(a,b){
+    const fields=[...Bench.sourceFields,'plane','ufl_mating_count','manual_revb','setup_unchanged',
+      'load_role','load_id','load_plane','load_calibration_id'].filter(k=>a.facts[k]!==b.facts[k])
+    if(!ReviewCheck.sameGrid(a.board.grid,b.board.grid)) fields.push('grid')
+    if(a.decision.stage!==b.decision.stage) fields.push('stage')
+    const part=run=>run.board.traces.length>=4?run.facts.replacement||{}:{}
+    for(const k of ['site',...Bench.partFields]) if(part(a)[k]!==part(b)[k]) fields.push(k)
+    for(const k of ['calibration','assembly']) if(a.facts.support?.[k]!==b.facts.support?.[k]) fields.push(k)
+    return fields
+  }
+  function entries(run){
+    return [run.load,run.board].filter(Boolean).flatMap(group=>
+      group.traces.map((trace,i)=>[group.summary.sweeps[i].file.slice(0,-4).toUpperCase(),trace]))
+  }
+  function reused(a,b){
+    const found=new Set(),right=entries(b)
+    for(const [k,x] of entries(a)) for(const [h,y] of right){
+      if(ReviewCheck.sameTrace(x,y)){found.add(k);found.add(h)}
+    }
+    return ['L1','L2',...Sweep.stems].filter(k=>found.has(k))
+  }
+  function size(n){
+    if(n<2||n>8) throw Error('请同时选择 2 至 8 份原件 ZIP，每次独立校准一份。')
+  }
+  function review(runs,demo){
+    size(runs.length)
+    const issues=[],usable=new Map(),differences=[]
+    const flag=(code,batches,slots=[])=>issues.push({code,batches,slots})
+    const batches=runs.map((run,i)=>{
+      const number=i+1,row={number,plane:null,decision:null}
+      if(!run){flag('invalid',[number]);return row}
+      if((run.decision.source==='synthetic')!==demo){flag('source',[number]);return row}
+      const f=run.facts
+      if((!demo&&f.kind!=='measurement')||![f.board_id,f.calibration_id].every(Bench.filled)){
+        flag('unbound',[number]);return row
+      }
+      usable.set(number,run)
+      if(run.decision.confidence!=='consistent') flag('retest',[number])
+      return {number,plane:f.plane,decision:ReviewCheck.conclusion(run)}
+    })
+    for(const [i,a] of usable) for(const [k,b] of usable){
+      if(i>=k) continue
+      const same=a.facts.board_id.trim()===b.facts.board_id.trim()
+      if(!same) flag('board',[i,k])
+      if(calibration(a.facts.calibration_id)===calibration(b.facts.calibration_id)) flag('calibration',[i,k])
+      const slots=reused(a,b)
+      if(slots.length) flag('reuse',[i,k],slots)
+      if(i===1&&same) differences.push({batch:k,fields:diff(a,b)})
+    }
+    for(const item of issues){
+      if(['board','calibration','reuse','source'].includes(item.code)){
+        for(const i of item.batches) batches[i-1].decision=null
+      }
+    }
+    return {schema:'revb-batches/1',source:demo?'synthetic':usable.size?'declared_measurement':'file_check',
+      status:issues.length?'blocked':'separate',batches,differences,issues,merged:false,assignment:{},calibration_verified:false}
+  }
+  async function collect(files,current=()=>true){
+    size(files.length)
+    const runs=[]
+    for(const file of files){
+      if(!current()) return null
+      try{
+        if(!/\.zip$/i.test(file.name)) throw Error('ZIP')
+        const originals=await RawBundle.restore(file)
+        const record=originals.find(item=>item.name==='revb-evidence.json')
+        const {facts}=Bench.checkedJson((await Sweep.readFile(record)).text)
+        const run=await Bench.collect(originals,facts.plane)
+        if(!run.saved) throw Error('record')
+        runs.push(run)
+      }catch{runs.push(null)}
+    }
+    return current()?review(runs,false):null
+  }
+  function demo(){
+    const second=Bench.example('complete',.992)
+    Object.assign(second.facts,{calibration_id:'示例校准二',load_calibration_id:'示例校准二',
+      fixture:'另一条示例转接线',posture:'示例夹具旋转',ufl_mating_count:3})
+    return review([Bench.example('keep'),Bench.fromFiles(second.board,second.load,second.facts)],true)
+  }
+  return {collect,demo}
 })()
 </script>
 <script id="archive-core">
@@ -2303,6 +2414,7 @@ byId('archive-raw').onclick=async()=>{
 }
 function reset() {
   version++
+  clearBatches()
   showCheck(null)
   active=plot=run=null
   selectedTrace=-1
@@ -2533,6 +2645,52 @@ byId('download').onclick=()=>{
   const data={...active.summary,decision:run.decision}
   if(data.decision.confidence==='retest') data.next_step='review'
   downloadFile(active.summary.kind==='load_screen'?'load-check.json':'sweep-check.json',JSON.stringify(data,null,2)+'\n','application/json')
+}
+let batchToken=0,batchResult=null
+function clearBatches(){
+  batchToken++
+  batchResult=null
+  byId('batch-files').value=''
+  byId('batch-status').textContent=''
+  byId('batch-view').replaceChildren()
+  byId('batch-actions').hidden=true
+}
+function showBatches(data){
+  const output=byId('batch-view')
+  ReviewView(output,{data,labels:fileLabels,words:terms})
+  batchResult=data
+  byId('batch-actions').hidden=false
+  byId('batch-status').textContent=''
+}
+byId('batch-choose').onclick=()=>byId('batch-files').click()
+byId('batch-clear').onclick=clearBatches
+byId('batch-demo').onclick=()=>{
+  clearBatches()
+  showBatches(ReviewBatches.demo())
+}
+byId('batch-files').onchange=async e=>{
+  const files=[...e.target.files]
+  clearBatches()
+  const key=batchToken
+  byId('batch-status').textContent='正在本机逐批核对原件…'
+  try{
+    const data=await ReviewBatches.collect(files,()=>key===batchToken)
+    if(key===batchToken&&data) showBatches(data)
+  }catch(err){
+    if(key===batchToken) byId('batch-status').textContent=err.message
+  }
+}
+byId('batch-json').onclick=()=>{
+  if(batchResult) downloadFile('revb-batches.json',JSON.stringify(batchResult,null,2)+'\n','application/json')
+}
+byId('batch-html').onclick=()=>{
+  if(!batchResult) return
+  const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'">'+
+    '<title>RevB · 分批复查</title><style>'+byId('check-style').textContent+'</style></head>'+
+    '<body style="margin:0;background:#f2f5f8"><main class="rc-report">'+byId('batch-view').innerHTML+'</main></body></html>'
+  downloadFile('RevB-batches.html',html,'text/html;charset=utf-8')
 }
 window.addEventListener('resize',chart)
 guide()

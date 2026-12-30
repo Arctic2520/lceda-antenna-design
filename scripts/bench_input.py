@@ -341,7 +341,7 @@ def example(scenario="complete"):
         return _assemble(files, facts, synthetic=True)
 
 
-def example_files(folder, scenario="complete"):
+def example_files(folder, scenario="complete", *, scale=1.0):
     """Build the same marked files for offline preflight and cross-interface checks."""
     if scenario not in SCENARIOS:
         raise ValueError("Unknown synthetic scenario")
@@ -351,6 +351,7 @@ def example_files(folder, scenario="complete"):
             continue
         lines = ["! SYNTHETIC DEMO", "# MHz S RI R 50"]
         for f, g in demo_curve(k, scenario):
+            g *= scale
             # Keep the declared precision identical to the generated page
             # even for exactly zero imaginary values in the synthetic data.
             lines.append(f"{f} {g.real:.15f} {g.imag:.15f}")

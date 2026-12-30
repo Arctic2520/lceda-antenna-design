@@ -74,6 +74,36 @@ async function run(){
     assert.equal(changed.source,'file_check')
     el('clear').click()
   }
+  const batchFile=path.join(dir,'batches.json')
+  if(fs.existsSync(batchFile)){
+    const requests=JSON.parse(fs.readFileSync(batchFile,'utf8'))
+    const request=names=>el('batch-files').onchange({target:{files:names.map(n=>file(path.join(dir,n)))}})
+    for(const [k,names] of Object.entries(requests)){
+      if(names.length) await request(names)
+      else el('batch-demo').click()
+      assert.ok(!el('batch-actions').hidden,k+' '+el('batch-status').textContent)
+      const data=await read('batch-json','revb-batches.json')
+      results[k]=data
+      el('batch-html').click()
+      assert.equal(name,'RevB-batches.html')
+      const html=await blob.text()
+      for(const word of ['board-k','lot-k','cal-1','private','<script','UNIT-TEST-PRIVATE','file:///']){
+        assert.ok(!html.includes(word),word)
+      }
+      const report=new JSDOM(html)
+      assert.equal(report.window.document.querySelectorAll('.rc-card').length,data.batches.length)
+      assert.equal(el('batch-view').textContent,report.window.document.body.textContent)
+      report.window.close()
+    }
+    const pending=request(requests.valid)
+    el('batch-clear').click()
+    await pending
+    assert.ok(el('batch-actions').hidden)
+    assert.equal(el('batch-view').textContent,'')
+    await request([requests.valid[0]])
+    assert.ok(el('batch-actions').hidden)
+    assert.ok(el('batch-status').textContent.includes('2'))
+  }
   assert.deepEqual(errors,[])
   process.stdout.write(JSON.stringify(results))
 }
