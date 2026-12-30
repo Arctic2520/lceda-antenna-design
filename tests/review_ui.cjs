@@ -50,6 +50,11 @@ async function run(){
       assert.ok(el('results').hidden,key)
       assert.ok(el('file-review').open,key)
     }
+    if(key==='round-only'){
+      assert.ok(el('check-summary').textContent.includes('核对导出'))
+      assert.ok(el('next').textContent.includes('导出精度'))
+      assert.ok(el('continue-group').hidden)
+    }
     if(key==='no-plane-saved'){
       assert.equal(data.plane,'J1')
       assert.equal(el('plane').value,'J1')

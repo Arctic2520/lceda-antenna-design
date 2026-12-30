@@ -27,7 +27,7 @@ For the first acquisition, replace `--demo motion` with `--folder raw/day1 --pla
 
 ## Decide whether to replace the RevB link
 
-Keep the original number of digits in each S1P file. A linear magnitude printed as `0.316` can fall on either side of −10 dB before rounding. If rounding could change a decision, the report lists the affected sweeps and requests a repeat. Export more digits from the instrument if possible. Appending zeros hides this ambiguity.
+Keep the original number of digits in each S1P file. A linear magnitude printed as `0.316` can fall on either side of −10 dB before rounding. If rounding alone could change a decision, first export more digits from the original acquisition. Repeat the sweep if the instrument no longer has that data or uncertainty remains. Appending zeros hides the ambiguity.
 
 In the sweep viewer, select “看合成示例” to try ten synthetic cases. The phase-shift example shows why similar magnitude traces can still require a repeat measurement. The source archive includes the [same viewer](assets/sweep.html).
 

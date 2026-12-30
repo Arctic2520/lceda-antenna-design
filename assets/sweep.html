@@ -356,7 +356,7 @@ main.rc-report{max-width:1080px;margin:clamp(8px,3vw,36px) auto;padding:clamp(14
 <script id="bench-labels" type="application/json">
 {
   "action": {
-    "retest": "先复测，暂缓换件",
+    "retest": "暂缓换件，先核对复测条件",
     "hold_link": "暂留 0 Ω，补齐复核记录",
     "complete_record": "先核对测量条件",
     "measure_direct": "采集两次直连",
@@ -369,7 +369,7 @@ main.rc-report{max-width:1080px;margin:clamp(8px,3vw,36px) auto;padding:clamp(14
     "inconclusive": "暂时无法区分换件收益"
   },
   "hint": {
-    "retest": "先处理标为“复测”的项目。保持板和转接线固定，重新独立扫两次。变更校准面或接法后另开一组。",
+    "retest": "若仅受导出位数限制，先从仪器重导高精度原件。无法重导、重导后仍存疑或另有复测项时，固定样板和转接线，重新独立扫两次。改变校准或接法后请另开一批。",
     "hold_link": "直连两次均满足目标。确认独立负载和接法之前，保留现状，不据此宣布验收通过。",
     "complete_record": "按下方清单补齐证据。缺少同次校准下的独立负载或已改变接法时，重新建立可比较的测量组。",
     "measure_direct": "负载文件达到本次筛查条件。固定接法后，让 P1、P2 留空，S1 装 0 Ω，采集 A1、A2。",
@@ -385,11 +385,11 @@ main.rc-report{max-width:1080px;margin:clamp(8px,3vw,36px) auto;padding:clamp(14
     "coarse": "带内最大间距超过 0.975 MHz。建议改用 2390–2490 MHz、201 点并重新校准。",
     "edge": "带边经过复数插值。请在 2402 和 2480 MHz 直接采样，确认边缘最差值。",
     "boundary": "最差值恰在门槛上，先复测确认余量。",
-    "rounding": "按原文件末位上下浮动半格，最差值可能跨过门槛。请直接导出更多有效数字并复测，不要在原数值后补零。",
-    "rounding_margin": "按原文件末位试算，组内两次之差的两倍可能超过现有余量。请保留更多有效数字并复测。",
+    "rounding": "按原文件末位上下浮动半格，最差值可能跨过门槛。请从仪器重导更多有效数字，不要在原数值后补零。",
+    "rounding_margin": "按原文件末位试算，组内两次之差的两倍可能超过现有余量。请核对高精度原件。",
     "rounding_change": "按六次最差值各自的末位舍入范围试算，改善或恶化可能不再超过比较门槛。先复核导出精度。",
     "phase_repeat": "同组最大复反射系数差超过 0.10。检查转接线姿态、相位和接触，即使两次幅度很接近也需复测。",
-    "rounding_phase": "按幅度和相位或实部和虚部的导出位数估算，同组复反射差的保守上界超过 0.10。请增加原始导出位数并复测。",
+    "rounding_phase": "按幅度和相位或实部和虚部的导出位数估算，同组复反射差的保守上界超过 0.10。请检查高精度原件的复反射差。",
     "rounding_recovery": "考虑四条记录的导出位数，恢复直连后的复反射差上界超过 0.10。请用更高精度的原始记录检查恢复情况。",
     "split": "同一装配的两次记录分处 −10 dB 两侧，固定接法后独立重测。",
     "margin": "最接近 −10 dB 的余量小于组内最差值极差的两倍。先排查波动，再判断是否达标。",
@@ -442,7 +442,7 @@ main.rc-report{max-width:1080px;margin:clamp(8px,3vw,36px) auto;padding:clamp(14
   "confidence": {
     "consistent": "记录一致",
     "incomplete": "证据待补",
-    "retest": "需要复测"
+    "retest": "需复核或复测"
   },
   "verdict": {
     "pending": "待恢复复测",
@@ -981,7 +981,8 @@ function ReviewView(root,{data,labels,words}){
       data.status==='reexport'?'先核对仪器导出设置':'先补齐记录，再判断换件'
     heading(words.source[data.source]+'　/　'+(data.plane||'校准面待确认'),title,
       files.length+' 个文件位置，'+good+' 份可保留。这里检查记录能否使用，天线是否达标请看带内判断。')
-    if(decision) add(root,'p','同板建议　'+words.action[decision.action],'rc-guide')
+    if(decision) add(root,'p','同板建议　'+(data.status==='reexport'?
+      '暂缓换件。先从仪器重导高精度原件，无法重导或仍有疑点时再复测。':words.action[decision.action]),'rc-guide')
     if(issues.length){
       add(root,'h3','应先处理的记录')
       const ul=add(root,'ul',null,'rc-list')
@@ -1938,7 +1939,9 @@ const ReviewCheck=(()=>{
       }
       const files=Object.values(rows)
       for(const r of files) r.plane=(r.role==='LOAD'?f.load_plane:f.plane)||null
-      const status=decision?.confidence==='retest'||files.some(r=>r.status==='repeat')?'retest':
+      const blockers=decision?.issues.filter(i=>i.level==='retest')||[]
+      const onlyExport=blockers.length>0&&blockers.every(i=>labels.rules.export.includes(i.code))
+      const status=(decision?.confidence==='retest'&&!onlyExport)||files.some(r=>r.status==='repeat')?'retest':
         files.some(r=>r.status==='export')?'reexport':
         issues.length||decision?.confidence!=='consistent'?'incomplete':'ready'
       if(status!=='ready'&&decision?.confidence==='consistent') decision=null
@@ -2321,7 +2324,8 @@ function refreshDecision(){
   const explain=byId('warnings')
   explain.replaceChildren()
   byId('summary').className='callout'+(d.confidence==='consistent'?'':' warn')
-  byId('next').textContent=(demo?'演示判断　':'')+terms.action[d.action]
+  byId('next').textContent=(demo?'演示判断　':'')+
+    (presentCheck?.status==='reexport'?'暂缓换件，先核对导出精度':terms.action[d.action])
   element('p',terms.hint[d.action],explain)
   if(d.candidate) {
     const c=d.candidate

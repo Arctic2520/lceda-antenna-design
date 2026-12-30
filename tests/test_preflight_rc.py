@@ -181,6 +181,26 @@ class FileReview(unittest.TestCase):
         self.assertIn("calibration_changed", issues(d))
         self.assertEqual(d["decision"]["action"], "retest")
 
+    def test_file_changed_after_capture_never_retains_advice(self):
+        original = check.capture
+        for name in ("A1.s1p", "revb-evidence.json"):
+            with self.subTest(name=name):
+                prepare(self.folder, ABR[:2])
+
+                def changed(*args, **kw):
+                    data = original(*args, **kw)
+                    file = self.folder / name
+                    if name.endswith(".s1p"):
+                        file.write_bytes(file.read_bytes() + b"! new data\n")
+                    else:
+                        file.unlink()
+                    return data
+
+                with patch.object(check, "capture", changed):
+                    result = check.preflight(self.folder)
+                self.assertIn("changed_input", issues(result))
+                self.assertIsNone(result["decision"])
+
     def test_archive_equivalent_and_owner_data_redacted(self):
         prepare(
             self.folder,

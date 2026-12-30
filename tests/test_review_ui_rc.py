@@ -126,6 +126,17 @@ class ReviewViewer(unittest.TestCase):
             lines = wave(-11, 5).splitlines()
             lines.insert(index, "# MHz S RI R 50")
             (d / key / "A1.s1p").write_text("\n".join(lines), encoding="ascii")
+        for key, angles in (("round-only", (1, 2)), ("round-motion", (1, 100))):
+            folder = d / key
+            record = prepare(folder, ABR[:2])
+            for slot, angle in zip(("A1", "A2"), angles, strict=True):
+                path = folder / (slot + ".s1p")
+                text = "# MHz S MA R 50\n" + "".join(
+                    f"{2390 + 0.5 * i} 0.316 {angle}.000\n" for i in range(201)
+                )
+                path.write_bytes(text.encode("ascii"))
+                record["digests"][slot] = bench_input.digest(path)
+            write(folder / bench_input.EVIDENCE, record)
         expect = {
             f.name: check.preflight(
                 f, plane=None if f.name.startswith("no-plane") else "SMA"
@@ -142,6 +153,9 @@ class ReviewViewer(unittest.TestCase):
         for key in ("bad-json", "invalid-meta", "wrong-photo"):
             self.assertEqual(actual[key]["issues"][0]["code"], "record_invalid")
             self.assertIsNone(actual[key]["decision"])
+        self.assertEqual(actual["round-only"]["status"], "reexport")
+        self.assertEqual(actual["round-only"]["decision"]["action"], "retest")
+        self.assertEqual(actual["round-motion"]["status"], "retest")
         for key, line in (("double-header", 3), ("mid-header", 27)):
             issue = actual[key]["issues"][0]
             self.assertEqual((issue["code"], issue["line"]), ("header", line))
@@ -165,6 +179,7 @@ class ReviewViewer(unittest.TestCase):
                 {"board_id": "unrelated"},
                 {"setup_unchanged": False},
                 {"kind": "file_check"},
+                *({} for _ in range(6)),
             ),
             1,
         ):
@@ -182,6 +197,17 @@ class ReviewViewer(unittest.TestCase):
         (d / "failed.zip").write_bytes((d / "2.zip").read_bytes()[:-50])
         jobs = dict(
             valid=["1.zip", "2.zip"],
+            eight=["1.zip", "2.zip", *[f"{i}.zip" for i in range(7, 13)]],
+            broken_first=[
+                "failed.zip",
+                "2.zip",
+                "7.zip",
+                "8.zip",
+                "9.zip",
+                "10.zip",
+                "11.zip",
+                "10.zip",
+            ],
             demo=[],
             collision=["1.zip", "3.zip"],
             other=["1.zip", "4.zip"],
@@ -195,6 +221,17 @@ class ReviewViewer(unittest.TestCase):
             k: bench_batches.review([d / name for name in files], demo=not files)
             for k, files in jobs.items()
         }
+        self.assertEqual(expected["eight"]["status"], "separate")
+        self.assertEqual(len(expected["eight"]["differences"]), 7)
+        self.assertEqual(expected["broken_first"]["issues"][-1]["batches"], [6, 8])
+        self.assertEqual(
+            [
+                b["number"]
+                for b in expected["broken_first"]["batches"]
+                if not b["decision"]
+            ],
+            [1, 6, 8],
+        )
         actual = run_viewer(d, [])
         for k in jobs:
             with self.subTest(group=k):

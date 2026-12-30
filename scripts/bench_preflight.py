@@ -334,9 +334,16 @@ class Review:
                 self.flag(code, assigned, at)
         for k, row in self.rows.items():
             row["plane"] = f.get("load_plane") if k in LOADS else f.get("plane")
+        # Keep the decision blocked while a re-export may avoid another acquisition.
+        blockers = [
+            i["code"] for i in (desc or {}).get("issues", []) if i["level"] == "retest"
+        ]
+        only_export = bool(blockers) and all(
+            disposition(code) == "export" for code in blockers
+        )
         state = (
             "retest"
-            if (desc and desc["confidence"] == "retest")
+            if (desc and desc["confidence"] == "retest" and not only_export)
             or any(x["status"] == "repeat" for x in self.rows.values())
             else "reexport"
             if any(x["status"] == "export" for x in self.rows.values())
@@ -436,12 +443,14 @@ def preflight(folder=None, *, plane=None, scenario=None):
             ):
                 review.flag("record_invalid")
             return review.finish()
-        if set(scans) != set(review.hashes) or any(
-            digest(p) != review.hashes[k] for k, p in scans.items()
-        ):
+        try:
+            initial_docs = {k: digest(v) for k, v in docs.items()}
+            unchanged = {k: digest(p) for k, p in scans.items()} == review.hashes
+        except ERRORS:
+            unchanged = False
+        if not unchanged:
             review.flag("changed_input")
             return review.finish()
-        initial_docs = {k: digest(v) for k, v in docs.items()}
         if EVIDENCE in docs:
             try:
                 raw = _read(docs[EVIDENCE])
@@ -474,11 +483,16 @@ def preflight(folder=None, *, plane=None, scenario=None):
             review.flag("record_invalid" if docs else "not_checked")
             return review.finish()
 
-        if (
-            record(data)["digests"] != review.hashes
-            or initial_docs != {k: digest(v) for k, v in docs.items()}
-            or (scans, images, docs) != _scan(root)
-        ):
+        try:
+            unchanged = (
+                record(data)["digests"] == review.hashes
+                and initial_docs == {k: digest(v) for k, v in docs.items()}
+                and (scans, images, docs) == _scan(root)
+                and review.hashes == {k: digest(p) for k, p in scans.items()}
+            )
+        except ERRORS:
+            unchanged = False
+        if not unchanged:
             review.flag("changed_input")
             return review.finish()
         return review.finish(data)

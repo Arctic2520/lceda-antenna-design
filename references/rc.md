@@ -41,7 +41,7 @@ python scripts/bench_preflight.py runs/first --folder raw/day1 --plane SMA
 python scripts/bench_preflight.py runs/saved --folder raw/day1.zip
 ```
 
-打开 `index.html` 或读取 `preflight.json`。`ready` 表示本批资料足以进入同板判断，最终动作见 `decision.action`。`incomplete`、`reexport`、`retest` 分别提示补资料、重新导出和复测。多个问题可以并存，按 `issues` 和每行的 `status` 处理。`decision` 为空时不据此拆焊。预检只列必要字段和频点，试装件、恢复对照和实测曲线见[同板报告](decision.md)。
+打开 `index.html` 或读取 `preflight.json`。`ready` 表示本批资料足以进入同板判断，最终动作见 `decision.action`。`incomplete`、`reexport`、`retest` 分别提示补资料、重新导出和复测。多个问题可以并存，按 `issues` 和每行的 `status` 处理。仅受导出精度限制时，清单先提示 `reexport`，同板判断仍保留 `retest` 以暂停换件。确认高精度原件仍无法区分时再复测。`decision` 为空时不据此拆焊。预检只列必要字段和频点，试装件、恢复对照和实测曲线见[同板报告](decision.md)。
 
 ## 同一块板做过多次校准
 
