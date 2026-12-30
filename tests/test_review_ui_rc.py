@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from test_decision20 import ROOT, create, context, wave
-from test_bench_report20 import prepare, ABR, snapshot
+from test_bench_report20 import prepare, ABR, snapshot, write
 import bench_input
 import bench_preflight as check
 import bench_review
@@ -105,8 +105,31 @@ class ReviewViewer(unittest.TestCase):
         prepare(d / "stale")
         for k in ("R1", "R2"):
             (d / "stale" / (k + ".s1p")).unlink()
+        for key in ("no-plane-saved", "no-plane-stale", "explicit-conflict"):
+            prepare(
+                d / key, ABR[:2], meta=context() | {"plane": "J1", "load_plane": "J1"}
+            )
+        (d / "no-plane-stale/L1.s1p").write_bytes(
+            b"! edited\n" + (d / "no-plane-stale/L1.s1p").read_bytes()
+        )
+        for key in ("bad-json", "invalid-meta", "wrong-photo"):
+            record = prepare(d / key, ABR[:2], photos=True)
+            if key == "bad-json":
+                (d / key / "revb-evidence.json").write_bytes(b"{")
+            elif key == "invalid-meta":
+                record["facts"]["unexpected"] = 1
+                write(d / key / "revb-evidence.json", record)
+            else:
+                (d / key / "assembly.jpg").write_bytes(b"not a picture")
+        for key, index in (("double-header", 2), ("mid-header", 26)):
+            create(d / key, ABR[:2])
+            lines = wave(-11, 5).splitlines()
+            lines.insert(index, "# MHz S RI R 50")
+            (d / key / "A1.s1p").write_text("\n".join(lines), encoding="ascii")
         expect = {
-            f.name: check.preflight(f, plane=None if f.name == "no-plane" else "SMA")
+            f.name: check.preflight(
+                f, plane=None if f.name.startswith("no-plane") else "SMA"
+            )
             for f in d.iterdir()
         }
         expect.update(
@@ -116,6 +139,12 @@ class ReviewViewer(unittest.TestCase):
         for k, v in expect.items():
             with self.subTest(example=k):
                 self.compare(actual[k], v, k)
+        for key in ("bad-json", "invalid-meta", "wrong-photo"):
+            self.assertEqual(actual[key]["issues"][0]["code"], "record_invalid")
+            self.assertIsNone(actual[key]["decision"])
+        for key, line in (("double-header", 3), ("mid-header", 27)):
+            issue = actual[key]["issues"][0]
+            self.assertEqual((issue["code"], issue["line"]), ("header", line))
         out = d / "presentation"
         bench_review.publish(out, expect["bad"], "preflight")
         page = (out / "index.html").read_text(encoding="utf8")

@@ -1107,6 +1107,7 @@ const Sweep = (() => {
       detail.error='header'
       detail.line=numbers[0]
     }
+    if(!lines.length) detail.points=0
     const head = /^#\s*(HZ|KHZ|MHZ|GHZ) S (RI|MA|DB) R (\S+)$/.exec(lines.shift())
     if(head){
       const ref=num(head[3])
@@ -1116,7 +1117,7 @@ const Sweep = (() => {
     let last = 0, low = -Infinity, high = -Infinity
     const printed_step=[0,0]
     const data = lines.map((s,i) => {
-      detail.line=numbers[i+1];detail.error='number';detail.mhz=null
+      detail.line=numbers[i+1];detail.error=s.startsWith('#')?'header':'number';detail.mhz=null
       const row = s.split(' ')
       if (row.length !== 3) reject('每行需含频率及两个复数分量。仅有幅度的表格无法检查。')
       let [f,x,y] = row.map(num)
@@ -1684,6 +1685,15 @@ const Bench = (() => {
     if(prefix==='B') delete facts.replacement
     return {data:fromFiles(next.board,next.load,facts),files}
   }
+  async function photoDigest(file){
+    if(!file.size||file.size>16*1024*1024) fail('照片为空或超过 16 MiB。')
+    const data=await file.arrayBuffer(),bytes=new Uint8Array(data)
+    if(![[137,80,78,71,13,10,26,10],[255,216,255]].some(start=>start.every((val,i)=>bytes[i]===val)))
+      fail('请提供 PNG 或 JPEG 照片。')
+    const mark=await sha(data)
+    if(!mark) fail('无法核对照片摘要，请用本机命令行复核。')
+    return mark
+  }
   async function collect(files,plane,mode='board') {
     if(!files.length||files.length>11) fail('请选择最多 8 份扫频、两张照片和一份本机记录。')
     const scans=[],loads=[],support={}
@@ -1701,12 +1711,8 @@ const Bench = (() => {
         notes=(await Sweep.readFile(f)).text
       } else if(mode==='board'&&/^(calibration|assembly)\.(png|jpe?g)$/.test(name)){
         const key=name.split('.')[0]
-        if(key in support||f.size>16*1024*1024) fail('每个位置只能有一张照片，最大 16 MiB。')
-        const data=await f.arrayBuffer(),bytes=new Uint8Array(data)
-        if(![[137,80,78,71,13,10,26,10],[255,216,255]].some(start=>start.every((val,i)=>bytes[i]===val)))
-          fail('请提供 PNG 或 JPEG 照片。')
-        support[key]=await sha(data)
-        if(!support[key]) fail('无法核对照片摘要，请用本机命令行复核。')
+        if(key in support) fail('每个位置只能有一张照片。')
+        support[key]=await photoDigest(f)
       } else fail('仅接收原始扫频、revb-evidence.json、calibration 或 assembly 照片。')
     }
     if(mode!=='board'){
@@ -1716,6 +1722,9 @@ const Bench = (() => {
     }
     loads.sort((a,b)=>a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
     if(loads.length&&loads[0].name.toLowerCase()!=='l1.s1p') fail('请先加入 L1.s1p。')
+    // Only restore() may confirm the stored plane, after binding every digest.
+    if(!plane&&notes!==null) plane=fields(checkedJson(notes)?.facts).plane
+    if(!plane) fail('尚未选择校准面。请先核对文件，再按实际校准面重新导入。')
     const board=Sweep.inspect(scans,plane)
     const load=loads.length?Sweep.inspect(loads,plane,'unknown'):null
     await checkExamples([board,load])
@@ -1816,7 +1825,7 @@ const Bench = (() => {
       '<title>RevB · '+title+'</title></head><body>'+
       template.replace('__SUMMARY__',()=>title).replace('__PAYLOAD__',()=>safe)+'</body></html>'
   }
-  return {evaluate,collect,advance,record,restore,fromFiles,report,verify,page,example,checkExamples,sourceFields,loadFields,partFields,pairs,filled,checkedJson,fields,sameKeys,sha}
+  return {evaluate,collect,advance,record,restore,fromFiles,report,verify,page,example,checkExamples,sourceFields,loadFields,partFields,pairs,filled,checkedJson,fields,sameKeys,sha,photoDigest}
 })()
 </script>
 <script id="check-core">
@@ -1964,12 +1973,15 @@ const ReviewCheck=(()=>{
         try{
           if(record||!f.size||f.size>131072) throw Error()
           record=Bench.checkedJson((await Sweep.readFile(f)).text)
-          if(!record?.digests) throw Error()
+          if(record?.schema!=='revb-evidence/1'||Object.keys(record).length!==3||
+              !record.digests||typeof record.digests!=='object'||Array.isArray(record.digests)) throw Error()
         }catch{badRecord=true}
       }else if(/^(calibration|assembly)\.(png|jpe?g)$/.test(name)){
         const key=name.split('.')[0]
-        if(photos[key]||!f.size||f.size>16777216) badRecord=true
-        else photos[key]=(await Bench.sha(await f.arrayBuffer()))
+        try{
+          if(photos[key]) throw Error()
+          photos[key]=await Bench.photoDigest(f)
+        }catch{badRecord=true}
       }else extra=true
     }
     const state=create([...Object.keys(scans),...Object.keys(record?.digests||{})],plane||null,labels)
@@ -2002,8 +2014,7 @@ const ReviewCheck=(()=>{
         const failed=state.slots.filter(k=>record.digests[k]!==hashes[k])
         if(failed.length) flag('binding',failed)
         else if(plane&&f.plane!==plane) flag('binding',Object.keys(scans))
-        else if(record.schema!=='revb-evidence/1'||Object.keys(record).length!==3||
-            !Bench.sameKeys(record.digests,hashes)||!Bench.sameKeys(f.support||{},photos)) flag('binding')
+        else if(!Bench.sameKeys(record.digests,hashes)||!Bench.sameKeys(f.support||{},photos)) flag('binding')
         else facts=f
       }catch{badRecord=true}
     }
@@ -2466,7 +2477,7 @@ function reset() {
   const board=byId('mode').value==='board'
   byId('evidence-help').hidden=!board
   byId('pick').textContent=board?'可拖入 2、4 或 6 份样板扫频和负载记录':'可拖入 1 或 2 份负载文件'
-  byId('how').textContent=board?'可同时加入 L1、L2、照片和本机记录，或单独导入原件 ZIP。未选校准面时只做文件预检。':'只选择同一负载的记录，文件名请避开样板的 A、B、R 编号。'
+  byId('how').textContent=board?'可同时加入 L1、L2、照片和本机记录，或单独导入原件 ZIP。有完整记录时核对并读取校准面，缺少校准面时只做文件预检。':'只选择同一负载的记录，文件名请避开样板的 A、B、R 编号。'
   message('')
 }
 function cursor() {
@@ -2591,9 +2602,12 @@ async function readFiles(files) {
       if(token!==version) return
     }
     expanded=true
-    if(!plane) throw Error('尚未选择校准面。请先核对文件，再按实际校准面重新导入。')
+    if(!plane&&mode!=='board') throw Error('请选择实际校准面。')
     const data=await Bench.collect(files,plane,mode)
-    if(token===version) {originals=files;render(data)}
+    if(token===version) {
+      if(!plane&&data.saved) byId('plane').value=data.facts.plane
+      originals=files;render(data)
+    }
   }catch(e){
     if(token!==version) return
     if(mode==='board'&&expanded&&files.length&&files.length<=12){

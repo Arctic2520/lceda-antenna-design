@@ -40,7 +40,7 @@ async function run(){
   for(const key of cases){
     if(key.startsWith('demo-')) w.demoCase(key.slice(5))
     else {
-      el('plane').value=key==='no-plane'?'':'SMA'
+      el('plane').value=key.startsWith('no-plane')?'':'SMA'
       await w.readFiles(files(key))
     }
     assert.equal(el('file-review').hidden,false,key+' '+el('status').textContent)
@@ -49,6 +49,16 @@ async function run(){
     if(!data.decision){
       assert.ok(el('results').hidden,key)
       assert.ok(el('file-review').open,key)
+    }
+    if(key==='no-plane-saved'){
+      assert.equal(data.plane,'J1')
+      assert.equal(el('plane').value,'J1')
+      assert.equal(data.status,'ready')
+    }
+    if(key==='no-plane-stale'){
+      assert.equal(el('plane').value,'')
+      assert.equal(data.plane,null)
+      assert.equal(data.decision,null)
     }
     results[key]=data
   }

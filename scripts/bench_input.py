@@ -159,10 +159,18 @@ def _check_fields(facts):
     return facts
 
 
-def _bind(sidecar, hashes, support):
-    if set(sidecar) != {"schema", "facts", "digests"} or sidecar["schema"] != FORMAT:
+def _record_fields(sidecar):
+    if (
+        set(sidecar) != {"schema", "facts", "digests"}
+        or sidecar["schema"] != FORMAT
+        or not isinstance(sidecar["digests"], dict)
+    ):
         raise ValueError("Expected revb-evidence/1")
-    facts = _check_fields(sidecar["facts"])
+    return _check_fields(sidecar["facts"])
+
+
+def _bind(sidecar, hashes, support):
+    facts = _record_fields(sidecar)
     if sidecar["digests"] != hashes:
         raise ValueError(
             "The list of sweeps or their original bytes changed. Recheck the raw files"

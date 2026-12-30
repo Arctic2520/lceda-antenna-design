@@ -29,6 +29,7 @@ from bench_input import (
     record,
     _ordinary,
     _read,
+    _record_fields,
     _scan,
     capture,
     example_files,
@@ -442,25 +443,27 @@ def preflight(folder=None, *, plane=None, scenario=None):
             return review.finish()
         initial_docs = {k: digest(v) for k, v in docs.items()}
         if EVIDENCE in docs:
-            raw = {}
             try:
                 raw = _read(docs[EVIDENCE])
-                facts = _bind(raw, review.hashes, images)
-                if plane and facts["plane"] != plane:
-                    review.flag("binding", scans)
-                    return review.finish()
-                review.plane = facts["plane"]
-                review.bound_facts = facts
+                _record_fields(raw)
             except ERRORS:
-                declared = raw.get("digests")
+                review.flag("record_invalid")
+                return review.finish()
+            try:
+                facts = _bind(raw, review.hashes, images)
+            except ERRORS:
                 failed = [
                     k
                     for k in review.expected
-                    if isinstance(declared, dict)
-                    and declared.get(k) != review.hashes.get(k)
+                    if raw["digests"].get(k) != review.hashes.get(k)
                 ]
                 review.flag("binding", failed)
                 return review.finish()
+            if plane and facts["plane"] != plane:
+                review.flag("binding", scans)
+                return review.finish()
+            review.plane = facts["plane"]
+            review.bound_facts = facts
         if not review.plane and "session.json" not in docs:
             return review.finish()
         if not review.can_capture(scans):
