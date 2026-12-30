@@ -21,34 +21,39 @@ SHA = "e4f14fd6e9be7d0c1fd9c244768c21c1c2b62b8aa81f08253ebf6e06040cda5a"
 FH_COMMIT = "06c2ab71f7aca3a0a5bf0485fdf4cc072728e3a9"
 
 
+SKILL_FOLDERS = (
+    "assets",
+    "references",
+    "agents",
+    "scripts",
+    "mcp",
+    "examples",
+    "LICENSES",
+)
+SKILL_FILES = ("SKILL.md", "LICENSE", "REUSE.toml")
+
+
 def install_skill(dest):
     """Stage a self-contained copy next to the destination, then publish it."""
     if dest.exists() or dest.is_symlink():
         raise FileExistsError(f"{dest} exists. Back up and update deliberately.")
-    folders = (
-        "assets",
-        "references",
-        "agents",
-        "scripts",
-        "mcp",
-        "examples",
-        "LICENSES",
-    )
     target = dest.resolve()
-    if any(target.is_relative_to((ROOT / folder).resolve()) for folder in folders):
+    if any(
+        target.is_relative_to((ROOT / folder).resolve()) for folder in SKILL_FOLDERS
+    ):
         raise ValueError(
             "Choose a destination outside the bundled resource directories."
         )
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / "skill"
-        for folder in folders:
+        for folder in SKILL_FOLDERS:
             shutil.copytree(
                 ROOT / folder,
                 staged / folder,
                 ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"),
             )
-        for name in ("SKILL.md", "LICENSE", "REUSE.toml"):
+        for name in SKILL_FILES:
             shutil.copy2(ROOT / name, staged)
         missing = missing_resources(staged)
         if missing:

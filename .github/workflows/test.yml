@@ -24,9 +24,15 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/viewer" --no-audit --no-fund --ignore-scripts --no-save jsdom@27.4.0
           echo "NODE_PATH=$RUNNER_TEMP/viewer/node_modules" >> "$GITHUB_ENV"
       - run: python -m pip install "numpy>=2.1,<3"
-      - name: Install optional circuit and copper checks
+      - name: Install the circuit, copper and MCP checks
         if: runner.os == 'Linux'
-        run: python -m pip install "scikit-rf>=1.6,<3" "shapely>=2.0,<3"
+        run: python -m pip install "scikit-rf>=1.6,<3" "shapely>=2.0,<3" "mcp==1.30.0"
       - run: python -m unittest discover -s tests -v
+      - name: Verify the isolated Skill with the offline viewer and MCP
+        if: runner.os == 'Linux'
+        run: python scripts/rc_check.py runs/rc --full
+      - name: Verify the base installation and the viewer on Windows
+        if: runner.os == 'Windows'
+        run: python scripts/rc_check.py runs/rc
       - run: python scripts/review_examples.py runs/offline
       - run: python scripts/antenna.py assets/sle_23mm.json runs/partial --plan-only

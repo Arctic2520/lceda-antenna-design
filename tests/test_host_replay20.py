@@ -26,7 +26,7 @@ class Host(unittest.TestCase):
         self.assertEqual(log["model_requests"], 0)
         self.assertEqual(log["board_writes"], 0)
         events = log["events"]
-        self.assertEqual([row["written"] for row in events], [False] * 7 + [True])
+        self.assertEqual([row["written"] for row in events], [False] * 8 + [True])
         self.assertEqual(
             [row["event"] for row in events],
             [
@@ -37,9 +37,14 @@ class Host(unittest.TestCase):
                 "lost",
                 "stale",
                 "timeout",
+                "cancel",
                 "resume",
             ],
         )
+        self.assertEqual(events[-2]["reason"], "cancelled")
+        self.assertEqual(events[-2]["operation"], events[-1]["operation"])
+        self.assertEqual(events[-2]["digest"], events[-1]["digest"])
+        self.assertNotEqual(events[-4]["digest"], events[-1]["digest"])
         self.assertTrue(log["simulation_label_preserved"])
         self.assertEqual(log["combined_points"], 79)
 
