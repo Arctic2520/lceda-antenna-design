@@ -8,7 +8,11 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from board_inputs import parse, pcb_parts, snapshot  # noqa: E402
-from board_schematic import compare, place  # noqa: E402
+
+try:
+    from board_schematic import compare, place
+except ImportError:
+    compare = None
 from board_example import create, fixture, pack, record, streams, head  # noqa: E402
 from board_ports import catalogue, identify, trace  # noqa: E402
 
@@ -25,6 +29,7 @@ def from_records(records):
     return inspect({"example.epro2": pack("".join(records[1:]))})
 
 
+@unittest.skipUnless(compare, "Requires Shapely 2")
 class NativeIdentity(unittest.TestCase):
     def test_archive_and_folder(self):
         for name, role in [
