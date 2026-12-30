@@ -4,11 +4,13 @@
 
 [首页](README.md) · [按任务找案例](examples/README.md) · [命令索引](scripts/README.md) · [安装与环境](references/runtime.md) · [验收记录](ACCEPTANCE.md) · [开发计划](ROADMAP.md)
 
-已发布的 P1 资料包括[交互报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-review.zh-CN.zip)和 [RevB 手焊与实测包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-RevB.zip)。完整解压后，打开对应目录的 `index.html`。样板包内含嘉立创目录工程、Gerber、焊盘图、扫频页和采集表。向板厂提交时只选 `MIFA-PI-0603-1mm-RevB-Gerber.zip`。
+[V2.0 P2 发布说明与校验值](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p2) · [RevB 调谐包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-RevB.zip) · [选型与仿真报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-review.zh-CN.zip) · [源码与 Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2.zip) · [离线复核包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-verification.zip)
+
+完整解压后，双击 `RevB/index.html` 看手焊位置和测量步骤，或打开 `review/index.html` 比较不同天线和网格。P2 沿用原有 RevB 工程与 Gerber。已有样板可直接复用。新打样时只向板厂提交 `MIFA-PI-0603-1mm-RevB-Gerber.zip`。
 
 ## 从直连扫频到换件判断
 
-上方已发布的 P1 包可用于打样和核对焊盘。P2 沿用同一块 RevB。请解压当前源码，打开 [assets/sweep.html](assets/sweep.html)。点“看合成示例”可切换十种情形，先看直连已达标、幅度相近但相位突变、换件未恢复这三种。
+打开 `RevB/sweep.html` 或源码里的 [assets/sweep.html](assets/sweep.html)。点“看合成示例”可切换十种情形，先看直连已达标、幅度相近但相位突变、换件未恢复这三种。
 
 使用实板时，同时导入两次独立负载 L1、L2 和两次直连 A1、A2。核实仪器、校准面、接法与装配。直连两次均稳定达标时可以保留 0 Ω。需要试装时先保存本机记录，换件后追加 B1、B2，恢复直连后追加 R1、R2。
 

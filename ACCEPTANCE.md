@@ -18,7 +18,18 @@
 | 模型对照 | [J1 条件与窄峰测试](tests/test_bench_reference20.py) | 同板数据、工程、料号及 J1 依据吻合时才列出模型差异。合成测试在 2441.5 MHz 加入窄峰，保留共同频率表漏掉的原始判断 |
 | 工具调用 | [本机宿主回放](eval/host_replay.py) | 13 个工具中 8 个只读。拒绝、取消、超时、输入变化与重新授权分别验证。合并后的 79 点文件保留合成标识 |
 
-[同板报告示例](examples/v2.0/bench-demo.svg)展示软件输出。RevB 实物验收需要实板及原始扫频，模型自主操作成绩需要授权接口和独立运行记录。两者分别记录。
+### 离线复核结果
+
+[RevB 调谐包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-RevB.zip)中的 `RevB/demo/index.html` 和[同板报告示例](examples/v2.0/bench-demo.svg)使用合成扫频。[离线复核包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-verification.zip)包含计算摘要、输入校验值和复现步骤，配合[同版源码](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2.zip)使用。
+
+| 核对项目 | 已核对的范围 | 归档结果 |
+|---|---|---|
+| 网页与 Python 判断 | 4 种导出配置，每种 162 组对照和 81,864 组单点异常。覆盖 6 种频率表、RI、MA 和 DB | 共 328,104 组，未发现差异。见 `exports/*/challenge.json` |
+| 相位与舍入边界 | 逐度改变相位，对照五档精度下的判断和复测原因 | 97,200 组一致。见 `precision/phase.json` |
+| 独立解析 | 用 scikit-rf 读取 51,840 份合成扫频，共 14,567,040 个频点 | 频率、复反射和误差范围检查通过。见 `precision/reader.json` |
+| 报告互读 | 将十份网页示例报告与命令行重算的十种结果交叉核对 | 10 组相符，90 组错配均被识别。见 `interaction/matrix.json` |
+
+这些统计检验软件行为。RevB 实物验收另需样板及原始扫频。模型自主操作成绩另需授权接口和独立运行记录。
 
 ## V2.0 P1 检查范围
 

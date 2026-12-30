@@ -1,6 +1,6 @@
 # 版本记录
 
-## V2.0 P2 · RevB 同板调谐与报告
+## [V2.0 P2](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p2) · RevB 同板调谐与报告
 
 - [同板调谐](references/decision.md)从直连和独立负载的四份扫频开始，判断保留 0 Ω、复测或试装 S1。追加换件和恢复记录后，分别给出达标情况与改善是否可区分。
 - [导出精度复核](scripts/bench_precision.py)按原文件的末位试算。舍入可能改变判断时，报告列出相关记录的最差值范围并提示复测。

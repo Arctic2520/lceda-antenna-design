@@ -5,13 +5,15 @@
 
 Trace an RF path on a populated board, compare antenna designs with openEMS, draw the winner on a JLCEDA Pro project copy, and tune the matching network from a calibrated sweep. Run the Python tools directly or install the Codex skill.
 
-Download the [V2.0 P1 source and Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1.zip), [interactive report](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-review.zh-CN.zip) or [RevB bench kit](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-RevB.zip). Extract the entire archive first. The two Chinese-language reports open locally in a browser. In the bench kit, open `RevB/index.html` for the assembly drawing, sweep viewer and session form.
+[V2.0 P2 release and checksums](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p2) · [RevB bench kit](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-RevB.zip) · [Source and Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2.zip) · [Design review](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-review.zh-CN.zip) · [Offline verification](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-verification.zip)
+
+Extract each archive before opening it. The RevB board files are unchanged. Open `RevB/index.html` for the assembly drawing or `RevB/sweep.html` to check VNA sweeps and export a report. Open `review/index.html` to compare antenna layouts and simulations. Both tools run locally in a browser without Python. Their interfaces are in Chinese. To reproduce the numerical checks, use `RevB-P2/README.md` with the matching source archive.
 
 ## Decide whether to replace the RevB link
 
 Keep the original number of digits in each S1P file. A linear magnitude printed as `0.316` can fall on either side of −10 dB before rounding. If rounding could change a decision, the report lists the affected sweeps and requests a repeat. Export more digits from the instrument if possible. Appending zeros hides this ambiguity.
 
-The P1 kit above still supplies the board and assembly drawings. For P2, extract the current source and open [assets/sweep.html](assets/sweep.html) in a browser. Select the built-in demonstration to try ten synthetic cases. A phase shift can call for a retest even when two magnitude traces overlap.
+In the sweep viewer, select “看合成示例” to try ten synthetic cases. The phase-shift example shows why similar magnitude traces can still require a repeat measurement. The source archive includes the [same viewer](assets/sweep.html).
 
 1. Leave P1 and P2 open and fit a 0 Ω link at S1. For a 201-point VNA, set 2390–2490 MHz before calibrating. Choose the actual reference plane. An SMA calibration includes the adapter in the measurement.
 2. Import two fresh sweeps of a separate 50 Ω check load (`L1.s1p`, `L2.s1p`) and two sweeps of the board (`A1.s1p`, `A2.s1p`). Confirm the setup and hardware identity. If both direct runs meet the −10 dB target across 2402–2480 MHz and the checks pass, keep the link.

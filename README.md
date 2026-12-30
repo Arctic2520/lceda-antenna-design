@@ -7,15 +7,16 @@
 
 ## 从哪里开始
 
-**想判断 RevB 是否需要换电容？** 下载并解压当前源码，双击 [assets/sweep.html](assets/sweep.html)，点“看合成示例”。切换到“两次幅度相近，相位突变”，看看为什么两条曲线几乎重合，报告仍建议复测。[阅读同板调谐指南](references/decision.md)
+**RevB 上的 0 Ω 要换成电容吗？** 完整解压 [RevB 调谐包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-RevB.zip)，双击 `RevB/sweep.html`，点“看合成示例”，选“两次幅度相近，相位突变”。两条幅度曲线几乎重合，报告会标出引起复测的相位变化和频点。整个过程在本机完成，无需安装 Python。[查看同板调谐步骤](references/decision.md)
 
-下表是 [V2.0 P1 的已发布资料](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p1)。已有 RevB 手焊板可直接复用。使用 P2 的调谐判断和报告导出时，打开当前源码中的扫频页。
+[V2.0 P2 发布说明和校验值](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p2) · 沿用原来的 RevB 工程与 Gerber，已有样板可直接复用。
 
-| 你要做的事 | 下载 | 解压后打开 |
+| 你要做的事 | 下载 | 完整解压后打开 |
 |---|---|---|
-| 比较天线结构，查看仿真曲线和板边冲突 | [选型与仿真报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-review.zh-CN.zip) | `review/index.html` |
-| 查看 RevB 底面焊盘，核对换件前后的 S11 | [RevB 手焊与实测包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1-RevB.zip) | `RevB/index.html`，进入“检查扫频”后可先点“看合成示例” |
-| 在自己的工程中运行 | [源码与 Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p1/lceda-antenna-design-v2.0.0-p1.zip) | 按[安装指南](references/runtime.md)选择离线检查、仿真或绘制 |
+| 查看手焊位置，导入扫频，判断是否换件并生成报告 | [RevB 调谐包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-RevB.zip) | `RevB/index.html`，或直接进入 `RevB/sweep.html` |
+| 比较天线结构，查看仿真曲线和板边冲突 | [选型与仿真报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-review.zh-CN.zip) | `review/index.html` |
+| 在自己的工程中运行 | [源码与 Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2.zip) | 按[安装指南](references/runtime.md)选择离线检查、仿真或绘制 |
+| 复核导出精度、重复性和换件结论 | [离线复核包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-verification.zip) | `RevB-P2/README.md`，配合同版源码使用 |
 
 ## 23 mm 走线板上，哪种天线能放得下？
 
@@ -65,7 +66,7 @@ python scripts/product.py device.epro2 runs/edges --depth 8
 
 将 S1 设为 **1.1、1.2、1.3 pF**，每个容值单独跑三档网格。九次全波仿真中，最差 S11 为 **−15.489 dB**，出现在 1.3 pF、2480 MHz。打开 `runs/review/terminal/index.html` 可逐频对照[带载数据](examples/v2.0/confirmation/loaded.csv)。这里使用理想电容，实际器件还需同板复测。
 
-考虑 0603 封装后，[26 款村田电容模型](references/sensitivity.md)中 1.0 pF 的标称预测最优。只改变容量 ±0.1 pF，保留其余串联阻抗时，这一型号在区间内部出现 1.024 dB 的网格差异，超过 1 dB 复核线。9 个入围型号中，1.1 pF 的区间最差 S11 最低，为 **−14.236 dB**。可先用它做同板换件试验。
+考虑 0603 封装后，[26 款村田电容模型](references/sensitivity.md)中 1.0 pF 的标称预测最优。只改变容量 ±0.1 pF，保留其余串联阻抗时，这一型号在区间内部出现 1.024 dB 的网格差异，超过 1 dB 复核线。9 个入围型号中，1.1 pF 的区间最差 S11 最低，为 **−14.236 dB**。若直连稳定未达标且测量检查通过，可将它作为首个试装件。
 
 历史网格仍可独立复现。P1 并联 0.8 pF 时，带内最差 S11 从 −10.21 dB 变为 −9.76 dB，达标判断翻转，程序停止这组数据的自动筛选。
 
