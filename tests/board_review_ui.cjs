@@ -22,7 +22,7 @@ function entry(text) {
   assert.ok(match, text);
   match.click();
 }
-assert.equal(all('#board option').length, 5);
+assert.equal(all('#board option').length, 6);
 assert.ok(one('#title').textContent.includes('</script>'));
 assert.equal(one('#untrusted'), null);
 assert.equal(all('[src]').length, 0);
@@ -79,5 +79,11 @@ assert.ok(one('#stats').textContent.includes('信号连通 1 / 1'));
 assert.ok(one('#detail').textContent.includes('实际 L1 → C3 → C2 → L2'));
 tab('return');
 assert.ok(one('#list').textContent.includes('元件顺序冲突'));
+change('#board', '5');
+assert.match(one('#detail').textContent,/g860.*2\.272 mm.*1\.5 mm/);
+assert.ok(one('#pcb .ignored circle'));
+tab('return');
+entry('换层孔 v2');
+assert.ok(one('#pcb .ignored circle'));
 assert.deepEqual(failures, []);
 w.close();

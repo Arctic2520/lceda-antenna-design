@@ -202,6 +202,18 @@ class ReturnPath(unittest.TestCase):
             "return_via_missing",
             [i["code"] for i in evaluate("no-stitch")[1][0]["issues"]],
         )
+        scene, signals = evaluate("no-stitch", "esp32-c3")
+        v = next(
+            s
+            for s in signals[0]["transitions"]
+            if scene.features[s["feature"]].key == "v2"
+        )
+        self.assertEqual(v["stitches"], [])
+        self.assertEqual(scene.features[v["nearest"]["feature"]].key, "g860")
+        self.assertEqual(v["nearest"]["reason"], "outside_radius")
+        self.assertAlmostEqual(
+            v["nearest"]["distance_mm"], math.hypot(80, 40) * 0.0254, places=5
+        )
         self.assertFalse(evaluate("via", stitch_mm=0.2)[1][0]["passed"])
         with self.assertRaises(ValueError):
             evaluate("via", margin=float("nan"))

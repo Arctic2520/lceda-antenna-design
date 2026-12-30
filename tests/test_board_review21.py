@@ -255,7 +255,7 @@ class PairedReview(unittest.TestCase):
             self.skipTest("Optional jsdom dependency")
         r = review.review(demo="ws63e")
         r["boards"][0]["title"] = '</script><img id="untrusted" src=x>'
-        for case in ("split", "swap", "clear", "reversed"):
+        for case in ("split", "swap", "clear", "reversed", "no-stitch"):
             b = inspect(demo="esp32-c3", case=case)
             b["pcb_index"] = len(r["boards"]) + 1
             r["boards"].append(b)

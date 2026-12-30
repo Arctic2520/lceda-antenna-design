@@ -279,6 +279,19 @@ function sourceName(q){
   const f=q.features.map(feature).filter(Boolean);
   return [...new Set([q.terminal,q.ref,q.net,...(q.nets||[]),q.id,...f.slice(0,3).map(t=>t.terminal||t.id)])].filter(Boolean).join(' · ')
 }
+function nearestText(t){
+  if(!t)return '';
+  const why={outside_radius:'超出 '+cfg.stitch+' mm 搜索半径',unverified_barrel:'孔环接触有疑点',reference_discontinuity:'无法核实两侧连续参考地'};
+  return '同一地网络最近的已连通孔 '+short(feature(t.feature).id,24)+'，中心距 '+t.distance_mm.toFixed(3)+' mm，'+why[t.reason]
+}
+function nearMark(id,t,title,summary){
+  const centre=i=>{const [x,y,u,v]=feature(i).box;return [(x+u)/2,(y+v)/2]};
+  locate([id,t.feature],title,summary,[],true);
+  const [x,y]=centre(id),[u,v]=centre(t.feature),r=cfg.stitch;
+  const style={fill:'none',stroke:'#ffbf74','stroke-dasharray':'4 3','stroke-width':2,'vector-effect':'non-scaling-stroke'};
+  marks.append(svg('circle',{cx:x,cy:y,r,...style}),svg('line',{x1:x,y1:y,x2:u,y2:v,...style}));
+  chosen.push([x-r,y-r,x+r,y+r]);focus()
+}
 function showIssues(){
   if(!b.issues.length){
     hint('已完成本板检查。通过仅表示本次可核对的几何与连接条件满足要求。');
@@ -293,10 +306,11 @@ function showIssues(){
   for(const [key,items]of grouped){
     if(items.length>1)head(reason(key)+' · '+items.length+' 项');
     for(const r of items){
-      const description=[short(sourceName(r),99),r.observed?'实际 '+r.observed.join(' → ')+'，预期 '+r.expected.join(' → '):'',r.layer?layer(r.layer):'',r.count?r.count+' 个引脚':'',Number.isFinite(r.uncovered_mm2)?'未覆盖 '+r.uncovered_mm2+' mm²':''].filter(Boolean).join(' · ');
+      const description=[short(sourceName(r),99),nearestText(r.nearest),r.observed?'实际 '+r.observed.join(' → ')+'，预期 '+r.expected.join(' → '):'',r.layer?layer(r.layer):'',r.count?r.count+' 个引脚':'',Number.isFinite(r.uncovered_mm2)?'未覆盖 '+r.uncovered_mm2+' mm²':''].filter(Boolean).join(' · ');
       let ids=r.features;
       if(!ids.length&&r.id)ids=b.features.filter(f=>f.id===r.id||f.id.startsWith(r.id+'#')).map(f=>f.index);
       entry(reason(key),description||'查看工程信息与检查依据',()=>{
+        if(r.nearest){nearMark(ids[0],r.nearest,reason(key),description);return}
         if(key==='pin_review'){pinFilter='review';search='';openTab('pins');return}
         if(key==='no_clear_window'){openTab('edges');return}
         if(r.terminal&&pinOf(r.terminal)&&!r.gaps){pinDetail(pinOf(r.terminal));return}
@@ -418,8 +432,8 @@ function showReturn(){
     for(const t of r.transitions){
       const ids=[t.feature,...t.stitches.map(s=>s.feature)];
       const title='换层孔 '+feature(t.feature).id+' · '+t.stitches.length+' 个符合条件的地孔';
-      const desc=t.stitches.map(s=>feature(s.feature).id+'　'+fmt(s.distance_mm)+' mm').join('、')||'未核实回流孔，请查看层叠和参考地。';
-      entry(title,desc,()=>{locate(ids,title,desc,[],!t.stitches.length);focus()},!t.stitches.length)
+      const desc=t.stitches.map(s=>feature(s.feature).id+'　'+fmt(s.distance_mm)+' mm').join('、')||nearestText(t.nearest)||'未核实回流孔，请查看层叠和参考地。';
+      entry(title,desc,()=>{if(t.nearest){nearMark(t.feature,t.nearest,title,desc);return}locate(ids,title,desc,[],!t.stitches.length);focus()},!t.stitches.length)
     }
   }
 }

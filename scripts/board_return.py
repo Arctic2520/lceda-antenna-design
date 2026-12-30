@@ -364,6 +364,8 @@ def _check(cu, path, margin, stitch_mm, launch_mm):
             used = sorted({t.layers[0] for t in tracks if joined(t.shape, via.shape)})
             refs = {adjacent(scene, ly) for ly in used}
             options = []
+            nearest = None
+            min_dist = float("inf")
             if len(used) < 2 or None in refs or root is None:
                 issue("via_reference_unknown", [via])
             else:
@@ -371,7 +373,17 @@ def _check(cu, path, margin, stitch_mm, launch_mm):
                     if not g.through or g.kind != "VIA" or cu.roots(g) != {root}:
                         continue
                     distance = via.shape.centroid.distance(g.shape.centroid)
-                    if distance > stitch_mm or g.index in cu.conflicts:
+                    choice = dict(
+                        feature=g.index, distance_mm=round(distance, 5), reason=None
+                    )
+                    if distance < min_dist:
+                        nearest = choice
+                        min_dist = distance
+                    if distance > stitch_mm:
+                        choice["reason"] = "outside_radius"
+                        continue
+                    if g.index in cu.conflicts or g.index in cu.cuts:
+                        choice["reason"] = "unverified_barrel"
                         continue
                     # The barrel has to touch both of the actual reference
                     # planes and face the launch without crossing a split.
@@ -394,14 +406,22 @@ def _check(cu, path, margin, stitch_mm, launch_mm):
                         options.append(
                             dict(feature=g.index, distance_mm=round(distance, 5))
                         )
+                    else:
+                        choice["reason"] = "reference_discontinuity"
                 if not options:
-                    issue("return_via_missing", [via], references=sorted(refs))
+                    issue(
+                        "return_via_missing",
+                        [via],
+                        references=sorted(refs),
+                        nearest=nearest,
+                    )
             transitions.append(
                 dict(
                     feature=via.index,
                     layers=used,
                     references=sorted(r for r in refs if r is not None),
                     stitches=sorted(options, key=lambda x: x["distance_mm"]),
+                    nearest=nearest if not options else None,
                 )
             )
     for f in cu.by_net.get(ground, []):
