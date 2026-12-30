@@ -4,6 +4,7 @@
 
 | 任务 | 需要准备 | 检查方法 |
 |---|---|---|
+| [在新目录复核安装与同板流程](rc.md) | 基础流程用 Python 标准库，完整复现另用 NumPy、Node.js、jsdom 和 MCP | `python scripts/rc_check.py runs/check` |
 | 体验 [WS63 示例](../examples/README.md)、检查工程或导入扫频 | Python 标准库 | `python scripts/doctor.py --profile skill` |
 | 查看[联合选型](../examples/v2.0/README.md)和[四端口复算](four-port.md) | Python 和 NumPy | `python scripts/doctor.py --profile replay` |
 | 交叉核对[公开 WS63E 参考板](ws63-reference.md) | Python、NumPy、Shapely 2 | `python scripts/doctor.py --profile ws63` |
@@ -120,7 +121,8 @@ Status values are ok, missing_input, conflict and tool_error. An existing direct
 
 Install the optional Python package `mcp` in the server environment. Start `python mcp/server.py` using a stdio client with ANTENNA_WORKSPACE set to an existing dedicated directory containing only authorized inputs. Use relative paths inside that directory. Keep the source project in a subdirectory. Configure ANTENNA_PY if the solver uses a separate environment.
 
-- Eight tools read inputs without changing them. They are `inspect`, `trace`, `screen`, `sweep`, `sweep_quality`, `pi_sites`, `rf_review` and `bench_decision`. `pi_sites` checks the published direct simulation. For `rf_review`, supply a reviewed profile in the same workspace. For a WS63E .kicad_pcb, supply the paired .kicad_sch as the profile. This check always returns an empty editable list.
+- Ten tools read inputs without changing them. They are `inspect`, `trace`, `screen`, `sweep`, `sweep_quality`, `pi_sites`, `rf_review`, `bench_decision`, `bench_preflight` and `bench_batches`. `pi_sites` checks the published direct simulation. For `rf_review`, supply a reviewed profile in the same workspace. For a WS63E .kicad_pcb, supply the paired .kicad_sch as the profile. This check always returns an empty editable list.
+- Use `bench_preflight(file="raw/A1.s1p", plane="SMA")` for a per-file review. The server also checks the other RevB files in that directory. Omit the plane if unknown. For separate calibrations, use `bench_batches(files=["day1/revb-evidence.json", "day2.zip"])`. It returns individual decisions and changed conditions without combining the sweeps. [Input and output details](rc.md)
 - Use `bench_decision(file="raw/revb-evidence.json")` with the original sweeps and any linked photos beside the record. The server rechecks the files and returns the decision, limits, issue codes and comparison metrics. It omits handwritten identifiers, file digests, raw samples and photo content.
 - `solve`, `place`, `joint`, `tune` and `stitch` require a fresh results directory. Keep a separate workspace for each write.
 - Review the operation, input hashes, destination and arguments in the trusted host. The service requests a decision through MCP elicitation. It rechecks the plan before execution. Declining the first request leaves the output directory untouched. For joint, decline the second request to retain the simulations without creating a PCB copy. Use `resume_plan="previous/plan.json"` in a fresh workspace to check previous records and solve missing cases. Tool annotations describe intent only.

@@ -1,5 +1,12 @@
 # 版本记录
 
+## V2.0 RC · 逐文件检查与分批复查
+
+- [首测预检](references/rc.md)按文件列出校准面、格式、步长、带内最差点和缺项。导出错误可以定位到原始行，频带与复反射异常可以定位到频点。
+- [分批复查](scripts/bench_batches.py)独立计算 2–8 次采集，标明条件差异。复用校准编号或带内曲线时暂停相关批次的换件建议。
+- [离线复现](scripts/rc_check.py)在新目录检查安装文件、十组合成扫频和已有工程记录。可核对源码 ZIP，比较网页、命令行与 MCP 的结果，并回放取消、输入变更与重新授权。
+- [MCP 服务](references/runtime.md#local-mcp-service)增加两个只读工具 `bench_preflight` 和 `bench_batches`。RevB 原工程与 Gerber 保持不变。
+
 ## [V2.0 P2](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p2) · RevB 同板调谐与报告
 
 - [同板调谐](references/decision.md)从直连和独立负载的四份扫频开始，判断保留 0 Ω、复测或试装 S1。追加换件和恢复记录后，分别给出达标情况与改善是否可区分。

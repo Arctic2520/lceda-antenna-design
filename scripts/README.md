@@ -6,6 +6,9 @@
 
 | 想做什么 | 脚本 | 运行前后看什么 |
 |---|---|---|
+| 在新目录复现安装与核对 | [rc_check.py](rc_check.py) · [Windows 入口](rc_check.cmd) | 核对安装资源、合成扫频、离线页与本机 MCP。可加 `--archive` 校验源码 ZIP，见[复现步骤](../references/rc.md) |
+| 逐份检查首测文件 | [bench_preflight.py](bench_preflight.py) | 支持缺件、损坏记录和完整原件包。按文件定位行号、频点及导出精度 |
+| 分开复核多次校准 | [bench_batches.py](bench_batches.py) | 2–8 批分别重算，核对校准编号和曲线复用。`--archive-raw` 另存每批私有原件 |
 | 看离线选型、阻断与回退 | [review_examples.py](review_examples.py) | 用 NumPy 生成[演示报告](../examples/v2.0/README.md)，打开 `index.html` |
 | 整理 RevB 打样和测量文件 | [revb_kit.py](revb_kit.py) | 核对[原工程及 Gerber](../references/pi.md)，生成可离线打开的工作目录 |
 | 检查换件前的原始扫频 | [bench_check.py](bench_check.py) | 检查 50 Ω 负载，或按[采集顺序](../references/session.md)检查 2、4 或 6 份 S1P。也可用[离线页](../assets/sweep.html) |

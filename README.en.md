@@ -9,6 +9,22 @@ Trace an RF path on a populated board, compare antenna designs with openEMS, dra
 
 Extract each archive before opening it. The RevB board files are unchanged. Open `RevB/index.html` for the assembly drawing or `RevB/sweep.html` to check VNA sweeps and export a report. Open `review/index.html` to compare antenna layouts and simulations. Both tools run locally in a browser without Python. Their interfaces are in Chinese. To reproduce the numerical checks, use `RevB-P2/README.md` with the matching source archive.
 
+## Check the first sweeps in V2.0 RC
+
+Use [assets/sweep.html](assets/sweep.html) from this source tree or the matching RC bench kit. The downloads above are for P2. You can inspect a partial set of files before acquiring more data. The checklist shows the sweep role, units, reference plane, band edges, printed precision and worst in-band point. It identifies records you can keep, re-export or repeat.
+
+On Windows, open [rc_check.cmd](scripts/rc_check.cmd) or drop the source ZIP onto it with the matching `SHA256SUMS.txt` next to the ZIP. The following commands run independently from the source directory.
+
+```sh
+python scripts/rc_check.py runs/check
+python scripts/bench_preflight.py runs/first --demo motion
+python scripts/bench_batches.py runs/separate --demo
+```
+
+Open `index.html` in each new directory. The first command installs a private copy. Add `--archive PATH_TO_ZIP` to verify a source package and `--full` to require NumPy, Node.js, jsdom and the Python MCP SDK. The [reproduction guide](references/rc.md) explains each check.
+
+For the first acquisition, replace `--demo motion` with `--folder raw/day1 --plane SMA` if calibration ends at the SMA connector. Keep the actual plane and preserve the complex samples. For a later calibration of the same board, use a separate folder with its own `revb-evidence.json`. Run `python scripts/bench_batches.py runs/days raw/day1 raw/day2` to review each batch independently. You can also select 2–8 private RevB ZIPs in the browser. The summary flags reused calibrations and traces. It never combines a baseline from one batch with a replacement from another.
+
 ## Decide whether to replace the RevB link
 
 Keep the original number of digits in each S1P file. A linear magnitude printed as `0.316` can fall on either side of −10 dB before rounding. If rounding could change a decision, the report lists the affected sweeps and requests a repeat. Export more digits from the instrument if possible. Appending zeros hides this ambiguity.

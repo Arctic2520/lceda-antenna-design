@@ -5,9 +5,13 @@
 
 给出一份嘉立创 EDA 专业版工程和目标频段，助手会检查四条板边的净空，沿原理图核对射频路径，用 openEMS 比较放得下的天线。确认铜形后，助手在工程副本上绘制，再重开副本核对网络、走线和设计规则（DRC）。打样后，可导入矢量网络分析仪的 S1P 文件比较换件前后的反射。
 
-## 从哪里开始
+## 先检查 RevB 扫频，再决定要不要换件
 
-**RevB 上的 0 Ω 要换成电容吗？** 完整解压 [RevB 调谐包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-RevB.zip)，双击 `RevB/sweep.html`，点“看合成示例”，选“两次幅度相近，相位突变”。两条幅度曲线几乎重合，报告会标出引起复测的相位变化和频点。整个过程在本机完成，无需安装 Python。[查看同板调谐步骤](references/decision.md)
+在 V2.0 RC 源码里打开 [assets/sweep.html](assets/sweep.html)。拖入网分导出的 S1P，展开“逐文件预检”。即使只收到部分文件，也能看出哪些可以保留，哪些要重新导出，哪些需要复测。若同一块板重新校准过，展开“分批复查”，分别核对每次的接线、姿态和测量结果。
+
+**手边没有样板也能试。** 点“看合成示例”，选“两次幅度相近，相位突变”。两条幅度曲线几乎重合，清单会标出 2402 MHz 处的复反射差，提示复测 A1、A2，保留 L1、L2。Windows 下双击 [scripts/rc_check.cmd](scripts/rc_check.cmd) 可在新目录核对安装和离线流程。[查看复现步骤](references/rc.md)
+
+## 已发布的 V2.0 P2 下载
 
 [V2.0 P2 发布说明和校验值](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p2) · 沿用原来的 RevB 工程与 Gerber，已有样板可直接复用。
 
@@ -107,4 +111,4 @@ python scripts/pi_dashboard.py examples/v1.9 runs/compare
 
 按 [REUSE.toml](REUSE.toml) 查看各文件的授权范围。用户提供的工程仍归原权利人所有。复用包内设计时请保留对应的许可与署名。外部求解器、器件库和厂商参考资料沿用各自的许可。
 
-[Arctic2520](https://github.com/Arctic2520) · V2.0 P2 · #嘉立创EDA AI生态热身赛
+[Arctic2520](https://github.com/Arctic2520) · V2.0 RC · #嘉立创EDA AI生态热身赛

@@ -96,6 +96,8 @@ def missing_resources(root):
         "scripts/pi_chart.py",
         "mcp/server.py",
         "references/runtime.md",
+        "references/rc.md",
+        "references/decision.md",
         "assets/rf/ws63-example.json",
         "assets/rf/esp32-c3-example.json",
         "assets/rf/rules.json",

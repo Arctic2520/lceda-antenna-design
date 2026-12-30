@@ -1,4 +1,4 @@
-# 嘉立创 PCB 天线设计与仿真 · V2.0 P2
+# 嘉立创 PCB 天线设计与仿真 · V2.0 RC
 
 作者 [Arctic2520](https://github.com/Arctic2520)
 
@@ -6,7 +6,21 @@
 
 [V2.0 P2 发布说明与校验值](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-p2) · [RevB 调谐包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-RevB.zip) · [选型与仿真报告](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-review.zh-CN.zip) · [源码与 Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2.zip) · [离线复核包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-p2/lceda-antenna-design-v2.0.0-p2-verification.zip)
 
-完整解压后，双击 `RevB/index.html` 看手焊位置和测量步骤，或打开 `review/index.html` 比较不同天线和网格。P2 沿用原有 RevB 工程与 Gerber。已有样板可直接复用。新打样时只向板厂提交 `MIFA-PI-0603-1mm-RevB-Gerber.zip`。
+完整解压后，双击 `RevB/index.html` 看手焊位置和测量步骤，或打开 `review/index.html` 比较不同天线和网格。P2 和 RC 沿用同一份 RevB 工程与 Gerber。已有样板可直接复用。新打样时只向板厂提交 `MIFA-PI-0603-1mm-RevB-Gerber.zip`。
+
+## V2.0 RC 首测预检和分批复查
+
+使用本版源码中的 [assets/sweep.html](assets/sweep.html) 或配套的 RC 调谐包。上方 P2 下载保留上一版的同板流程。检查第一批文件时，哪怕还缺一份，也可以先看每份文件的频带、导出步长、舍入范围和最差频点。频率单位不符时先核对仪器，缺一个带边时检查扫频设置。重复曲线不能当作两次采集。
+
+重新校准后另存一批。一次可选 2–8 份原件 ZIP，各批独立复算。核对结果包括每一批的建议和相对第 1 批发生变化的条件。校准编号或曲线复用时，报告标出涉及的批次。请保留每次的原始 S1P、照片和采集记录。
+
+```sh
+python scripts/rc_check.py runs/check
+python scripts/bench_preflight.py runs/first --demo motion
+python scripts/bench_batches.py runs/separate --demo
+```
+
+打开各输出目录中的 `index.html`。Windows 也可双击 `scripts/rc_check.cmd`。若要验证源码 ZIP，请把同版 `SHA256SUMS.txt` 放在 ZIP 旁，再把 ZIP 拖到脚本上。详见[独立复现、文件处理和分批复查](references/rc.md)。
 
 ## 从直连扫频到换件判断
 
@@ -104,7 +118,7 @@ python scripts/joint.py runs/source/project/Antenna.eprj3 assets/joint_auto_23mm
 | 公开参考设计 | [独立建模与曲线对照](examples/v1.6/golden/report.md)，谷点偏差目标 2% 以内 | AN043 约 −1.26%，DN007 约 +12.29%。后者需重建过渡和参考地 |
 | 射频接口 | 用 `product.py --profile` 对照[接口示例](assets/interface-example.json)，运行 test_v16.py | 合成单端路径通过，错误封装、引脚和保护区段阻止位号分配。真实产品板尚需原理图确认 |
 | 测试板 | 按[装配与测量说明](references/measurement.md)生成三种结构和一块负载板 | 四板均完成工程回读和 DRC，等待制板与测量 |
-| 工具集成 | [环境检查和 MCP](references/runtime.md)、[独立任务回放](eval/README.md) | 通过标准客户端列出 13 个工具，其中 8 个只读。用本机记录核对调谐判断，用模拟宿主回放拒绝、超时与恢复。在线模型调用独立记录 |
+| 工具集成 | [环境检查和 MCP](references/runtime.md)、[独立任务回放](eval/README.md) | 通过标准客户端列出 15 个工具，其中 10 个只读。用本机记录核对调谐判断，用模拟宿主回放拒绝、超时与恢复。在线模型调用独立记录 |
 
 ## 实测调谐与设计报告
 

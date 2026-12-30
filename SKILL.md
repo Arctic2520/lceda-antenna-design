@@ -1,6 +1,6 @@
 ---
 name: lceda-antenna-design
-description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。用于星闪、蓝牙、Wi-Fi 平面天线、贴片及 NFC 线圈计算，检查 .epro、.epro2 和 .eprj3 板框与净空，追踪射频馈点和匹配网络，调用 openEMS 或 FastHenry，复核 23 mm π 型板四端口与 0603 原生器件，自动选型并在工程副本绘制。用网分 S1P 判断 RevB 是否需要换件，核对重复性和恢复漂移，生成同板测量报告。
+description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。用于星闪、蓝牙、Wi-Fi 平面天线、贴片及 NFC 线圈计算，检查 .epro、.epro2 和 .eprj3 板框与净空，追踪射频馈点和匹配网络，调用 openEMS 或 FastHenry，复核 23 mm π 型板四端口与 0603 原生器件，自动选型并在工程副本绘制。逐份预检网分 S1P，分批复查 RevB 采集记录，判断是否需要换件，核对重复性和恢复漂移，生成同板测量报告。
 ---
 
 # 嘉立创天线设计与仿真
@@ -12,6 +12,8 @@ description: 在嘉立创 EDA 专业版中设计、仿真和复核 PCB 天线。
 以本文件所在目录为根目录，可用 ANTENNA_SKILL_HOME 指定安装位置。优先用 ANTENNA_PY 指向求解环境，否则用当前 Python。按任务运行 `python scripts/doctor.py --profile skill` 核对离线资源，复算已有四端口数据用 replay，求解、线圈、绘制分别用 rf、nfc、eda。首次使用可查[命令索引](scripts/README.md)和[案例](examples/README.md)。安装和命令返回值见[运行环境](references/runtime.md)。使用绝对输入路径和新的输出目录，核对 status.json、日志和证据文件。
 
 ## 离线演示
+
+复现安装、核对压缩包或检查各入口的一致性，先读[独立复现步骤](references/rc.md)。运行 `python scripts/rc_check.py 新目录`。有同版 ZIP 与校验表时加 `--archive 源码包路径`，需要复核全部依赖时加 `--full`。按 `check.json` 分开列出通过、缺项和失败。区分本机模拟授权、实际调用模型与测量实板。
 
 用 `python scripts/review_examples.py 新目录` 从随包的复阻抗和四端口记录生成报告。展示 c00 与 c03 的最差工况、两例射频阻断和 P1 历史回退。用 `--ws63-archive` 加载公开参考板。说明回读和 DRC 取自记录，本次没有启动求解器或编辑器。
 
@@ -46,7 +48,11 @@ RevB 打样资料齐全时可按[手焊指南](references/pi.md)用 `revb_kit.py
 
 ## RevB 换件决策与报告
 
-用户问“要不要换电容”、提供同板扫频或要求实测报告时，先读[同板调谐指南](references/decision.md)。检查文件和校准面，优先用 `bench_report.py 新目录 --folder 原件目录`。没有记录时按操作者给出的实际位置加 `--plane SMA` 或 `--plane J1`。来源未确认的文件只做预检。演示用 `--demo`，明确标明合成数据。
+收到 RevB 扫频，先按[预检和分批复查](references/rc.md)区分采集批次。每批运行 `bench_preflight.py 新目录 --folder 原件目录`，或调用只读的 `bench_preflight`。没有校准记录时，仅按操作者确认的位置加 `--plane SMA` 或 `--plane J1`。逐份说明哪些文件可用、缺哪些记录、哪些在何频点需要复测。缺项或疑点未消除时暂缓换件，优先保留原件并检查能否重新导出。
+
+有多次校准时用 `bench_batches.py 新目录 原件目录1 原件目录2` 或只读的 `bench_batches` 分批复算。列出校准、夹具、姿态或装配差异，不拼接跨批曲线，不计算跨批换件增益。原件 ZIP 只留本机。
+
+用户问“要不要换电容”或要求实测报告时，按[同板调谐指南](references/decision.md)在每批内使用 `bench_report.py 新目录 --folder 原件目录`。来源未确认时只做文件检查。演示用 `--demo`，明确标明合成数据。
 
 核对独立负载 L1/L2、直连 A1/A2。建议先处理复测项与缺失记录。直连已稳定达标时可保留 0 Ω。只有 `try_series` 且 `candidate` 非空才给出 RevB 试装件。换件 B1/B2 后先恢复 0 Ω 并采集 R1/R2。分别说明达标情况和换件差异是否可区分。记录不一致时保留观测值，暂缓归因。
 
