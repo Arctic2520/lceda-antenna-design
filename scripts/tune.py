@@ -23,14 +23,22 @@ def touchstone(path, *, diagnostic=False):
 _NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:E[+-]?\d+)?", re.ASCII)
 
 
-def parse_touchstone(text, *, diagnostic=False, observe=None):
+def parse_touchstone(text, *, diagnostic=False, observe=None, details=None):
     """Parse one decoded acquisition. All checks can use the same byte snapshot."""
     points = []
     exponent = {"HZ": -6, "KHZ": -3, "MHZ": 0, "GHZ": 3}
     ref = None
     lines = [s.partition("!")[0].strip().upper() for s in text.splitlines()]
+    if details is not None:
+        # Report physical source lines, including blank lines and leading comments.
+        numbers = [i for i, line in enumerate(lines, 1) if line]
+        details.update(
+            line=numbers[0] if numbers else None, version="1", error="header"
+        )
     lines = [" ".join(s.split()) for s in lines if s]
     if lines and lines[0] == "[VERSION] 2.0":
+        if details is not None:
+            details.update(version="2.0", error="structure")
         if (
             len(lines) < 7
             or not lines[1].startswith("#")
@@ -48,8 +56,18 @@ def parse_touchstone(text, *, diagnostic=False, observe=None):
                 "Unsupported Touchstone keywords or frequency count mismatch"
             )
         lines = [lines[1], *lines[5:-1]]
-    for line in lines:
+        if details is not None:
+            numbers = [numbers[1], *numbers[5:-1]]
+    for index, line in enumerate(lines):
+        if details is not None:
+            details.update(
+                line=numbers[index],
+                error="header" if ref is None else "number",
+                mhz=None,
+            )
         if line.startswith("#"):
+            if details is not None:
+                details["error"] = "header"
             unit, s, fmt, r, value = line[1:].split()
             if (
                 ref is not None
@@ -64,6 +82,10 @@ def parse_touchstone(text, *, diagnostic=False, observe=None):
             if not _NUMBER.fullmatch(value):
                 raise ValueError("Invalid reference impedance")
             ref = float(value)
+            if details is not None:
+                details.update(
+                    unit=unit, format=fmt, header_line=numbers[index], error="reference"
+                )
             if not math.isfinite(ref) or ref <= 0:
                 raise ValueError("Invalid reference impedance")
             continue
@@ -78,6 +100,8 @@ def parse_touchstone(text, *, diagnostic=False, observe=None):
             f = float(Decimal(freq).scaleb(exponent[unit]))
         except DecimalException as exc:
             raise ValueError("Invalid Touchstone frequency") from exc
+        if details is not None:
+            details.update(error="order", mhz=f if math.isfinite(f) else None)
         x, y = float(real), float(imag)
         if (
             not all(map(math.isfinite, (f, x, y)))
@@ -87,6 +111,8 @@ def parse_touchstone(text, *, diagnostic=False, observe=None):
             raise ValueError(
                 "Expected finite data and strictly increasing positive frequencies"
             )
+        if details is not None:
+            details["error"] = "reflection"
         if fmt == "RI":
             g = complex(x, y)
         else:
@@ -100,8 +126,19 @@ def parse_touchstone(text, *, diagnostic=False, observe=None):
         if observe is not None:
             observe(f, fmt, real, imag, x, y)
         points.append((f, g))
+    if details is not None:
+        details.update(
+            error="short" if ref is not None else "header",
+            points=len(points),
+            line=None,
+            mhz=None,
+        )
     if len(points) < 3:
         raise ValueError("Too few samples")
+    if details is not None:
+        details.update(
+            error=None, range_mhz=[points[0][0], points[-1][0]], reference_ohm=ref
+        )
     return ref, points
 
 

@@ -100,6 +100,38 @@ def _paired(summary, load):
             raise ValueError("Invalid band result")
 
 
+def check_repeat(a, b, r, load, limit, issue):
+    """Evaluate an intact pair even if another pair has a broken file."""
+    state = a["state"]
+    values = [a["worst_db"], b["worst_db"]]
+    spread = abs(values[0] - values[1])
+    nearest = min(abs(x - limit) for x in values)
+    peak = r["max_delta_gamma"]
+    if not math.isfinite(peak) or not 0 <= peak <= 2.0 or r["state"] != state:
+        raise ValueError("Invalid complex repeat difference")
+    if peak > MAX_DELTA_GAMMA + EPS:
+        issue("phase_repeat", state)
+    elif (r.get("printed_delta_upper") or 0) > MAX_DELTA_GAMMA + EPS:
+        issue("rounding_phase", state)
+    if load and max(values) < limit:
+        # Use |Γ| here: a very small reflection near the noise floor can
+        # have a large spread in dB while remaining far below the limit.
+        x, y = [10 ** (v / 20) for v in values]
+        if 10 ** (limit / 20) - max(x, y) < REPEAT_FACTOR * abs(x - y) - EPS:
+            issue("load_margin", state)
+    if not load:
+        if a["passes"] != b["passes"]:
+            issue("split", state)
+        elif nearest > EPS and nearest < REPEAT_FACTOR * spread - EPS:
+            issue("margin", state)
+    if (
+        a["passes"] == b["passes"]
+        and (not load or max(values) < limit)
+        and pair_at_risk(a, b, limit, load, REPEAT_FACTOR, EPS)
+    ):
+        issue("rounding_margin", state)
+
+
 def _pair_info(summary, load, issue):
     _paired(summary, load)
     entries = summary["sweeps"]
@@ -118,35 +150,12 @@ def _pair_info(summary, load, issue):
     pairs = []
     for i, r in enumerate(summary["repeat"]):
         a, b = entries[2 * i : 2 * i + 2]
+        check_repeat(a, b, r, load, summary["limit_db"], issue)
         state = a["state"]
         values = [a["worst_db"], b["worst_db"]]
         limit = summary["limit_db"]
         spread = abs(values[0] - values[1])
-        nearest = min(abs(x - limit) for x in values)
         peak = r["max_delta_gamma"]
-        if not math.isfinite(peak) or not 0 <= peak <= 2.0 or r["state"] != state:
-            raise ValueError("Invalid complex repeat difference")
-        if peak > MAX_DELTA_GAMMA + EPS:
-            issue("phase_repeat", state)
-        elif (r.get("printed_delta_upper") or 0) > MAX_DELTA_GAMMA + EPS:
-            issue("rounding_phase", state)
-        if load and max(values) < limit:
-            # Use |Γ| here: a very small reflection near the noise floor can
-            # have a large spread in dB while remaining far below the limit.
-            x, y = [10 ** (v / 20) for v in values]
-            if 10 ** (limit / 20) - max(x, y) < REPEAT_FACTOR * abs(x - y) - EPS:
-                issue("load_margin", state)
-        if not load:
-            if a["passes"] != b["passes"]:
-                issue("split", state)
-            elif nearest > EPS and nearest < REPEAT_FACTOR * spread - EPS:
-                issue("margin", state)
-        if (
-            a["passes"] == b["passes"]
-            and (not load or max(values) < limit)
-            and pair_at_risk(a, b, limit, load, REPEAT_FACTOR, EPS)
-        ):
-            issue("rounding_margin", state)
         pairs.append(
             dict(
                 state=state,

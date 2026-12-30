@@ -336,47 +336,48 @@ def capture(folder=None, *, plane=None, project=None, ledger=None):
 
 def example(scenario="complete"):
     """Known analytical curves, marked synthetic in both the files and the report."""
+    with tempfile.TemporaryDirectory() as tmp:
+        files, facts = example_files(Path(tmp), scenario)
+        return _assemble(files, facts, synthetic=True)
+
+
+def example_files(folder, scenario="complete"):
+    """Build the same marked files for offline preflight and cross-interface checks."""
     if scenario not in SCENARIOS:
         raise ValueError("Unknown synthetic scenario")
-    with tempfile.TemporaryDirectory() as tmp:
-        files = {}
-        for k, key in enumerate((*SLOTS, *LOADS)):
-            if SCENARIOS[scenario] <= k < 6:
-                continue
-            lines = ["! SYNTHETIC DEMO", "# MHz S RI R 50"]
-            for f, g in demo_curve(k, scenario):
-                # Keep the declared precision identical to the generated page
-                # even for exactly zero imaginary values in the synthetic data.
-                lines.append(f"{f} {g.real:.15f} {g.imag:.15f}")
-            files[key] = Path(tmp) / (key + ".s1p")
-            files[key].write_text(
-                "\n".join(lines) + "\n", encoding="ascii", newline="\n"
-            )
-        return _assemble(
-            files,
-            dict(
-                kind="synthetic",
-                board_id="合成样板",
-                instrument="数学示例",
-                calibration_id="示例校准",
-                plane="SMA",
-                fixture="示例夹具",
-                posture="固定示例",
-                ufl_mating_count=1,
-                manual_revb=True,
-                setup_unchanged=True,
-                load_role="calibration" if scenario == "calibration" else "independent",
-                load_plane="SMA",
-                load_id="合成负载",
-                load_calibration_id="示例校准",
-                replacement=dict(
-                    site="S1",
-                    value="1.1 pF",
-                    part_number="示例器件",
-                    lot="合成记录",
-                    tolerance="±0.1 pF",
-                ),
-                support={},
-            ),
-            synthetic=True,
-        )
+    files = {}
+    for k, key in enumerate((*SLOTS, *LOADS)):
+        if SCENARIOS[scenario] <= k < 6:
+            continue
+        lines = ["! SYNTHETIC DEMO", "# MHz S RI R 50"]
+        for f, g in demo_curve(k, scenario):
+            # Keep the declared precision identical to the generated page
+            # even for exactly zero imaginary values in the synthetic data.
+            lines.append(f"{f} {g.real:.15f} {g.imag:.15f}")
+        files[key] = folder / (key + ".s1p")
+        with files[key].open("x", encoding="ascii", newline="\n") as stream:
+            stream.write("\n".join(lines) + "\n")
+    return files, dict(
+        kind="synthetic",
+        board_id="合成样板",
+        instrument="数学示例",
+        calibration_id="示例校准",
+        plane="SMA",
+        fixture="示例夹具",
+        posture="固定示例",
+        ufl_mating_count=1,
+        manual_revb=True,
+        setup_unchanged=True,
+        load_role="calibration" if scenario == "calibration" else "independent",
+        load_plane="SMA",
+        load_id="合成负载",
+        load_calibration_id="示例校准",
+        replacement=dict(
+            site="S1",
+            value="1.1 pF",
+            part_number="示例器件",
+            lot="合成记录",
+            tolerance="±0.1 pF",
+        ),
+        support={},
+    )

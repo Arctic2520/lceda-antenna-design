@@ -49,6 +49,44 @@ button:disabled{opacity:.55;cursor:default}
 @media(max-width:600px){#gaps li{display:block}#gaps li b{margin-right:.7em}#metadata,#exports{padding:10px}.field-grid{grid-template-columns:1fr}}
 @media print{#metadata,#exports,#session,#import,#continue-group,.plot-help{display:none}.is-muted{display:inline}#labels .label{border:0;background:none!important}}
 </style>
+<style id="check-style">
+.rc-report{--dark:#103947;--muted:#476575;--green:#076d5e;--line:#d5e3e7;color:var(--dark);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main.rc-report{max-width:1080px;margin:clamp(8px,3vw,36px) auto;padding:clamp(14px,3.4vw,38px);border-radius:16px;background:#fff;box-shadow:0 8px 42px #1740530c}
+.rc-report *{box-sizing:border-box}.rc-report :is(h1,h2,h3,p,dl,dd,ul){margin:0}
+.rc-report .rc-caption{color:var(--green);font-size:13px;letter-spacing:.04em;font-weight:700}
+.rc-report h2{font-size:clamp(19px,2vw,24px);line-height:1.4;margin:5px 0}
+.rc-report h3{font-size:16px;margin:17px 0 7px}.rc-report p{font-size:14px;color:var(--muted)}
+.rc-report .rc-list{padding:0;list-style:none;border-top:1px solid var(--line)}
+.rc-report .rc-list li{display:grid;grid-template-columns:minmax(180px,26%) 1fr;gap:6px 14px;padding:9px 1px;border-bottom:1px solid var(--line);break-inside:avoid}
+.rc-report .rc-list strong{font-size:14px}
+.rc-report .rc-guide{margin:12px 0;padding:12px 14px;background:#eef6f8;border:1px solid #d7e8ee;border-radius:9px;color:var(--dark)}
+.rc-report .rc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,224px),1fr));gap:12px;margin:12px 0}
+.rc-report .rc-card{border:1px solid var(--line);border-radius:10px;padding:13px 15px;break-inside:avoid}
+.rc-report .rc-card h3{margin:4px 0 6px;font-size:17px}
+.rc-report .rc-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;margin:5px 0}
+.rc-report .rc-row b{font-size:16px}
+.rc-report .rc-badge{display:inline-block;padding:3px 9px;border-radius:6px;font-size:13px;font-weight:700;background:#e6f2fa;color:#144f7d;white-space:nowrap}
+.rc-report .rc-keep{background:#e3f6ed;color:#056149}
+.rc-report .rc-repeat,.rc-report .rc-export{background:#fff0df;color:#91431b}
+.rc-report .rc-missing{background:#fbe7e8;color:#922e31}
+.rc-report .rc-table{overflow:auto;margin:9px 0 13px}
+.rc-report table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;color:var(--dark);white-space:nowrap}
+.rc-report :is(td,th){padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
+.rc-report th{background:#f2f6f8;color:#405f70;font-size:13px}
+.rc-report td small{display:block;color:var(--muted);font-size:12px}
+.rc-report .rc-foot{padding-top:10px;font-size:13px;color:var(--muted)}
+@media(max-width:730px){
+ .rc-report .rc-list li{grid-template-columns:1fr;gap:2px}
+ .rc-report .rc-table{overflow:visible}
+ .rc-report table,.rc-report tbody,.rc-report tr{display:block}
+ .rc-report thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+ .rc-report tr{border-bottom:1px solid var(--line);padding:8px 0;break-inside:avoid}
+ .rc-report td{display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:normal;border:0;padding:3px 0;flex-wrap:wrap;text-align:right}
+ .rc-report td:before{content:attr(data-label);color:#577182;font-size:13px;text-align:left}
+ .rc-report td small{width:100%}
+}
+@media print{main.rc-report{margin:0;padding:0;box-shadow:none}.rc-report .rc-table{overflow:visible}.rc-report table{white-space:normal}.rc-report :is(td,th){padding:5px 4px;font-size:11px}.rc-report tr{break-inside:avoid}}
+</style>
 </head>
 <body><main>
 <header>
@@ -178,6 +216,114 @@ button:disabled{opacity:.55;cursor:default}
 <p>这里只核对文件和重复性。摘要不能替代原始扫频、校准依据与工程核验。正式导入会另查工程和样例曲线。S11 描述匹配，不能单独证明增益、辐射效率或通信距离。</p>
 </section><footer>23 × 45 mm 手焊板　·　仅本机处理　·　无网络依赖</footer>
 </main>
+<script id="check-labels" type="application/json">
+{
+  "slot": {
+    "L1": "独立负载",
+    "L2": "独立负载",
+    "A1": "直连",
+    "A2": "直连",
+    "B1": "试装",
+    "B2": "试装",
+    "R1": "恢复直连",
+    "R2": "恢复直连"
+  },
+  "state": {
+    "keep": "可保留",
+    "review": "需核对",
+    "export": "重新导出",
+    "repeat": "需复测",
+    "missing": "待补齐"
+  },
+  "issue": {
+    "missing": "缺少原件。先找回同次采集的原文件。若未采集，在校准和装配仍有效时独立扫频，禁止复制另一条记录。",
+    "load_unknown": "请核实这两次扫频使用的负载，并补充来源。已使用独立负载时无需为此重测。",
+    "ambiguous": "同一角色对应多份文件，请分开不同批次，核对原件来源。",
+    "extra": "存在无法对应角色的扫频或多个记录。按仪器导出顺序核对每份文件的角色，暂不合并。",
+    "unreadable": "请检查文件是否为空、是否为本地原件。每份扫频上限 4 MiB。",
+    "header": "核对单端口文件头中的单位、S、RI/MA/DB 和参考阻抗，例如 # MHz S RI R 50。",
+    "structure": "请重新导出单端口 Touchstone 2.0，核对网络段、频点数及结束标记。",
+    "reference": "参考阻抗须为 50 Ω。核对仪器设置后重新导出，勿直接改文件头。",
+    "number": "每行需有频率和两个有效的复数分量。请重新导出原始 S1P。",
+    "order": "频率必须为正并严格递增。检查重复频点、倒序或拼接错误。",
+    "reflection": "反射值无效或幅度达到 1。检查校准、接头和文件格式后复测。",
+    "short": "有效频点不足。检查导出是否完整，带内至少需要三个原始频点。",
+    "unit": "频率数量级与文件头可能不符。请从仪器核实 Hz、kHz、MHz 或 GHz 后重新导出。软件未转换原件。",
+    "band": "范围未覆盖 2402–2480 MHz。先设置完整扫频频段，再校准和采集。",
+    "duplicate": "两份记录的带内复反射相同。核实哪一份是原始采集，另一次须独立扫频。仅改文件名或注释无效。",
+    "sample": "发现演示、仿真或已收录的参考曲线。请与实板记录分开。",
+    "plane_required": "先确认样板的实际校准面。保留转接线时选 SMA，只有板端校准有依据时才选 J1。",
+    "file_grid": "频率表存在差异。标记首个不同频点，请按同一频率表和校准采集，禁止插值拼成一组。",
+    "binding": "记录与扫频、照片或参考面不一致。请找回对应原件，核对前暂停换件判断。",
+    "record_invalid": "采集记录缺失字段、结构不符或校准信息冲突。请回到原始采集目录核对。",
+    "changed_input": "核对期间原件发生变化。请从稳定的原始目录重新导入。",
+    "unsafe_input": "无法安全读取这批资料。请用本机原始目录或从调谐页导出的原件 ZIP。",
+    "not_checked": "资料未通过同板复核。请检查每一份原件及其采集记录。",
+    "no_setup": "确认板号、仪器、校准编号、夹具和姿态后再判断是否换件。"
+  },
+  "fields": {
+    "board_id": "板号",
+    "instrument": "仪器",
+    "calibration_id": "校准编号",
+    "fixture": "夹具与接线",
+    "posture": "线缆和样板姿态",
+    "ufl_mating_count": "U.FL 插拔次数",
+    "manual_revb": "装配确认",
+    "setup_unchanged": "接法未变确认",
+    "kind": "数据来源",
+    "load_id": "独立负载编号",
+    "load_role": "负载来源",
+    "load_plane": "负载校准面",
+    "load_calibration_id": "负载校准编号",
+    "plane": "样板校准面",
+    "part_number": "器件料号",
+    "value": "容值",
+    "lot": "器件批次",
+    "tolerance": "绝对容差",
+    "site": "试装位号",
+    "grid": "频率表",
+    "stage": "装配阶段",
+    "calibration": "校准照片",
+    "assembly": "装配照片"
+  },
+  "rules": {
+    "export": [
+      "unreadable",
+      "header",
+      "structure",
+      "reference",
+      "number",
+      "order",
+      "unit",
+      "rounding",
+      "rounding_margin",
+      "rounding_phase",
+      "rounding_change",
+      "rounding_recovery"
+    ],
+    "repeat": [
+      "reflection",
+      "short",
+      "band",
+      "coarse",
+      "edge",
+      "boundary",
+      "phase_repeat",
+      "split",
+      "margin",
+      "load_mismatch",
+      "load_margin",
+      "load_identity",
+      "changed",
+      "recovery_flip",
+      "recovery_phase"
+    ],
+    "missing": [
+      "missing"
+    ]
+  }
+}
+</script>
 <script id="bench-labels" type="application/json">
 {
   "action": {
@@ -740,6 +886,125 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 1em;font-size:14px
 })()
 </script>
 </template>
+<script id="check-view">
+'use strict'
+function ReviewView(root,{data,labels,words}){
+  const doc=root.ownerDocument
+  function add(parent,tag,text,cls){
+    const el=doc.createElement(tag)
+    if(text!=null) el.textContent=text
+    if(cls) el.className=cls
+    parent.appendChild(el)
+    return el
+  }
+  const chip=(p,text,state)=>add(p,'span',text,'rc-badge rc-'+state)
+  const number=(v,n=6)=>Number.isFinite(v)?String(Number(v.toFixed(n))).replace('-','−'):'—'
+  const freq=v=>number(v)+' MHz'
+  const db=v=>number(v,6)+' dB'
+  const names=keys=>keys.map(k=>labels.fields[k]||k).join('、')
+  const range=r=>r.range_mhz.map(f=>number(f,9)).join(' – ')
+  function heading(caption,title,desc){
+    add(root,'div',caption,'rc-caption')
+    add(root,'h2',title)
+    add(root,'p',desc)
+  }
+  function table(head){
+    const frame=add(root,'div',null,'rc-table')
+    const t=add(frame,'table')
+    const line=add(add(t,'thead'),'tr')
+    for(const h of head) add(line,'th',h).scope='col'
+    const body=add(t,'tbody')
+    return values=>{
+      const tr=add(body,'tr')
+      values.forEach((content,i)=>{
+        const td=add(tr,'td')
+        td.dataset.label=head[i]
+        if(typeof content==='function') content(td)
+        else td.textContent=content
+      })
+    }
+  }
+  root.replaceChildren()
+  if(data.schema==='revb-preflight/1'){
+    const {files,issues,missing_fields,decision}=data
+    const good=files.filter(f=>f.status==='keep').length
+    const ready=data.status==='ready'
+    const title=ready?'已完成同板核对':data.status==='retest'?'先核对原件和复测条件':'先补齐记录，再判断换件'
+    heading(words.source[data.source]+'　/　'+(data.plane||'校准面待确认'),title,
+      files.length+' 个文件位置，'+good+' 份可保留。这里检查记录能否使用，天线是否达标请看带内判断。')
+    if(decision) add(root,'p','同板建议　'+words.action[decision.action],'rc-guide')
+    if(issues.length){
+      add(root,'h3','应先处理的记录')
+      const ul=add(root,'ul',null,'rc-list')
+      for(const i of issues){
+        const item=add(ul,'li')
+        const subject=i.slots.length?i.slots.join('、'):'采集条件'
+        const detail=[i.line?'第 '+i.line+' 行':'',i.mhz.length?i.mhz.map(v=>number(v,9)).join(' / ')+' MHz':''].filter(Boolean)
+        add(item,'strong',[subject,...detail].join(' · '))
+        add(item,'p',labels.issue[i.code]||words.issue[i.code]||i.code)
+      }
+    }
+    if(missing_fields.length) add(root,'p','记录待核实　'+names(missing_fields),'rc-guide')
+    add(root,'h3','原始扫频清单')
+    const row=table(['文件与角色','校准面','原格式','范围（MHz）','带内最差点','末位舍入范围（dB）','处理'])
+    for(const f of files){
+      row([
+        td=>{add(td,'b',f.slot+'.s1p');add(td,'small',labels.slot[f.slot])},
+        f.plane||'待确认',
+        td=>{add(td,'span',f.format?(f.unit+' · '+f.format):'—')
+          if(f.reference_ohm) add(td,'small',number(f.reference_ohm)+' Ω · TS '+f.version)},
+        td=>{add(td,'span',f.range_mhz?range(f):'—')
+          if(f.points) add(td,'small',f.points+' 点')},
+        td=>{add(td,'span',f.worst_mhz==null?'—':db(f.worst_db))
+          if(f.worst_mhz!=null) add(td,'small',freq(f.worst_mhz))},
+        f.printed_bounds_db?f.printed_bounds_db.map(v=>number(v,8)).join(' 至 '):'—',
+        td=>chip(td,labels.state[f.status],f.status)
+      ])
+    }
+    add(root,'p','保留所有原件。校准、接线或姿态改变时另起一批。末位范围只反映文件的数值舍入，未计入仪器误差。','rc-foot')
+    return
+  }
+  if(data.schema!=='revb-batches/1') throw Error('未知的复查记录。')
+  const blocked=data.status==='blocked'
+  heading(words.source[data.source]+'　/　'+data.batches.length+' 批记录',blocked?'批次条件未核清':'各批独立复核完成',
+    '每批单独判断。不同批次的曲线不能合并，也不能用一批的直连值计算另一批的换件收益。')
+  if(data.issues.length){
+    const list=add(root,'ul',null,'rc-list')
+    for(const item of data.issues){
+      const line=add(list,'li')
+      add(line,'strong','第 '+item.batches.join('、')+' 批'+(item.slots.length?' · '+item.slots.join('、'):''))
+      add(line,'p',labels.batch[item.code])
+    }
+  }
+  const zone=add(root,'div',null,'rc-grid')
+  for(const b of data.batches){
+    const card=add(zone,'div',null,'rc-card')
+    const bar=add(card,'div',null,'rc-row')
+    add(bar,'b','第 '+b.number+' 批 · '+(b.plane||'待核实'))
+    const d=b.decision
+    if(!d){chip(bar,'待复查','review');add(card,'p','请先核对本批原件和采集记录。');continue}
+    chip(bar,words.confidence[d.confidence],d.confidence==='consistent'?'keep':'review')
+    add(card,'h3',words.action[d.action])
+    add(card,'p',words.finding[d.finding])
+    for(const row of d.peaks){
+      const line=add(card,'div',null,'rc-row')
+      add(line,'span',row.slot+' · '+freq(row.worst_mhz))
+      add(line,'b',db(row.worst_db))
+    }
+    for(const i of d.issues) add(card,'p',words.issue[i.code])
+  }
+  if(data.differences.length){
+    add(root,'h3','相对第 1 批的条件差异')
+    const list=add(root,'ul',null,'rc-list')
+    for(const item of data.differences){
+      const line=add(list,'li')
+      add(line,'strong','第 '+item.batch+' 批')
+      add(line,'p',names(item.fields)||'记录中的条件相同')
+    }
+  }
+  add(root,'p','各批序号按导入顺序排列。复查结果不含板号、校准编号、器件批次、原始相位或照片，请在本机保留各自的原件 ZIP。','rc-foot')
+}
+</script>
 <script id="sweep-core">
 'use strict'
 const Sweep = (() => {

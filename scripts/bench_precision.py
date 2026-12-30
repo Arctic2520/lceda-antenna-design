@@ -50,6 +50,7 @@ class PeakInterval:
         self.low = self.high = -float("inf")
         self.format = None
         self.radii = []
+        self.upper_mhz = None
 
     def observe(self, f, fmt, real, imag, x, y):
         if not 2402 <= f <= 2480:
@@ -67,7 +68,9 @@ class PeakInterval:
             radius = polar_radius(fmt, x, hx, half_step(imag, angle=True))
         self.radii.append(radius)
         self.low = max(self.low, lo)
-        self.high = max(self.high, hi)
+        if hi > self.high:
+            self.high = hi
+            self.upper_mhz = f
 
     def peak_db(self):
         if self.format is None:
