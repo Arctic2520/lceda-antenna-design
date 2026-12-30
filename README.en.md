@@ -5,6 +5,10 @@
 
 Trace an RF path on a populated board, compare antenna designs with openEMS, draw the winner on a JLCEDA Pro project copy, and tune the matching network from a calibrated sweep. Run the Python tools directly or install the Codex skill.
 
+[V2.1 P0 release notes](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.1.0-p0) · [14 offline examples](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.1.0-p0/lceda-antenna-design-v2.1.0-p0-offline.zip) · [Source and Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.1.0-p0/lceda-antenna-design-v2.1.0-p0.zip) · [SHA-256 checksums](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.1.0-p0/SHA256SUMS.txt)
+
+Extract the offline bundle and open `V2.1-P0/index.html` to explore the reports. The RevB measurement kit remains available below.
+
 [V2.0 RC1 release notes](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.0.0-rc.1) · [Checksums](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/SHA256SUMS.txt) · [RevB bench kit](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-RevB.zip) · [Source and Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1.zip) · [Design review](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-review.zh-CN.zip) · [Offline verification](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.0.0-rc.1/lceda-antenna-design-v2.0.0-rc.1-verification.zip)
 
 Extract each archive before opening it. The RevB board files are unchanged. Open `RevB/index.html` for the assembly drawing or `RevB/sweep.html` to check VNA sweeps and export a report. Open `review/index.html` to compare antenna layouts and simulations. Both tools run locally in a browser without Python. Their interfaces are in Chinese. To reproduce the numerical checks, use `RevB-RC/README.md` with the matching source archive.

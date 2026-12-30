@@ -5,9 +5,11 @@
 
 打开嘉立创 EDA 专业版工程，先查清芯片从哪个引脚接到天线，板边还剩多少净空，馈线下方有没有连续的参考地。需要选型时，可以用 openEMS 比较天线。在支持写入的矩形双层板上，确认铜形后可生成工程副本，再重开核对网络、走线和设计规则（DRC）。打样后，可导入矢量网络分析仪的 S1P 文件，比较换件前后的反射。
 
+[V2.1 P0 发布说明](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.1.0-p0) · [14 个交互案例](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.1.0-p0/lceda-antenna-design-v2.1.0-p0-offline.zip) · [源码与 Skill](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.1.0-p0/lceda-antenna-design-v2.1.0-p0.zip) · [SHA-256 校验表](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.1.0-p0/SHA256SUMS.txt)
+
 ## V2.1 P0 · 核对原理图、馈线与参考地
 
-一块 WS63EV100 板上有两根天线，哪根接通信口？在[产品板检查报告](references/board-review.md)里搜索 `U1.40`，可以从图纸上的 RFI 引脚定位到雷达接收焊盘。再选 `U1.1`，就能沿通信路径查看哪些电容属于芯片侧滤波器。
+一块 WS63EV100 板上有两根天线，哪根接通信口？完整解压[离线案例包](https://github.com/Arctic2520/lceda-antenna-design/releases/download/v2.1.0-p0/lceda-antenna-design-v2.1.0-p0-offline.zip)，打开 `V2.1-P0/index.html`，选择第一份报告。搜索 `U1.40`，可以从图纸上的 RFI 引脚定位到雷达接收焊盘。再选 `U1.1`，就能沿通信路径查看哪些电容属于芯片侧滤波器。
 
 在含 `scripts/board_review.py` 的源码根目录运行下面的命令。建议 Python 3.13。三组样例使用合成工程记录，无需开通模型接口、启动编辑器或连接仪器。
 

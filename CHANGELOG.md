@@ -1,6 +1,6 @@
 # 版本记录
 
-## V2.1 P0 · 产品板射频检查
+## [V2.1 P0](https://github.com/Arctic2520/lceda-antenna-design/releases/tag/v2.1.0-p0) · 产品板射频检查
 
 - [原理图与 PCB 联查](references/board-review.md)支持本地 `.eprj3` 和 `.epro2`。按板卡匹配图页，点击引脚可在图纸和 PCB 上定位。
 - 区分 WS63V100 与 WS63EV100 的 40 脚，核对 ESP32-C3 系列的 LNA_IN。共网电容的用途要结合封装和实际走线顺序判断。
