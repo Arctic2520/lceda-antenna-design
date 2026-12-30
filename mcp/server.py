@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from toolkit import (
     execute,
+    review_files,
+    review_batches,
     prepare,
     approved,
     placement_job,
@@ -155,6 +157,22 @@ def sweep_quality(file: str) -> dict:
 def bench_decision(file: str) -> dict:
     """Recompute a RevB decision from a relative revb-evidence.json and sibling originals. Returns no identifiers. A trial is advisory and cannot authorize placement, a solve or a hardware change."""
     return execute(root, "bench_decision", file)
+
+
+@server.tool(annotations=READ)
+def bench_preflight(
+    file: str | None = None,
+    plane: Literal["J1", "SMA"] | None = None,
+    scenario: str | None = None,
+) -> dict:
+    """Check each RevB file, frequency and missing record without modifying inputs. Use a relative A1.s1p, revb-evidence.json or original ZIP, and a known plane only. Alternatively use scenario alone (keep, motion, complete, candidate, calibration, restore, partial, small, worse or drift)."""
+    return review_files(root, file, plane=plane, scenario=scenario)
+
+
+@server.tool(annotations=READ)
+def bench_batches(files: list[str] | None = None, demo: bool = False) -> dict:
+    """Recompute 2–8 separate RevB batches from relative revb-evidence.json files or original ZIPs. Never merge sweeps or treat a comparison as authorization. Use demo alone for a synthetic example."""
+    return review_batches(root, files, demo=demo)
 
 
 @server.tool(annotations=READ)

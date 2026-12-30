@@ -84,6 +84,68 @@ class Host(unittest.TestCase):
                             str(folder),
                         ]:
                             self.assertNotIn(term, raw)
+                    for tool in ("bench_preflight", "bench_batches"):
+                        entry = next(t for t in tools if t.name == tool)
+                        self.assertTrue(entry.annotations.readOnlyHint)
+                        self.assertFalse(entry.annotations.destructiveHint)
+                    for tool, args, field, want in (
+                        ("bench_preflight", {"file": "link/A1.s1p"}, "status", "ready"),
+                        (
+                            "bench_preflight",
+                            {"file": "changed/revb-evidence.json"},
+                            "status",
+                            "incomplete",
+                        ),
+                        ("bench_preflight", {"scenario": "motion"}, "status", "retest"),
+                        (
+                            "bench_batches",
+                            {
+                                "files": [
+                                    "link/revb-evidence.json",
+                                    "trial/revb-evidence.json",
+                                ]
+                            },
+                            "status",
+                            "blocked",
+                        ),
+                        ("bench_batches", {"demo": True}, "status", "separate"),
+                    ):
+                        answer = await client.call_tool(tool, args)
+                        self.assertFalse(answer.isError, tool)
+                        raw = answer.content[0].text
+                        self.assertEqual(json.loads(raw)[field], want)
+                        for term in (
+                            "private-operator",
+                            "board-k",
+                            "cal-k",
+                            "load-k",
+                            "lot-k",
+                            str(folder),
+                            "sha256",
+                            "GRM188",
+                        ):
+                            self.assertNotIn(term, raw)
+                    for tool, args in (
+                        ("bench_preflight", {"file": "../private-operator.s1p"}),
+                        (
+                            "bench_preflight",
+                            {"file": "link/A1.s1p", "scenario": "motion"},
+                        ),
+                        ("bench_batches", {"files": ["link/A1.s1p", "trial/A1.s1p"]}),
+                        (
+                            "bench_batches",
+                            {
+                                "files": [
+                                    "link/revb-evidence.json",
+                                    "../private-operator.zip",
+                                ]
+                            },
+                        ),
+                        ("bench_batches", {"files": [], "demo": True}),
+                    ):
+                        rejected = await client.call_tool(tool, args)
+                        self.assertTrue(rejected.isError)
+                        self.assertNotIn("private-operator", rejected.content[0].text)
                     failed = await client.call_tool(
                         "bench_decision", {"file": "changed/revb-evidence.json"}
                     )

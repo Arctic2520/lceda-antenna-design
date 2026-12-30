@@ -239,7 +239,7 @@ class Tests(unittest.TestCase):
 
         async def check():
             tools = await api.server.list_tools()
-            self.assertEqual(len(tools), 13)
+            self.assertEqual(len(tools), 15)
             for t in tools:
                 self.assertNotIn("confirm", t.inputSchema["properties"])
                 self.assertEqual(
@@ -252,6 +252,8 @@ class Tests(unittest.TestCase):
                         "trace",
                         "sweep_quality",
                         "bench_decision",
+                        "bench_preflight",
+                        "bench_batches",
                         "rf_review",
                         "pi_sites",
                     ),

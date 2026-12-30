@@ -18,6 +18,66 @@ def inspect_data(path, profile=None, *, depth=8):
     return board_data(path, depth, profile.get("source") if profile else None, profile)
 
 
+def _acquisition(root, file, *, batch=False):
+    """Accept only an explicit sweep, evidence file or original ZIP in this workspace."""
+    from bench_input import EVIDENCE, LOADS
+    from bench_decision import SLOTS
+
+    if not isinstance(file, str) or not file:
+        raise ValueError("Missing local input")
+    relative = Path(file)
+    if relative.anchor or ".." in relative.parts:
+        raise ValueError("Use a local workspace file")
+    root = Path(root).resolve(strict=True)
+    path = root
+    for part in relative.parts:
+        path /= part
+        if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
+            raise ValueError("Linked input")
+    path = checked(root, file)
+    if path.suffix.lower() == ".zip":
+        return path
+    if path.name.lower() == EVIDENCE or (
+        not batch
+        and path.stem.upper() in (*SLOTS, *LOADS)
+        and path.suffix.lower() == ".s1p"
+    ):
+        return path.parent
+    raise ValueError("Use original RevB records")
+
+
+def review_files(root, file=None, *, plane=None, scenario=None):
+    from bench_preflight import preflight, ERRORS
+
+    try:
+        folder = None if file is None else _acquisition(root, file)
+        return preflight(folder, plane=plane, scenario=scenario)
+    except ERRORS:
+        raise ValueError(
+            "Check the local RevB inputs or choose one synthetic case"
+        ) from None
+
+
+def review_batches(root, files=None, *, demo=False):
+    from bench_batches import MAX_BATCHES, review
+    from bench_preflight import ERRORS
+
+    try:
+        if files is None and demo is True:
+            return review(demo=True)
+        if (
+            demo is not False
+            or not isinstance(files, list)
+            or not 2 <= len(files) <= MAX_BATCHES
+        ):
+            raise ValueError("Choose original batches")
+        return review([_acquisition(root, f, batch=True) for f in files])
+    except ERRORS:
+        raise ValueError(
+            "Use 2–8 relative RevB records or private ZIPs, or choose the demonstration alone"
+        ) from None
+
+
 def execute(root, op, file, *, profile=None, depth=8):
     root = Path(root).resolve(strict=True)
     if op == "bench_decision":
