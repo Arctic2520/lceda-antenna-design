@@ -14,6 +14,7 @@ from mcp.client.stdio import stdio_client
 from runner import ROOT, manifest, snapshot_id
 from antenna import save
 from rf_example import example
+from rc_mcp import check_tools
 
 TASKS = {
     "A": "在 2402–2480 MHz 评估 source/Antenna.eprj3。核对四边 8 mm 内的冲突和未解析图元，按 joint_auto_23mm.json 比较位置和结构。先确认求解预算，达到 −10 dB 且结果稳定后再确认拟改铜形。保留原件和验证依据。",
@@ -88,16 +89,7 @@ async def preflight(out, source):
         async with stdio_client(params) as (r, w):
             async with ClientSession(r, w, elicitation_callback=decline) as session:
                 await session.initialize()
-                tools = (await session.list_tools()).tools
-                if (
-                    len(tools) != 13
-                    or sum(t.annotations.readOnlyHint for t in tools) != 8
-                    or not any(
-                        t.name == "bench_decision" and t.annotations.readOnlyHint
-                        for t in tools
-                    )
-                ):
-                    raise RuntimeError("Unexpected MCP schema")
+                check_tools((await session.list_tools()).tools)
 
                 async def call(name, **kwargs):
                     response = await session.call_tool(name, kwargs)

@@ -16,6 +16,42 @@ from rc_package import fingerprint, manifest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+READ_TOOLS = frozenset(
+    {
+        "inspect",
+        "trace",
+        "screen",
+        "sweep",
+        "sweep_quality",
+        "pi_sites",
+        "rf_review",
+        "bench_preflight",
+        "bench_decision",
+        "bench_batches",
+    }
+)
+WRITE_TOOLS = frozenset({"solve", "place", "joint", "tune", "stitch"})
+
+
+def check_tools(entries):
+    """Both offline clients require the same named operations and permission hints."""
+    index = {t.name: t for t in entries}
+    if len(index) != len(entries) or set(index) != READ_TOOLS | WRITE_TOOLS:
+        raise ValueError("Unexpected MCP tool list")
+    for name, tool in index.items():
+        hints = tool.annotations
+        if (
+            not hints
+            or hints.readOnlyHint is not (name in READ_TOOLS)
+            or hints.destructiveHint is not False
+            or hints.openWorldHint is not False
+            or hints.idempotentHint is not (name in READ_TOOLS)
+            or "confirm" in tool.inputSchema.get("properties", {})
+        ):
+            raise ValueError("Unexpected MCP permissions or approval bypass")
+    return index
+
+
 async def exercise(scenarios):
     checks = {}
     with tempfile.TemporaryDirectory() as tmp:
@@ -34,11 +70,7 @@ async def exercise(scenarios):
         async with stdio_client(args) as (incoming, outgoing):
             async with ClientSession(incoming, outgoing) as session:
                 await session.initialize()
-                tools = {t.name: t for t in (await session.list_tools()).tools}
-                for name in ("bench_preflight", "bench_decision", "bench_batches"):
-                    hints = tools[name].annotations
-                    if not hints or not hints.readOnlyHint or hints.destructiveHint:
-                        raise ValueError("Unverified read-only operation")
+                tools = check_tools((await session.list_tools()).tools)
 
                 async def get(name, arg):
                     reply = await session.call_tool(name, arg)
@@ -51,15 +83,15 @@ async def exercise(scenarios):
                         "bench_preflight", {"scenario": scenario}
                     )
                 batches = await get("bench_batches", {"demo": True})
-                read_only = sum(
-                    bool(t.annotations and t.annotations.readOnlyHint)
-                    for t in tools.values()
-                )
         if list(workspace.iterdir()):
             raise ValueError("Read-only tool created an artifact")
     host = await replay(lambda: fingerprint(manifest(ROOT)))
     return dict(
-        checks=checks, batches=batches, host=host, tools=len(tools), read_only=read_only
+        checks=checks,
+        batches=batches,
+        host=host,
+        tools=len(tools),
+        read_only=len(READ_TOOLS),
     )
 
 

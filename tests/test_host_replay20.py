@@ -48,6 +48,45 @@ class Host(unittest.TestCase):
         self.assertTrue(log["simulation_label_preserved"])
         self.assertEqual(log["combined_points"], 79)
 
+    def test_clients_check_each_tool_permission_not_just_counts(self):
+        from types import SimpleNamespace
+        from rc_mcp import check_tools, READ_TOOLS, WRITE_TOOLS
+
+        def tool(name, read):
+            return SimpleNamespace(
+                name=name,
+                annotations=SimpleNamespace(
+                    readOnlyHint=read,
+                    idempotentHint=read,
+                    destructiveHint=False,
+                    openWorldHint=False,
+                ),
+                inputSchema={"properties": {}},
+            )
+
+        entries = {
+            name: tool(name, name in READ_TOOLS) for name in READ_TOOLS | WRITE_TOOLS
+        }
+        items = list(entries.values())
+        self.assertEqual(check_tools(items), entries)
+        with self.assertRaises(ValueError):
+            check_tools(items + items[:1])
+        with self.assertRaises(ValueError):
+            check_tools(items[:-1])
+        entries["bench_preflight"].annotations, entries["place"].annotations = (
+            entries["place"].annotations,
+            entries["bench_preflight"].annotations,
+        )
+        with self.assertRaises(ValueError):
+            check_tools(items)
+        entries["bench_preflight"].annotations, entries["place"].annotations = (
+            entries["place"].annotations,
+            entries["bench_preflight"].annotations,
+        )
+        entries["solve"].inputSchema["properties"]["confirm"] = {}
+        with self.assertRaises(ValueError):
+            check_tools(items)
+
     def test_client_can_read_but_not_override_the_decision(self):
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client

@@ -97,7 +97,7 @@ async function run(){
       el('batch-html').click()
       assert.equal(name,'RevB-batches.html')
       const html=await blob.text()
-      for(const word of ['board-k','lot-k','cal-1','private','<script','UNIT-TEST-PRIVATE','file:///']){
+      for(const word of ['board-k','lot-k','cal-1','private','<script','UNIT-TEST-PRIVATE','file:']){
         assert.ok(!html.includes(word),word)
       }
       const local=el('batch-names').textContent

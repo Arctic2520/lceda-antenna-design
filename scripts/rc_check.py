@@ -365,9 +365,7 @@ def check_install(out, archive=None, checksums=None):
             compare(result["batches"], reference["batches"], "MCP.batches")
             host = result["host"]
             require(
-                result["tools"] == 15
-                and result["read_only"] == 10
-                and len(host["events"]) == 9
+                len(host["events"]) == 9
                 and [e["written"] for e in host["events"]] == [False] * 8 + [True]
                 and host["snapshot"] == report["installed_snapshot"]
                 and host["originals_unchanged"]
